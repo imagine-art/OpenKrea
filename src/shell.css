@@ -2630,6 +2630,9 @@ body[data-tool='enhancer'] #samplePick {
   white-space: nowrap;
   justify-content: center;
 }
+.intro.enhance-photo {
+  padding-bottom: 16px;
+}
 .intro.enhance-photo h1 {
   margin-top: 48px;
   line-height: 48px;

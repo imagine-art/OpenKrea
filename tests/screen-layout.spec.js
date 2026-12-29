@@ -104,20 +104,20 @@ for (const viewport of sizes) {
       page,
       '.intro.enhance-photo',
       phone
-        ? { x: 39, y: 286, width: 312, height: 464 }
-        : { x: 694, y: 182, width: 384, height: 536 },
+        ? { x: 39, y: 189, width: 312, height: 561 }
+        : { x: 694, y: 145, width: 384, height: 610 },
     )
     await landmark(
       page,
       '.intro.enhance-photo h1',
-      phone ? { y: 486, height: 40 } : { y: 446, height: 48 },
+      phone ? { y: 389, height: 40 } : { y: 409, height: 48 },
     )
     await landmark(
       page,
       '#savedAsset',
       phone
-        ? { x: 201, y: 638, width: 126, height: 56 }
-        : { x: 892, y: 582, width: 146, height: 56 },
+        ? { x: 201, y: 541, width: 126, height: 56 }
+        : { x: 892, y: 545, width: 146, height: 56 },
     )
     await page.locator('#savedAsset').click()
     await expect(page.locator('#assets')).toBeVisible()
@@ -157,7 +157,7 @@ for (const viewport of sizes)
         start,
         phone
           ? { x: 44, y: 582, width: graph ? 302 : 147, height: 40 }
-          : { x: 404, y: 364, width: graph ? 179 : 173, height: 40 },
+          : { x: 404, y: 364, width: graph ? 179 : 187, height: 40 },
       )
       if (graph) {
         for (const [name, tab] of [
@@ -178,7 +178,7 @@ for (const viewport of sizes)
           '.learnTraining',
           phone
             ? { x: 199, y: 582, width: 147, height: 40 }
-            : { x: 589, y: 364, width: 154, height: 40 },
+            : { x: 603, y: 364, width: 154, height: 40 },
         )
         await page.locator('.learnTraining').click()
         await expect(page.locator('.banner dialog')).toBeVisible()
