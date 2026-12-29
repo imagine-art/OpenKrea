@@ -23,4 +23,4 @@ claim of worldwide originality. Upstream issues could not be read by the agent.
 | C15 | HTML injection through imported records | 2026-12-30 | Import paths create new ids and re-encode pictures | - | No finding |
 | C16 | Initial load size | 2026-12-30 | About 0.67 MB of script uncompressed | Low | Rejected |
 | C17 | Canvas filters do nothing in Safari | 2026-12-30 | No feature check or fallback on any upstream ref | Correctness, high | Done, `fix/safari-canvas-filters`, 2c3bad7 |
-| C18 | Same filter gap in the vendored layered editor | 2026-12-30 | `vendor/minipaint/src` assigns a canvas filter in several places | Correctness | Open |
+| C18 | Same filter gap in the vendored layered editor | 2026-12-30 | `vendor/minipaint/src` assigns a canvas filter in several places | Correctness | Done, `fix/safari-editor-filters`, d9010f9 (stacked on C17) |

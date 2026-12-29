@@ -8,13 +8,13 @@
 5. Start each contribution on its own branch from `upstream/main`. Never push upstream. Never open pull requests.
 
 ## Current status
-Six contributions pushed. The owner opened upstream PRs 35-40 for the first five (PR 40 repeats 35-39). No PR yet for `fix/safari-canvas-filters`.
+Seven contributions pushed. The owner opened upstream PRs 35-40 for the first five (PR 40 repeats 35-39). No PR yet for the two Safari branches.
 
 ## Last completed
-C17 (2c3bad7).
+C18 (d9010f9).
 
 ## Current task
-None in progress. Next is C18.
+None in progress. Next is the untriaged WebKit failures.
 
 ## Blockers
 - Upstream issues and PR comments cannot be read from the agent's environment.
