@@ -8,13 +8,13 @@
 5. Start each contribution on its own branch from `upstream/main`. Never push upstream. Never open pull requests.
 
 ## Current status
-Five contributions pushed. The owner opened upstream PRs 35-40. PR 40 repeats 35-39.
+Six contributions pushed. The owner opened upstream PRs 35-40 for the first five (PR 40 repeats 35-39). No PR yet for `fix/safari-canvas-filters`.
 
 ## Last completed
-C05 (1431071). Full suite on contributions 1-4 in Chromium: 355 passed, 2 skipped, 2 timing failures that passed alone.
+C17 (2c3bad7).
 
 ## Current task
-C12: full browser suite in Firefox (331 passed, 2 skipped, 27 failed, none in the new tests) and WebKit (running).
+None in progress. Next is C18.
 
 ## Blockers
 - Upstream issues and PR comments cannot be read from the agent's environment.
@@ -23,3 +23,8 @@ C12: full browser suite in Firefox (331 passed, 2 skipped, 27 failed, none in th
 ## History
 - 2026-12-30: C01-C05 implemented and pushed. Reviews of team server, runner and imports: no findings.
 - 2026-12-30: Continuous mode started. Tracker files created.
+- 2026-12-30: Firefox and WebKit runs. Found C17 and fixed it.
+
+## Cross-browser testing notes
+- Playwright WebKit on Linux cannot store files in IndexedDB in a throwaway profile. Use `launchPersistentContext`.
+- It has no MediaRecorder or several codecs, and Firefox cannot record MP4, so many media tests fail for that reason alone.

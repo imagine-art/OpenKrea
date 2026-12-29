@@ -1,6 +1,7 @@
 # Next tasks
 
-1. **C12 Cross-browser.** Separate Firefox/WebKit product bugs from test-only and headless limits: rerun each failure on untouched upstream. Fix real ones on their own branches.
-2. **C11 i18next advisory.** Find whether the vendored splat editor passes untrusted data to `deepExtend`. Upgrade only if reachable or the upgrade is safe.
-3. **Owner feedback.** Check upstream PRs 35-39 for review comments or CI failures, if readable.
-4. **Research leads.** Project import error handling; storage-full behaviour across tools; keyboard use of the node editor.
+1. **C18 Layered editor in Safari.** Check which of its filter tools are silently broken and whether a small patch to the vendored editor is acceptable.
+2. **Untriaged WebKit failures.** `agent-plan` (result picture is empty), `screen-layout` agent composer 8px taller, `relief` phone draft, `realtime` screen share. Decide product bug or test limit.
+3. **Firefox.** `images` seed order after reload and `audio-room` mix position: probably timing and no audio device, not confirmed.
+4. **C11 i18next advisory.** Check reachability in the splat editor.
+5. **Owner feedback** on upstream PRs 35-39, if readable.
