@@ -4,6 +4,7 @@ import { loadImage } from './references.js'
 import { savePicture } from './file-import.js'
 import { cameras, shot, drawSequence, dimensions, encodeSequence, locate } from './shot-render.js'
 import { sequenceAudio } from './sequence-audio.js'
+import { sequenceSheet, sequenceSheetName } from './sequence-sheet.js'
 import { sequenceElements, shotDirections } from './sequence-elements.js'
 import { sequenceLooks, lookDirections } from './sequence-looks.js'
 import { annotateFrame } from './sequence-annotate.js'
@@ -57,7 +58,7 @@ export async function sequence(context) {
     return openTool('video')
   }
   screen.innerHTML = `<div class="sequence">
-    <div class="seqTools"><button data-back>← Video</button><input aria-label="Sequence name" maxlength="60"><button data-undo>Undo</button><button data-redo>Redo</button><button data-store>Save project</button>
+    <div class="seqTools"><button data-back>← Video</button><input aria-label="Sequence name" maxlength="60"><button data-undo>Undo</button><button data-redo>Redo</button><button data-store>Save project</button><button data-sheet>Shot sheet CSV</button>
       <select aria-label="Frame ratio">${options(['16:9', '9:16', '1:1'])}</select>
       <select aria-label="Resolution"><option value="360">360p</option><option value="720">720p</option><option value="1080">1080p</option></select>
       <select aria-label="Format"><option value="webm">WebM</option><option value="mp4">MP4</option></select>
@@ -428,6 +429,11 @@ export async function sequence(context) {
     } catch {
       note('Storage full. Make a smaller project.')
     }
+  }
+  btn('sheet').onclick = () => {
+    // Export the current editing state without starting a render or a provider call.
+    save(new Blob(['\uFEFF', sequenceSheet(data)], { type: 'text/csv;charset=utf-8' }), sequenceSheetName(data.name))
+    note('Shot sheet downloaded. It contains timing and directions, not images.')
   }
   btn('still').onclick = async () => {
     stop()
