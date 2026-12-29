@@ -10,7 +10,7 @@ Turn a set of still pictures into a short film with camera moves, captions and s
 
 ## Keep the sequence editable
 
-**Save project** stores one sequence in this browser. Saving another replaces it. Use **Open saved project** on the Video start screen to return to it. **Continue draft** returns to the sequence in the current tab.
+**Save project** stores each sequence in this browser. Use **Open saved project** on the Video start screen to return to one or delete it. **Continue draft** returns to the sequence in the current tab.
 
 To start fresh, choose **Create sequence** and pick a starting image. A sequence holds up to 16 shots of 1–10 seconds each. Keep the total at 90 seconds or less to render. MP4 and WebM export at 24 frames per second and require browser support for the chosen format.
 

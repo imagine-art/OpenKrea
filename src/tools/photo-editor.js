@@ -2,11 +2,11 @@ import { studioShortcuts } from './studio-shortcuts.js'
 import { savePicture } from './file-import.js'
 import { photoLayers } from './photo-layers.js'
 import { imagineShortcut } from './hosted-images.js'
-import { get, set } from 'idb-keyval'
 import { palette } from './color-samples.js'
 import { surface, loadImage, openImageGuides } from './references.js'
 import { colorPreview, editLayer, frameKey, framePicture, fillFrame } from './edit-render.js'
 import { photos } from '../photos.js'
+import { chooseProject, listProjects, readProject, saveProject } from './saved-projects.js'
 import './photo-editor.css'
 
 const slider = (id, label, initial, min = 0, max = 100) =>
@@ -33,15 +33,17 @@ export async function photoEditor(context) {
   const example = project?.example ?? (!src && photos.includes(original))
   const image = await loadImage(original)
   let img = image
-  let stored = await get(storage, db).catch(() => {
+  const projectId = routeData?.projectId || crypto.randomUUID()
+  const stored = await listProjects(db, storage).catch(() => {
     if (!signal.aborted) toast('Saved edits are unavailable. Check browser storage.')
+    return []
   })
   if (signal.aborted) return
   screen.innerHTML = `<div class="editDesk photoLab" aria-busy="true" inert>
     <section class="photoStage">
       <div class="row">
         <button id="uploadPhoto">Upload</button><button id="savedAsset">Select asset</button>
-        <button id="resumePhoto" ${stored ? '' : 'hidden'}>Resume edits</button>
+        <button id="resumePhoto" ${stored.length ? '' : 'hidden'}>Resume edits</button>
         <small id="resolutionInfo"></small>
       </div>
       <div class="row photoModes" role="group" aria-label="Editing stage">
@@ -459,12 +461,11 @@ export async function photoEditor(context) {
         panels: Array.from(screen.querySelectorAll('.photoPanel details[open]'), (panel) => panel.id),
       }
       try {
-        await set(storage, latest, db)
+        await saveProject(db, storage, { id: projectId, name: 'Photo edit', canvas }, latest)
       } catch {
         throw Error('Could not save edits. Free up browser storage or export a copy.')
       }
       if (!signal.aborted) {
-        stored = latest
         saved()
         $('resumePhoto').hidden = false
         status.textContent = 'Edits saved in this browser. Resume edits restores all layers.'
@@ -473,7 +474,21 @@ export async function photoEditor(context) {
     }, fromFrame)
   }
   $('savePhoto').onclick = () => saveEdits()
-  $('resumePhoto').onclick = () => openTool('edit', { project: stored })
+  $('resumePhoto').onclick = () =>
+    chooseProject({
+      screen,
+      signal,
+      db,
+      tool: storage,
+      title: 'Saved photo edits',
+      open: async (id) => {
+        const project = await readProject(db, storage, id)
+        if (!signal.aborted) openTool('edit', { project, projectId: id })
+      },
+      note: toast,
+    }).catch((error) => {
+      if (!signal.aborted) toast(error.message)
+    })
   $('savedAsset').onclick = () => assets((url) => openAsset('edit', url))
   $('uploadPhoto').onclick = () => upload((url) => openAsset('edit', url))
   $('photoRegions').onclick = () => output(() => openImageGuides(context, {
@@ -522,7 +537,7 @@ export async function photoEditor(context) {
     message.textContent = error.message || 'Could not open the picture. Try another file.'
     const retry = document.createElement('button')
     retry.textContent = 'Try again'
-    retry.onclick = () => project ? openTool('edit', { project }) : openAsset('edit', original)
+    retry.onclick = () => project ? openTool('edit', { project, projectId }) : openAsset('edit', original)
     const pick = document.createElement('button')
     pick.textContent = 'Choose another picture'
     pick.onclick = $('uploadPhoto').onclick

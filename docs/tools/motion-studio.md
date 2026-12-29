@@ -12,7 +12,7 @@ Projects run for 1–12 seconds and can have up to eight layers, 24 keyframes pe
 
 ## Keep or share your work
 
-- **Save project** keeps one editable project in this browser. Use **Open saved** to return to it.
+- **Save project** keeps an editable project in this browser. Use **Open saved** to return to it or to choose between several.
 - **Export → Export keyframes (JSON)** creates a project you can reopen with **Import**. It includes photos, text and complete recordings, even the parts outside the trim. Review it before sharing. The file limit is 80 MB.
 - **Templates → Save as template** keeps the animation and visible text without your photos or audio. Use **Export library** to share your saved templates.
 - **Keyframe PNGs (ZIP)** exports one still per distinct keyframe time, up to 30. Choose **Download frame PNG** for just the current frame.

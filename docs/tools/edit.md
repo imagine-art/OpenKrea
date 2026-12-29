@@ -6,7 +6,7 @@ Crop a photo for a portrait post and add a warm highlight without changing the o
 2. Open **Crop and extend**. Use **Zoom**, **Horizontal focus** and **Vertical focus** to position the subject.
 3. In **Lights**, choose **Place key on image** and drag over one side of the subject. Pick a warm color, then adjust **Key intensity** and **Spread**.
 4. Drag **Compare** to see the cropped original. Use **Undo** or the reset arrow beside a slider to try a different look.
-5. Choose **Save edits** to keep one editable project in this browser. **Resume edits** opens it later. Use **Download PNG** or **Save to Files** for a flat copy up to 4096 pixels on the long edge.
+5. Choose **Save edits** to keep an editable project in this browser. **Resume edits** opens it later, or lists every saved picture when there are several. Use **Download PNG** or **Save to Files** for a flat copy up to 4096 pixels on the long edge.
 
 ## Add space around the photo
 

@@ -321,3 +321,44 @@
 .filePreview .assetSource dt { color: #595d64 }
 .filePreview .assetSource dd { margin: 0 }
 .filePreview .assetSource label { display: grid; gap: 6px; margin-block: 10px }
+.savedProjects {
+  width: min(460px, 94vw);
+  max-height: 83dvh;
+  padding: 20px;
+  background: #19191c;
+  color: white;
+  border: 1px solid #45454b;
+  border-radius: 22px;
+}
+.savedProjects ul {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.savedProjects li {
+  display: flex;
+  gap: 8px;
+}
+.savedProjects [data-project] {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-width: 0;
+  height: auto;
+  padding: 8px;
+  text-align: left;
+}
+.savedProjects img {
+  width: 72px;
+  height: 54px;
+  object-fit: contain;
+}
+.savedProjects [data-project] span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

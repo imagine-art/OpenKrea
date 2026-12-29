@@ -8,8 +8,8 @@ export function saveMotionSession(project, history, redo) {
     const { src, ...rest } = item
     return { ...rest, asset: assets.get(src) }
   }
-  const packState = ({ data, workspace }) => ({
-    workspace,
+  const packState = ({ data, ...state }) => ({
+    ...state,
     data: {
       ...data,
       layers: data.layers.map(pack),
@@ -26,8 +26,8 @@ export function saveMotionSession(project, history, redo) {
 
 export function restoreMotionSession(record, history, redo) {
   const unpack = ({ asset, ...rest }) => asset ? { ...rest, src: asset.src } : rest
-  const unpackState = ({ data, workspace }) => ({
-    workspace,
+  const unpackState = ({ data, ...state }) => ({
+    ...state,
     data: {
       ...data,
       layers: data.layers.map(unpack),

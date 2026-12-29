@@ -2,7 +2,7 @@ import { moveLayer } from './motion-rig.js'
 import { rigPanel } from './motion-rig-panel.js'
 import { motionSoundtrack } from './motion-soundtrack.js'
 import { soundtrack, assignTracks } from './motion-audio-model.js'
-import { get, set, update } from 'idb-keyval'
+import { update } from 'idb-keyval'
 import { renderQueue, renderList } from './motion-render.js'
 import { captureRender } from './motion-video.js'
 import { openMotion } from './motion-canvas.js'
@@ -22,6 +22,7 @@ import { templateLibrary } from './motion-templates.js'
 import { studioShortcuts } from './studio-shortcuts.js'
 import { saveMotionSession, restoreMotionSession } from './motion-session.js'
 import { savePicture } from './file-import.js'
+import { chooseProject, readProject, saveProject } from './saved-projects.js'
 import './motion-studio.css'
 
 const saved = 'motion-studio-v1'
@@ -267,6 +268,8 @@ export async function motionStudio({
         layers: data.layers.map((l) => ({ ...l, keys: l.keys.map((k) => ({ ...k })) })),
       },
       workspace: workspace(),
+      // Undo can step back over an opened project. Save must follow it.
+      projectId: state.projectId,
     }
   }
   function remember(target) {
@@ -389,7 +392,8 @@ export async function motionStudio({
     invalidate()
     state.project = data
   }
-  async function install(value) {
+  // A template, preset or imported file starts a new project beside the saved ones.
+  async function install(value, id = crypto.randomUUID()) {
     const next = parseMotion(value)
     await document.fonts.load('800 40px "Inter Variable"')
     signal.throwIfAborted()
@@ -402,6 +406,7 @@ export async function motionStudio({
     if (data) remember()
     data = next
     images = cache
+    state.projectId = id
     resume(value.editor || value.workspace)
   }
   async function task(fn) {
@@ -530,6 +535,7 @@ export async function motionStudio({
       from.pop()
       to.push(next)
       data = prev.data
+      state.projectId = prev.projectId ?? state.projectId
       resume(prev.workspace)
     })
   }
@@ -617,20 +623,31 @@ export async function motionStudio({
   btn('save').onclick = () =>
     task(async () => {
       editing = null
-      await set(saved, saveMotionSession(project(), history, redo), db).catch(() => {
+      const row = { id: state.projectId, name: data.name, canvas }
+      await saveProject(db, saved, row, saveMotionSession(project(), history, redo)).catch(() => {
         throw Error('Could not save the project. Free storage or export the keyframes as JSON.')
       })
       note('Project saved in this browser.')
     })
+  async function reopen(id) {
+    const value = await readProject(db, saved, id)
+    await install(value, id)
+    restoreMotionSession(value, history, redo)
+    btn('undo').disabled = !history.length
+    btn('redo').disabled = !redo.length
+  }
   btn('open').onclick = () =>
-    task(async () => {
-      const value = await get(saved, db)
-      if (!value) throw Error('Save a Motion project first.')
-      await install(value)
-      restoreMotionSession(value, history, redo)
-      btn('undo').disabled = !history.length
-      btn('redo').disabled = !redo.length
-    })
+    task(() =>
+      chooseProject({
+        screen,
+        signal,
+        db,
+        tool: saved,
+        title: 'Saved Motion projects',
+        open: (id) => task(() => reopen(id)),
+        note,
+      }),
+    )
   btn('import').onclick = () => btn('file').click()
   btn('file').onchange = () => {
     const file = btn('file').files[0]
@@ -775,7 +792,7 @@ export async function motionStudio({
       initial.seconds = routeData.seconds
     }
     signal.throwIfAborted()
-    await install(initial)
+    await install(initial, initial === state.project ? state.projectId : undefined)
     if (initial.history) {
       restoreMotionSession(initial, history, redo)
       btn('undo').disabled = !history.length

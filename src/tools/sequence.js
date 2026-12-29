@@ -1,4 +1,4 @@
-import { get, set, update } from 'idb-keyval'
+import { update } from 'idb-keyval'
 import { photos } from '../photos.js'
 import { loadImage } from './references.js'
 import { savePicture } from './file-import.js'
@@ -9,13 +9,14 @@ import { sequenceLooks, lookDirections } from './sequence-looks.js'
 import { annotateFrame } from './sequence-annotate.js'
 import { sceneCamera, pathPanel } from './scene-camera.js'
 import { sceneHistory } from './scene-history.js'
+import { readProject, saveProject } from './saved-projects.js'
 import './sequence.css'
 const project = 'video-sequence-v1'
 const options = (items) => items.map((item) => '<option>' + item + '</option>').join('')
 export async function sequence(context) {
   const { screen, signal, db, openTool, openVideo, upload, assets, save, toast, state, routeData } = context
   const data = routeData.restore
-    ? await get(project, db).catch(() => {
+    ? await readProject(db, project, routeData.restore).catch(() => {
         if (!signal.aborted) toast('Could not read the saved sequence. Check browser storage and try again.')
         return null
       })
@@ -41,6 +42,8 @@ export async function sequence(context) {
     return openTool('video')
   }
   const { shots } = data
+  // Saving again updates this project only. A new sequence gets its own entry.
+  data.id = routeData.restore || data.id || crypto.randomUUID()
   state.sequence = data
   const images = new Map()
   screen.innerHTML = '<div class="sequence"><p>Opening shots…</p></div>'
@@ -420,7 +423,7 @@ export async function sequence(context) {
   btn('back').onclick = () => openTool('video')
   btn('store').onclick = async () => {
     try {
-      await set(project, data, db)
+      await saveProject(db, project, { id: data.id, name: data.name, canvas }, data)
       note('Project saved in this browser.')
     } catch {
       note('Storage full. Make a smaller project.')

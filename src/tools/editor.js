@@ -1,10 +1,10 @@
 import { ChevronDown, Image as Picture, Plus, Globe } from 'lucide'
-import { get } from 'idb-keyval'
 import { photos } from '../photos.js'
 import { catalog } from './discover.js'
 import { localVideo } from './local-video.js'
 import { imagineChoice } from './video-provider.js'
 import { option } from './controls.js'
+import { chooseProject, listProjects } from './saved-projects.js'
 const info = {
   enhancer: ['Upscale images and adjust contrast, saturation and detail in your browser.', 12],
   video: ['Animate an image into a video with camera moves and timing controls.', 4],
@@ -234,12 +234,20 @@ export function assetEditor(context) {
       $('sequenceResume').hidden = !state.sequence
       $('sequenceResume').onclick = () => openTool('video', { resume: true })
       const restore = $('sequenceRestore')
-      restore.onclick = () => openTool('video', { restore: true })
-      get('video-sequence-v1', db)
+      const unavailable = () => toast('Saved sequences unavailable.')
+      restore.onclick = () =>
+        chooseProject({
+          ...context,
+          tool: 'video-sequence-v1',
+          title: 'Saved sequences',
+          open: (id) => openTool('video', { restore: id }),
+          note: toast,
+        }).catch(unavailable)
+      listProjects(db, 'video-sequence-v1')
         .then((saved) => {
-          if (saved && !signal.aborted) restore.hidden = false
+          if (saved.length && !signal.aborted) restore.hidden = false
         })
-        .catch(() => toast('Saved sequences unavailable.'))
+        .catch(unavailable)
       const prompt = panel.querySelector('textarea')
       prompt.value = state.videoPrompt || ''
       prompt.oninput = () => (state.videoPrompt = prompt.value)
