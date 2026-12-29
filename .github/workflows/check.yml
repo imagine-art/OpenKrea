@@ -1,0 +1,68 @@
+name: Check OpenKrea
+
+on:
+  push:
+    branches: [next]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Types and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            runtime/package-lock.json
+            workspace/package-lock.json
+      - name: Install studio, runner and workspace
+        id: install
+        run: |
+          npm ci --ignore-scripts
+          npm ci --prefix runtime --ignore-scripts
+          npm ci --prefix workspace --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run test:unit
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      - run: node tests/media-sources.mjs
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+
+  screens:
+    name: Production build and browser checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASE_URL: http://127.0.0.1:4193/
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Visit the built studio on desktop and phone
+        run: |
+          npm run preview -- --port 4193 --strictPort &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl -fsS --retry 20 --retry-delay 1 --retry-connrefused "$BASE_URL" -o /dev/null
+          npm run check:screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-screens
+          path: artifacts/screens/
+          if-no-files-found: error

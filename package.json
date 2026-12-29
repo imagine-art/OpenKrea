@@ -9,7 +9,10 @@
     "build": "vite build --base ./",
     "preview": "vite preview --host 127.0.0.1",
     "runner": "node runtime/server.mjs",
-    "test": "node tests/media-sources.mjs && npm run build && playwright test"
+    "test": "node tests/media-sources.mjs && npm run build && playwright test",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "node --test tests/*.unit.mjs tests/*.test.mjs runtime/tests/*.test.mjs workspace/*.test.mjs",
+    "check:screens": "node scripts/check-screens.mjs"
   },
   "dependencies": {
     "@benev/slate": "0.1.0-x.14",
@@ -68,6 +71,7 @@
     "@playwright/test": "1.64.0",
     "mediabunny": "1.66.8",
     "sass": "1.89.2",
+    "typescript": "5.9.3",
     "vite": "8.4.6"
   },
   "overrides": {
