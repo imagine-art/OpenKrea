@@ -28,6 +28,7 @@ import { builtinTools } from './tools/index.js'
 import { createRegistry } from './tools/registry.js'
 import { mergeRecords, reuseRecords, sharedRecords } from './tools/shared-records.js'
 import { toolStart } from './tools/tool-start.js'
+import { canKeepOffline, refreshOffline } from './tools/offline.js'
 
 const workspaceScreens = import.meta.glob('./tools/{projects,styles}.js')
 const workspaceLink = (tab, title) =>
@@ -276,6 +277,7 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
       link('apps', 'Apps') +
       link('files', 'Files') +
       link('realtime', 'Realtime canvas') +
+      (canKeepOffline() ? '<button id="offlineCopy">Offline copy</button>' : '') +
       '<button id="setup">Model setup ' +
       ico(ChevronRight) +
       '</button><button id="start">Start drawing</button></div>'
@@ -336,6 +338,16 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
         $('finder').showModal()
       }
     $('search').onclick = search
+    if ($('offlineCopy'))
+      $('offlineCopy').onclick = async () => {
+        if (narrow.matches) setSidebar(true)
+        try {
+          const { offlinePanel } = await import('./tools/offline-panel.js')
+          offlinePanel()
+        } catch {
+          toast('Offline copy could not open. Check your connection and try again.')
+        }
+      }
     $('setup').onclick = () => {
       // Dismiss the phone drawer before forwarding the click into the workspace.
       if (narrow.matches) setSidebar(true)
@@ -604,6 +616,8 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
     )
   }
   window.addEventListener('hashchange', show)
+  // A failed update keeps the copy that is already saved.
+  refreshOffline().catch(() => {})
   const filesReady = records
     .load()
     .then(() => {

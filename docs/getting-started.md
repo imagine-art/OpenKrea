@@ -24,6 +24,12 @@ Realtime remembers **one current canvas** in this browser. Look for **Saved loca
 
 Work is tied to your browser profile and the exact site address, including its port. The public studio, a development copy and the local launcher have separate storage. OpenKrea does not sync Files across them. To move everything, use [a studio backup](tools/files.md#take-your-work-with-you).
 
+## Use it without a connection
+
+On the website or a self-hosted copy, choose **Offline copy → Save for offline use** in the sidebar. The panel shows the download size first. Afterwards the studio opens and reloads without a connection, including tools you have not visited yet. Online, you still get the newest version and the saved copy updates itself.
+
+Browser models that download their own weights need to have run once while online. Provider jobs always need a connection. The local launcher and desktop apps do not show this option because they already run from your computer. **Remove the copy** frees the space and leaves your work alone.
+
 ## Try another tool
 
 Use **Ctrl+K** or **⌘K** to search for a tool or file. On a phone, use **More** to browse tools.

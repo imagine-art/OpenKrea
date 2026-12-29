@@ -18,6 +18,10 @@ Each version links to its release notes, downloads and checksums. For work still
 
 `npm run batch --prefix workspace` runs an exported app over a folder of pictures on your computer, using the studio's own renderer.
 
+### Offline copy
+
+**Offline copy** in the sidebar saves the built studio in the browser, so it opens and reloads without a connection. Online visits still load the newest version.
+
 ### New pictures
 
 The 16 gallery pictures replace the stock photos, and the README has new artwork. We made them with ImagineArt from our own prompts, which are in [the record](docs/photos.json). The pictures are AVIF files, checked to look the same as the originals, and the README header is a smooth animation at a fraction of its earlier size.
