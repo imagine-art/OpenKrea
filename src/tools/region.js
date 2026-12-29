@@ -1,3 +1,4 @@
+import { drawFiltered } from './canvas-filter.js'
 import { surface } from './references.js'
 import { restoreImage } from './enhance-history.js'
 
@@ -98,9 +99,8 @@ export function changeRegion(original, mask, effect, amount, color, generated) {
     ctx.fillRect(0, 0, w, h)
     ctx.globalAlpha = 1
   } else if (effect === 'Blur' || effect === 'Monochrome') {
-    ctx.filter = effect === 'Blur' ? 'blur(' + amount / 4 + 'px)' : 'grayscale(' + amount + '%)'
-    ctx.drawImage(original, 0, 0)
-    ctx.filter = 'none'
+    const filter = effect === 'Blur' ? 'blur(' + amount / 4 + 'px)' : 'grayscale(' + amount + '%)'
+    drawFiltered(ctx, filter, original, 0, 0)
   } else throw Error('Choose a supported effect.')
   ctx.globalCompositeOperation = 'destination-in'
   ctx.drawImage(mask, 0, 0)

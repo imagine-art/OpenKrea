@@ -1,3 +1,4 @@
+import { drawFiltered } from './canvas-filter.js'
 // The same unsharp mask serves the still and video editors. A negative strength
 // blends the frame with the blurred plate for gentle noise reduction.
 export function sharpen(canvas, strength) {
@@ -6,9 +7,7 @@ export function sharpen(canvas, strength) {
   const ctx = canvas.getContext('2d')
   const original = ctx.getImageData(0, 0, width, height),
     pixels = original.data
-  ctx.filter = 'blur(1.5px)'
-  ctx.drawImage(canvas, 0, 0)
-  ctx.filter = 'none'
+  drawFiltered(ctx, 'blur(1.5px)', canvas, 0, 0)
   const blur = ctx.getImageData(0, 0, width, height).data
   for (let i = 0; i < pixels.length; i++) pixels[i] += strength * (pixels[i] - blur[i]) * 2
   ctx.putImageData(original, 0, 0)

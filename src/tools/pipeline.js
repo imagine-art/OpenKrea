@@ -1,3 +1,4 @@
+import { drawFiltered } from './canvas-filter.js'
 import { drawSprite } from '../local/sprite.js'
 import { render, looks } from '../art.js'
 import { option } from './controls.js'
@@ -207,12 +208,20 @@ export function processNode(n, inputs, source) {
     )
   } else if (n.type === 'print') render(inputs[0], canvas, n.value, (n.mix ?? 82) / 100)
   else {
-    if (n.type === 'tone') ctx.filter = 'brightness(' + Number(n.value) + '%)'
-    if (n.type === 'blur') ctx.filter = 'blur(' + Number(n.value) + 'px)'
-    if (n.type === 'saturation') ctx.filter = 'saturate(' + Number(n.value) + '%)'
-    if (n.type === 'invert') ctx.filter = 'invert(100%)'
+    const filter =
+      n.type === 'tone'
+        ? 'brightness(' + Number(n.value) + '%)'
+        : n.type === 'blur'
+          ? 'blur(' + Number(n.value) + 'px)'
+          : n.type === 'saturation'
+            ? 'saturate(' + Number(n.value) + '%)'
+            : n.type === 'invert'
+              ? 'invert(100%)'
+              : 'none'
     if (n.type === 'sprite') ctx.imageSmoothingEnabled = false
-    ctx.drawImage(
+    drawFiltered(
+      ctx,
+      filter,
       n.type === 'input' ? liveFrame(source, canvas) : source || inputs[0],
       0,
       0,

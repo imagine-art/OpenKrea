@@ -1,4 +1,5 @@
 // Keep framing independent of adjustments so a light drag never reprojects the source.
+import { drawFiltered } from './canvas-filter.js'
 import { Euler, Matrix3, Matrix4, PerspectiveCamera } from 'three'
 import { surface } from './references.js'
 
@@ -146,7 +147,7 @@ export function colorPreview(source, destination, p) {
   const g = destination.getContext('2d')
   g.clearRect(0, 0, w, h)
   g.save()
-  g.filter =
+  const filter =
     'brightness(' +
     p.light +
     '%) contrast(' +
@@ -156,8 +157,7 @@ export function colorPreview(source, destination, p) {
     '%) hue-rotate(' +
     p.hue +
     'deg)'
-  g.drawImage(source, 0, 0)
-  g.filter = 'none'
+  drawFiltered(g, filter, source, 0, 0)
   // Keep the source alpha for every adjustment, including perspective corners.
   function overlay(mode, value, alpha) {
     if (!alpha) return

@@ -1,3 +1,4 @@
+import { drawFiltered } from './canvas-filter.js'
 import { surface } from './references.js'
 import { videoDetail } from './frame-detail.js'
 
@@ -53,11 +54,11 @@ export function renderEnhancement(canvas, original, fields, layers) {
   const c = canvas.getContext('2d', { willReadFrequently: true })
   c.save()
   c.imageSmoothingQuality = 'high'
-  c.filter = 'brightness(' + fields.light + '%) contrast(' + fields.contrast + '%) saturate(' + fields.color + '%)'
-  c.drawImage(layers.ai || original, 0, 0, width, height)
+  const filter = 'brightness(' + fields.light + '%) contrast(' + fields.contrast + '%) saturate(' + fields.color + '%)'
+  drawFiltered(c, filter, layers.ai || original, 0, 0, width, height)
   if (layers.generated) {
     c.globalAlpha = 1 - fields.resemblance / 100
-    c.drawImage(fields.detailColor ? layers.matched : layers.generated, 0, 0, width, height)
+    drawFiltered(c, filter, fields.detailColor ? layers.matched : layers.generated, 0, 0, width, height)
   }
   c.restore()
   if (layers.scene && fields.sceneMix) {

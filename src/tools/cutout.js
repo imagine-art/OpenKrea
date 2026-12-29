@@ -1,3 +1,4 @@
+import { drawFiltered } from './canvas-filter.js'
 import MagicWand from 'magic-wand-tool'
 import { surface, cover } from './references.js'
 
@@ -68,9 +69,7 @@ export function composeCutout(
   ctx.clearRect(0, 0, width, height)
   ctx.drawImage(source, 0, 0)
   ctx.globalCompositeOperation = 'destination-out'
-  if (feather) ctx.filter = 'blur(' + feather + 'px)'
-  ctx.drawImage(mask, 0, 0)
-  ctx.filter = 'none'
+  drawFiltered(ctx, feather ? 'blur(' + feather + 'px)' : 'none', mask, 0, 0)
   ctx.globalCompositeOperation = 'destination-over'
   if (typeof background === 'string') {
     ctx.fillStyle = background
