@@ -13,6 +13,14 @@ import { openScan } from './scan-editor.js'
 
 const projectKey = 'mesh-project-v1'
 const linked = (id) => 'mesh-layer-v1-' + id
+// model-viewer 4.4.0 rebuilds its AR menu whenever a model turns, even when no
+// AR session has a scene to hold it. All viewers share one AR renderer.
+function quietAR(ar) {
+  if (!ar || ar.quiet) return
+  ar.quiet = true
+  const update = ar.onUpdateScene
+  ar.onUpdateScene = () => { if (ar.presentedScene) update() }
+}
 const origin = { eye: [0.75, -1.8, 5.65], target: [0, 0, 0] }
 const settings = ['depth', 'material', 'meshTint', 'meshMatte', 'meshMetal', 'meshAngle',
   'meshCells', 'meshCutoff', 'meshCompare', 'toMesh']
@@ -69,6 +77,7 @@ async function checkModel(file) {
 function localViewer(stage, file, signal) {
   const viewer = new ModelViewerElement()
   signal.throwIfAborted()
+  quietAR(viewer[$renderer].arRenderer)
   if (!viewer[$renderer].canRender) throw Error('Turn on hardware acceleration to open this model.')
   ModelViewerElement.modelCacheSize = 0
   ModelViewerElement.mapURLs((url) => {

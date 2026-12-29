@@ -15,7 +15,8 @@ export async function startScan() {
     loading.remove()
     const events = await main()
     window.frameElement?.dispatchEvent(new CustomEvent('scan-ready', { detail: events }))
-  } catch {
+  } catch (error) {
+    console.error(error)
     loading.textContent = 'Could not open the scan editor. Turn on hardware acceleration and reload this page.'
     document.body.replaceChildren(loading)
     window.frameElement?.dispatchEvent(new Event('scan-error'))

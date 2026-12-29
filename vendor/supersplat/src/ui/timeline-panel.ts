@@ -151,7 +151,10 @@ class Ticks extends Container {
         });
 
         // rebuild the timeline on dom resize
-        new ResizeObserver(() => rebuild()).observe(workArea.dom);
+        // The panel is measured before main.ts has registered the timeline.
+        new ResizeObserver(() => {
+            if (events.functions.has('timeline.keys')) rebuild();
+        }).observe(workArea.dom);
 
         // rebuild when timeline frames change
         events.on('timeline.frames', () => {

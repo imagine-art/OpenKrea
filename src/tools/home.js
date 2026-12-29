@@ -52,7 +52,10 @@ export function home({
         ),
       )
       .join('') +
-    '</div><section id="spotlight"></section><div id="discovery"></div><h2>Reference pictures</h2><form class="homeSearch"><input type="search" id="homeGallery" placeholder="Find by title" aria-label="Find by title"><button type="button" id="homeVisual">Match colors</button>' +
+    '</div><section class="openSource"><h2>Free and open source</h2>' +
+    '<p>The studio costs nothing, and its code is public under the Apache 2.0 license. You only pay when you choose an online model, at the price that service lists.</p>' +
+    '<div class="row"><a href="https://github.com/imagine-art/OpenKrea" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a><a href="#rates">Compare rates</a></div></section>' +
+    '<section id="spotlight"></section><div id="discovery"></div><h2>Reference pictures</h2><form class="homeSearch"><input type="search" id="homeGallery" placeholder="Find by title" aria-label="Find by title"><button type="button" id="homeVisual">Match colors</button>' +
     '<a href="#feed">Community</a>' +
     nav('moodboards') +
     '</form><div id="homeFeed"></div><button id="galleryMore">Browse photo boards →</button><h2>Explore tools</h2><div class="gallery">' +
@@ -195,7 +198,7 @@ export function home({
     openTool('moodboards', { query: $('homeGallery').value })
   }
   $('homeVisual').onclick = () => assets((url) => openAsset('moodboards', url))
-  const welcome = '<p class="studioIntro">OpenKrea is a studio for making pictures, videos and voiceovers.</p>'
+  const welcome = '<p class="studioIntro">OpenKrea is a free, open-source studio for making pictures, videos and voiceovers.</p>'
   const tutorial = '<button id="firstProject">Try a guided photo edit</button>'
   const guide = () => openTool('edit', { firstProject: true })
   function slide() {

@@ -16,7 +16,8 @@ function scanEditorTypes() {
     enforce: 'pre',
     transform(text, id) {
       if (!id.startsWith(src) || !id.endsWith('.ts')) return
-      const marked = text.replace(/^((?:import|export)\s*\{)([^}]*)\}/gm, (all, start, list) =>
+      // Only the editor's own files: a package may export a class under the same name.
+      const marked = text.replace(/^((?:import|export)\s*\{)([^}]*)\}(?!\s*from\s*['"][^.])/gm, (all, start, list) =>
         start + list.replace(/(^|,)(\s*)(?!type\s)(\w+)/g, (item, comma, space, name) =>
           types.has(name) ? comma + space + 'type ' + name : item) + '}')
       return { code: marked, map: null }

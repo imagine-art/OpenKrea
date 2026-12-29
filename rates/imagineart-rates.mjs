@@ -73,9 +73,11 @@ export function quote(catalog, model, inputs = {}, measures = {}) {
 }
 
 export async function fetchCatalog(fetchFn = fetch) {
+  // One limit for the whole refresh, so a page without a connection soon shows its saved prices.
+  const signal = AbortSignal.timeout(8000)
   async function get(resource) {
     const response = await fetchFn(api + resource, {
-      credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(15000),
+      credentials: 'omit', redirect: 'error', signal,
     })
     check(response.ok, 'Cannot load ' + resource + ' (HTTP ' + response.status + ')')
     const result = await response.json()

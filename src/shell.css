@@ -3091,3 +3091,23 @@ body[data-tool='train'] .trainActions .learnTraining {
     font-weight: 600;
   }
 }
+.openSource {
+  padding: 20px 24px;
+  margin: 20px 0;
+  border: 1px solid #8883;
+  border-radius: 16px;
+}
+.openSource h2 {
+  margin: 0;
+}
+.openSource p {
+  max-width: 68ch;
+}
+.openSource .row {
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.openSource a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
