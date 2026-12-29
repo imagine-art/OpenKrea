@@ -4,6 +4,7 @@ test-results/
 playwright-report/
 *.local
 .env*
+!/.env.example
 .DS_Store
 .observations/
 

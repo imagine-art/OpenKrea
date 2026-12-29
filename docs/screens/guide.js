@@ -33,7 +33,8 @@ function show(i, move = true) {
   $('route').textContent = path
   $('open').hidden = !hosted
   $('open').href = '../' + path
-  $('home').href = hosted ? '../' : '../README.md'
+  if (hosted) $('home').href = '../'
+  else if (location.pathname.endsWith('/guide.html')) $('home').href = '../README.md'
   $('home').textContent = hosted ? '← ' + name : '← ' + name + ' manual'
   $('github').href =
     'https://github.com/imagine-art/' + name + '/blob/main/docs/media-sources.md#static-screen-guide'

@@ -9,7 +9,7 @@ Save your current work before opening another project.
 | [Signal Point · JSON](signal-point.json) | [Eclipse · JSON](eclipse.json) |
 | --- | --- |
 | [![A striped lighthouse above blue waves at sunset](previews/signal-point.webp)](signal-point.json) | [![Opening frame of Eclipse with a gold crescent and violet rings](previews/eclipse.webp)](eclipse.json) |
-| In [Realtime](https://imagine-art.github.io/OpenKrea/#realtime), choose **Project → Open project file**.<br>Press **V** to move the sun, then try the **Riso** filter. | In [Motion Studio](https://imagine-art.github.io/OpenKrea/#motion-studio), choose **Import**.<br>Change the title and press **Play** to watch the six-second loop. |
+| In [Realtime](https://imagine-art.github.io/OpenKrea/#realtime), choose **Project → Open project file**.<br>Press **V** to move the sun, then try the **Riso** filter. | In [Motion Studio](https://imagine-art.github.io/OpenKrea/#motion-studio), choose **Import**.<br>Edit the **Text** field and press **Play** to watch the six-second animation. |
 
 ## Workflows
 
