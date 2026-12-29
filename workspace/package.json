@@ -10,7 +10,8 @@
   "scripts": {
     "start": "node server.mjs",
     "cli": "node cli.mjs",
-    "mcp": "node mcp.mjs"
+    "mcp": "node mcp.mjs",
+    "batch": "node batch.mjs"
   },
   "dependencies": {
     "@hono/node-server": "2.2.0",
