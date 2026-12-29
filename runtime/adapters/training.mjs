@@ -8,7 +8,7 @@ export const renderVideo = 'fal-ai/ltx-2.3-22b/text-to-video/lora'
 const sizes = new Map([['16:9', 'landscape_16_9'], ['9:16', 'portrait_16_9'], ['1:1', 'square_hd']])
 const handle = (id) => typeof id === 'string' && /^[\w-]{1,128}$/.test(id)
 
-export function resultUrl(file) {
+function resultUrl(file) {
   if (typeof file?.url !== 'string' || !/^https:\/\/(?:[\w-]+\.)*fal\.media\//i.test(file.url))
     throw Error('No usable file from fal. Check the original job before retrying.')
   return file.url

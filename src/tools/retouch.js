@@ -1,19 +1,13 @@
-import { get, set } from 'idb-keyval'
 import { editHistory } from './edit-history.js'
-import { studioShortcuts } from './studio-shortcuts.js'
 import { savePicture } from './file-import.js'
 import { photos } from '../photos.js'
 import { loadImage, surface } from './references.js'
 import { colorSelection } from './color-selection.js'
-import { changeRegion, mapRegionLayers, regionCanvas, regionPng } from './region.js'
+import { changeRegion } from './region.js'
 import './retouch.css'
 
-const projectKey = 'region-project-v1'
-const fields = ['wandTolerance', 'maskSize', 'regionEffect', 'regionColor', 'regionMix', 'regionPrompt']
-
 export async function retouch(ctx) {
-  const { screen, $, assets, upload, openAsset, save, toast, signal, src, runner, badge, db } = ctx
-  let example = !src
+  const { screen, $, assets, upload, openAsset, save, toast, signal, src, runner, badge } = ctx
   const choose = (url) => {
     if (!signal.aborted) openAsset('retouch', url)
   }
@@ -26,19 +20,16 @@ export async function retouch(ctx) {
     if (src) return retouch({ ...ctx, src: undefined })
     return assets(choose)
   }
-  let stored = await get(projectKey, db).catch(() => {
-    if (!signal.aborted) toast('Saved edits are unavailable. Check browser storage.')
-  })
   if (signal.aborted) return
   const fit = Math.min(1, 1536 / Math.max(img.width, img.height))
-  let width = Math.max(1, Math.round(img.width * fit))
-  let height = Math.max(1, Math.round(img.height * fit))
+  const width = Math.max(1, Math.round(img.width * fit))
+  const height = Math.max(1, Math.round(img.height * fit))
   screen.innerHTML = `
     <div class="regionDesk">
       <section class="regionArt">
         <div class="row">
           <button id="regionUpload">Upload</button><button id="regionAsset">Select asset</button>
-          <small id="regionSize"></small>
+          <small>${src ? '' : 'Example · '}${width} × ${height}</small>
         </div>
         <div class="regionStage"><canvas id="regionCanvas" width="${width}" height="${height}" aria-label="Draw a selection"></canvas></div>
         <div class="regionVersions" aria-label="Revisions"></div>
@@ -61,10 +52,8 @@ export async function retouch(ctx) {
         <textarea id="regionPrompt" maxlength="2000" placeholder="Describe the replacement" rows="3"></textarea>
         <small id="regionInfo" role="status"></small>
         <button class="primary" id="applyRegion">Apply to selection</button>
-        <button hidden id="stopRegion">Stop editing</button>
         <button id="queueRegion">Add selection to list</button>
         <section id="regionBatch" hidden><b>Edits in order</b><ol></ol><button id="runRegions">Apply list</button></section>
-        <div class="regionModes"><button id="regionSave">Save edits</button><button id="regionOpen" ${stored ? '' : 'hidden'}>Resume edits</button></div>
         <button id="regionKeep">Save to Files</button>
         <button id="regionDownload">Download PNG</button>
         <div class="regionModes"><button id="regionEnhance">Enhance</button><button id="regionVideo">Animate a photo</button></div>
@@ -74,21 +63,18 @@ export async function retouch(ctx) {
     view = stage.getContext('2d')
   const mask = surface(width, height),
     brush = mask.getContext('2d', { willReadFrequently: true })
-  const history = editHistory(8)
   const versions = []
-  const queue = []
+  let strokes
   const fx = $('regionEffect'),
     info = $('regionInfo'),
     apply = $('applyRegion')
   let current,
-    selected,
     pointer,
     tool = 'Brush',
     busy = false
   const selectColor = colorSelection()
   let hover
   function paint(preview) {
-    if (signal.aborted) return
     clearTimeout(hover)
     view.clearRect(0, 0, width, height)
     view.drawImage(current, 0, 0)
@@ -99,112 +85,69 @@ export async function retouch(ctx) {
       view.drawImage(preview, 0, 0)
     }
     view.globalAlpha = 1
-    $('maskUndo').disabled = !history.hasUndo() || !!pointer
-    $('maskRedo').disabled = !history.hasRedo() || !!pointer
-    $('regionSave').disabled = $('regionOpen').disabled = !!pointer
-  }
-  // Completed masks and pictures are immutable. Only the pink overlay is
-  // painted into directly, so later strokes cannot alter a queued selection.
-  function snapshot() {
-    return {
-      versions: versions.slice(),
-      active: versions.findIndex((version) => version.canvas === current),
-      queue: queue.slice(),
-      selected,
-      tool,
-      fields: Object.fromEntries(fields.map((id) => [id, $(id).value])),
-    }
-  }
-  function remember() {
-    history.push(snapshot())
-    paint()
+    $('maskUndo').disabled = !strokes.hasUndo() || !!pointer
+    $('maskRedo').disabled = !strokes.hasRedo() || !!pointer
   }
   function track() {
-    selected = surface(width, height)
-    selected.getContext('2d').drawImage(mask, 0, 0)
-    remember()
+    strokes.push(brush.getImageData(0, 0, width, height))
   }
-  function mark(source) {
-    selected = source
+  function reset() {
     brush.clearRect(0, 0, width, height)
-    if (selected) brush.drawImage(selected, 0, 0)
+    strokes = editHistory(8)
+    track()
+    paint()
   }
-  function showVersions() {
-    const strip = screen.querySelector('.regionVersions')
-    strip.replaceChildren()
-    for (const { canvas, name } of versions) {
-      const button = document.createElement('button')
-      const preview = surface(80, 80)
-      preview.getContext('2d').drawImage(canvas, 0, 0, 80, 80)
-      button.append(preview, name)
-      button.setAttribute('aria-pressed', String(canvas === current))
-      button.onclick = () => {
-        if (canvas === current) return
-        current = canvas
-        mark(null)
-        showVersions()
-        remember()
-      }
-      strip.append(button)
-    }
-    strip.querySelector('[aria-pressed=true]').scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  function activate(canvas) {
+    current = canvas
+    for (const v of versions) v.btn.setAttribute('aria-pressed', String(v.canvas === current))
+    reset()
   }
   function revision(canvas, name) {
-    if (versions.length >= 8) versions.splice(1, 1)
-    versions.push({ canvas, name })
-    current = canvas
-    showVersions()
-    remember()
+    if (versions.length >= 8) versions.splice(1, 1)[0].btn.remove()
+    const button = document.createElement('button')
+    const preview = surface(80, 80)
+    preview.getContext('2d').drawImage(canvas, 0, 0, 80, 80)
+    button.append(preview, name)
+    button.onclick = () => activate(canvas)
+    screen.querySelector('.regionVersions').append(button)
+    versions.push({ canvas, btn: button })
+    activate(canvas)
+    button.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
+  const first = surface(width, height)
+  first.getContext('2d').drawImage(img, 0, 0, width, height)
+  revision(first, 'Original')
   $('regionUpload').onclick = () => upload(choose)
   $('regionAsset').onclick = () => assets(choose)
   const buttons = screen.querySelectorAll('[aria-label="Selection tool"] button')
-  function selectTool(name) {
-    tool = name
-    const wand = tool === 'Wand'
-    $('wandSettings').hidden = $('wandTip').hidden = !wand
-    $('brushSettings').hidden = wand
-    $('maskSize').disabled = tool === 'Rectangle'
-    for (const button of buttons) button.setAttribute('aria-pressed', String(button.textContent === tool))
-    paint()
-  }
   for (const button of buttons)
     button.onclick = () => {
-      if (pointer) return
-      selectTool(button.textContent)
-      history.current().tool = tool
+      tool = button.textContent
+      const wand = tool === 'Wand'
+      $('wandSettings').hidden = $('wandTip').hidden = !wand
+      $('brushSettings').hidden = wand
+      $('maskSize').disabled = tool === 'Rectangle'
+      paint()
+      for (const b of buttons) b.setAttribute('aria-pressed', String(b === button))
     }
-  function restore() {
-    const state = history.current()
-    versions.splice(0, versions.length, ...state.versions)
-    current = versions[state.active].canvas
-    queue.splice(0, queue.length, ...state.queue)
-    for (const id of fields) $(id).value = state.fields[id]
-    mark(state.selected)
-    selectTool(state.tool)
-    settings()
-    showVersions()
-    showQueue()
-  }
   function travel(direction) {
-    if (pointer || busy) return
-    history[direction]()
-    restore()
+    if (pointer) return
+    strokes[direction]()
+    brush.putImageData(strokes.current(), 0, 0)
+    paint()
   }
   $('maskUndo').onclick = () => travel('undo')
   $('maskRedo').onclick = () => travel('redo')
   $('maskClear').onclick = () => {
-    if (!selected) return
-    mark(null)
-    remember()
+    brush.clearRect(0, 0, width, height)
+    track()
+    paint()
   }
-  function setupCanvas() {
-    $('regionSize').textContent = (example ? 'Example · ' : '') + width + ' × ' + height
-    brush.fillStyle = brush.strokeStyle = '#ff3088'
-  }
+  brush.fillStyle = brush.strokeStyle = '#ff3088'
   $('maskAll').onclick = () => {
     brush.fillRect(0, 0, width, height)
     track()
+    paint()
   }
   function point(e) {
     const box = stage.getBoundingClientRect()
@@ -218,7 +161,7 @@ export async function retouch(ctx) {
     const [x, y] = point(e)
     const [a, b] = pointer.previous
     if (tool === 'Rectangle') {
-      mark(selected)
+      brush.putImageData(strokes.current(), 0, 0)
       brush.fillRect(a, b, x - a, y - b)
     } else {
       brush.globalCompositeOperation = tool === 'Eraser' ? 'destination-out' : 'source-over'
@@ -238,6 +181,7 @@ export async function retouch(ctx) {
     if (tool === 'Wand') {
       brush.drawImage(selectColor(current, point(e), +$('wandTolerance').value), 0, 0)
       track()
+      paint()
       return
     }
     pointer = { id: e.pointerId, previous: point(e) }
@@ -256,30 +200,22 @@ export async function retouch(ctx) {
   }
   signal.addEventListener('abort', () => clearTimeout(hover), { once: true })
   function finish(e) {
-    if (signal.aborted || pointer?.id !== e.pointerId) return
+    if (pointer?.id !== e.pointerId) return
     pointer = null
     track()
+    paint()
   }
   stage.onpointerup = e => {
     stroke(e)
     finish(e)
   }
   stage.onlostpointercapture = stage.onpointercancel = finish
-  function needsModel(entries) {
-    return runner.mode() !== 'comfyui' && entries.some((entry) => entry.effect === 'AI redraw')
-  }
-  function listAction() {
-    $('runRegions').textContent = needsModel(queue)
-      ? 'Set up local redraw to apply list'
-      : 'Apply list · ' + queue.length
-  }
   function settings() {
     const ai = fx.value === 'AI redraw'
     $('regionColorWrap').hidden = fx.value !== 'Tint'
     $('regionMixWrap').hidden = fx.value === 'Heal'
     $('regionPrompt').hidden = !ai
-    apply.textContent = ai && runner.mode() !== 'comfyui' ? 'Set up local redraw' : 'Apply to selection'
-    listAction()
+    apply.textContent = ai && runner.mode() !== 'comfyui' ? 'Connect ComfyUI' : 'Apply to selection'
     info.textContent = ai
       ? 'The image and selection go to the local model. Only the marked area changes.'
       : fx.value === 'Heal'
@@ -287,17 +223,14 @@ export async function retouch(ctx) {
         : 'Mark an area in pink, then apply the effect. Try another revision below the picture.'
   }
   window.addEventListener('enginechange', settings, { signal })
-  for (const id of fields)
-    $(id).onchange = () => {
-      if (id === 'regionEffect') settings()
-      remember()
-    }
+  fx.onchange = settings
   settings()
+  const queue = []
   const batch = $('regionBatch')
   const listing = batch.querySelector('ol')
   function readSelection() {
     if (
-      !selected || !brush.getImageData(0, 0, width, height).data.some((v, i) => i % 4 === 3 && v)
+      !brush.getImageData(0, 0, width, height).data.some((value, index) => index % 4 === 3 && value)
     ) {
       toast('Paint a selection first.')
       return
@@ -307,6 +240,8 @@ export async function retouch(ctx) {
       toast('Describe the replacement first.')
       return
     }
+    const selected = surface(width, height)
+    selected.getContext('2d').drawImage(mask, 0, 0)
     return {
       selected,
       prompt,
@@ -319,7 +254,7 @@ export async function retouch(ctx) {
     batch.hidden = !queue.length
     listing.replaceChildren()
     $('queueRegion').disabled = queue.length >= 6
-    listAction()
+    $('runRegions').textContent = 'Apply list · ' + queue.length
     queue.forEach((entry, index) => {
       const item = document.createElement('li')
       const edit = document.createElement('button')
@@ -329,12 +264,15 @@ export async function retouch(ctx) {
       edit.append(thumb, entry.effect === 'AI redraw' ? entry.prompt : entry.effect)
       edit.title = 'Edit selection ' + (index + 1)
       edit.onclick = () => {
-        mark(entry.selected)
+        brush.clearRect(0, 0, width, height)
+        brush.drawImage(entry.selected, 0, 0)
+        track()
         $('regionPrompt').value = entry.prompt
         $('regionMix').value = entry.amount
         $('regionColor').value = entry.color
         fx.value = entry.effect
         settings()
+        paint()
         remove.click()
       }
       remove.textContent = '×'
@@ -342,7 +280,6 @@ export async function retouch(ctx) {
       remove.onclick = () => {
         queue.splice(index, 1)
         showQueue()
-        remember()
       }
       item.append(edit, remove)
       listing.append(item)
@@ -352,13 +289,12 @@ export async function retouch(ctx) {
     const entry = readSelection()
     if (!entry || queue.length >= 6) return
     queue.push(entry)
-    mark(null)
+    reset()
     $('regionPrompt').value = ''
     showQueue()
-    remember()
     info.textContent = 'Selection saved in this list. Mark another area or apply the list.'
   }
-  async function renderSelection({ selected, prompt, effect, amount, color }, request) {
+  async function renderSelection({ selected, prompt, effect, amount, color }) {
     let generated
     if (effect === 'AI redraw') {
       const size = runner.localDimensions(width + ':' + height)
@@ -383,54 +319,39 @@ export async function retouch(ctx) {
         width: input.width,
         height: input.height,
         strength: amount / 100,
-        signal: request,
+        signal,
       })
-      request.throwIfAborted()
+      signal.throwIfAborted()
     }
-    return changeRegion(current, selected, effect, amount, color, generated)
+    revision(changeRegion(current, selected, effect, amount, color, generated), effect)
   }
   async function applyEdits(entries) {
-    if (pointer || busy || !entries.length) return
-    if (needsModel(entries)) return runner.pair('comfyui')
+    if (busy || !entries.length) return
+    if (entries.some((entry) => entry.effect === 'AI redraw') && runner.mode() !== 'comfyui')
+      return runner.pair('comfyui')
     busy = true
-    const controller = new AbortController()
-    const request = AbortSignal.any([controller.signal, signal])
-    const stop = $('stopRegion')
-    const frozen = [...screen.querySelectorAll('.regionArt, .regionDetails > *')].filter(
-      (node) => node !== stop && node !== info,
-    )
-    for (const node of frozen) node.inert = true
-    stop.hidden = false
-    stop.onclick = () => controller.abort()
+    screen.querySelector('.regionDesk').inert = true
     const total = entries.length
     try {
       while (entries.length) {
         info.textContent =
           'Applying selection ' + (total - entries.length + 1) + ' of ' + total + '…'
-        if (total > 1) await new Promise((resolve) => setTimeout(resolve, 0))
-        request.throwIfAborted()
-        const image = await renderSelection(entries[0], request)
-        request.throwIfAborted()
-        const { effect } = entries.shift()
-        if (entries !== queue) mark(null)
-        revision(image, effect)
+        await renderSelection(entries[0])
+        entries.shift()
         showQueue()
       }
       settings()
     } catch (error) {
       if (!signal.aborted) {
-        if (!controller.signal.aborted) toast(error.message)
-        info.textContent = controller.signal.aborted
-          ? 'Stopped. Earlier revisions are still available. A local model may finish in the background.'
-          : entries === queue
+        toast(error.message)
+        info.textContent =
+          entries === queue
             ? 'Stopped. Apply the list again to retry the remaining selections.'
             : 'Could not apply this change. Try again.'
       }
     } finally {
       if (!signal.aborted) {
-        for (const node of frozen) node.inert = false
-        stop.hidden = true
-        stop.onclick = null
+        screen.querySelector('.regionDesk').inert = false
         busy = false
       }
     }
@@ -441,76 +362,19 @@ export async function retouch(ctx) {
     const entry = readSelection()
     if (entry) applyEdits([entry])
   }
-  $('regionDownload').onclick = async () => {
-    try {
-      const blob = await regionPng(current)
-      if (!signal.aborted) save(blob, 'region.png')
-    } catch {
-      if (!signal.aborted) toast('Could not download this picture. Try a smaller one.')
-    }
-  }
+  $('regionDownload').onclick = () => current.toBlob((blob) => save(blob, 'region.png'))
   $('regionKeep').onclick = async event => {
     const button = event.currentTarget
     button.disabled = true
     try {
-      const title = current === versions[0].canvas && example ? 'Example picture' : 'Region edit'
-      await savePicture(ctx, current, title)
+      await savePicture(ctx, current, 'Region edit')
       if (!signal.aborted) toast('Saved revision to Files.')
     } catch (error) {
-      if (!signal.aborted) toast(error.message)
+      toast(error.message)
     } finally {
       button.disabled = false
     }
   }
   $('regionEnhance').onclick = () => openAsset('enhancer', current.toDataURL())
   $('regionVideo').onclick = () => openAsset('animate', current.toDataURL())
-  const desk = screen.querySelector('.regionDesk')
-  $('regionSave').onclick = async () => {
-    if (pointer || busy) return
-    desk.inert = true
-    info.textContent = 'Saving edits…'
-    try {
-      const stack = history.snapshot()
-      stack.states[stack.index] = snapshot()
-      const saved = { ...(await mapRegionLayers(stack, regionPng)), example }
-      await set(projectKey, saved, db)
-      if (signal.aborted) return
-      stored = saved
-      $('regionOpen').hidden = false
-      info.textContent = 'Edits saved in this browser. Resume edits to reopen this project.'
-    } catch {
-      if (!signal.aborted) info.textContent = 'Could not save edits. Free browser storage or download a PNG.'
-    } finally {
-      desk.inert = false
-    }
-  }
-  $('regionOpen').onclick = async () => {
-    if (pointer || busy || !stored) return
-    desk.inert = true
-    info.textContent = 'Opening saved edits…'
-    try {
-      const stack = await mapRegionLayers(stored, async (blob) => {
-        signal.throwIfAborted()
-        return regionCanvas(blob)
-      })
-      if (signal.aborted) return
-      const source = stack.states[stack.index].versions[0].canvas
-      history.resume(stack)
-      width = mask.width = stage.width = source.width
-      height = mask.height = stage.height = source.height
-      example = stored.example
-      setupCanvas()
-      restore()
-      info.textContent = 'Saved picture, selections and history restored.'
-    } catch {
-      if (!signal.aborted) info.textContent = 'Could not open the saved edits. Choose the source picture again.'
-    } finally {
-      desk.inert = false
-    }
-  }
-  studioShortcuts({ signal, undo: $('maskUndo'), redo: $('maskRedo'), save: $('regionSave') })
-  setupCanvas()
-  const first = surface(width, height)
-  first.getContext('2d').drawImage(img, 0, 0, width, height)
-  revision(first, 'Original')
 }

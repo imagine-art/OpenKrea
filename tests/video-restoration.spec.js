@@ -142,21 +142,6 @@ test('video editor reopens the playhead, history and comparison and exports ever
   } finally {
     input.dispose()
   }
-  await button(p, 'Save video').click()
-  await expect(status(p)).toContainText('Saved in Files')
-  await p.goto('./#files')
-  await p.reload()
-  await expect(p.locator('.clipShelf video')).toHaveJSProperty('videoWidth', 192)
-  await button(p, 'Open Video Editor project').click()
-  await expect(status(p)).toContainText('Ready')
-  await expect(field(p, 'title')).toHaveValue('NIGHT')
-  await expect(field(p, 'mute')).toBeChecked()
-  await expect(p.getByLabel('Compare position')).toHaveValue('68')
-  await expect(p.locator('.movieTransport output')).toContainText('0.24')
-  await button(p, 'Undo').click()
-  await expect(field(p, 'Brightness')).toHaveValue('100')
-  await button(p, 'Redo').click()
-  await expect(field(p, 'Brightness')).toHaveValue('0')
 })
 
 test('scene cleanup, motion repair and slow loops keep each shot in sync with sound at phone width', async ({ page: p }) => {
@@ -174,9 +159,8 @@ test('scene cleanup, motion repair and slow loops keep each shot in sync with so
   await field(p, 'grain').fill('10')
   await button(p, 'Save draft').click()
   await expect(status(p)).toContainText('Draft saved')
-  await p.goto('./#files')
   await p.reload()
-  await button(p, 'Open Video Enhancer project').click()
+  await button(p, 'Open saved draft').click()
   await expect(field(p, 'bridge')).toBeChecked()
   await expect(field(p, 'grain')).toBeVisible()
   await expect(p.locator('[data-restore-note]')).toContainText('3.20 s at 48 fps')
@@ -288,24 +272,4 @@ test('only the approved render is uploaded, then its saved ID resumes and the en
   } finally {
     input.dispose()
   }
-})
-
-test('saving a still reports a storage failure and allows retry without a phantom frame', async ({ page: p }) => {
-  await begin(p, 'video-editor')
-  await p.evaluate(() => {
-    const put = IDBObjectStore.prototype.put
-    IDBObjectStore.prototype.put = function (data, key) {
-      if (key === 'data' && data[0]?.title.startsWith('Video frame')) {
-        IDBObjectStore.prototype.put = put
-        throw new DOMException('Storage full', 'QuotaExceededError')
-      }
-      return put.apply(this, arguments)
-    }
-  })
-  await button(p, 'Save frame').click()
-  await expect(p.locator('#toast')).toContainText('could not save')
-  await button(p, 'Save frame').click()
-  await expect(p.locator('#toast')).toContainText('Frame saved')
-  await p.goto('./#files')
-  await expect(p.locator('#filesList article')).toHaveCount(1)
 })

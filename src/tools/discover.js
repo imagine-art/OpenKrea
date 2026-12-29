@@ -50,7 +50,7 @@ export const catalog = [
   ['RDN 2×', 'enhancer', 'Browser', 'Neural image upscale', 1],
   ['TRELLIS', 'mesh', 'fal', 'Image to 3D', 3],
   ['FLUX LoRA', 'style', 'fal', 'Custom image weights', 8],
-  ['Kokoro', 'speech', 'Browser', 'Free English speech · Up to 124 MB on first use', 11],
+  ['Kokoro', 'speech', 'Browser', 'Free English speech', 11],
   ['Kokoro', 'speech', 'fal', 'Paid English speech', 11],
 ]
 export const concepts = [
@@ -117,7 +117,7 @@ export const categories = [
   'Field notes',
   'Lessons',
 ]
-export function discover({ screen, $, ico, openTool, state, assets, signal }) {
+export function discover({ screen, $, ico, openTool, state }) {
   const hero = $('agentSpotlight')
   const shelves = $('discovery')
   const active = state.brief ?? concepts[0][2]
@@ -142,7 +142,6 @@ export function discover({ screen, $, ico, openTool, state, assets, signal }) {
     event.preventDefault()
     openTool('agent', { brief: brief.value })
   }
-  const shelvesToRefresh = new Map()
   function shelf(title, name) {
     const box = document.createElement('section')
     box.innerHTML = `<div class="shelfTitle"><h2>${title}</h2>
@@ -151,15 +150,6 @@ export function discover({ screen, $, ico, openTool, state, assets, signal }) {
       <div class="shelf" aria-label="${title}"></div>`
     const list = box.lastElementChild
     const [left, right] = box.querySelectorAll('button')
-    const refresh = () => {
-      left.disabled = list.scrollLeft <= 1
-      right.disabled = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1
-    }
-    shelvesToRefresh.set(list, refresh)
-    list.addEventListener('scroll', refresh, { signal, passive: true })
-    const resize = new ResizeObserver(refresh)
-    resize.observe(list)
-    signal.addEventListener('abort', () => resize.disconnect(), { once: true })
     const scroll = (dir) =>
       list.scrollBy({ left: dir * (list.firstElementChild.offsetWidth + 16), behavior: 'smooth' })
     left.onclick = () => scroll(-1)
@@ -183,7 +173,7 @@ export function discover({ screen, $, ico, openTool, state, assets, signal }) {
     <select aria-label="Model provider"><option value="">All providers</option><option>Browser</option><option>ComfyUI</option><option>fal</option><option>Replicate</option><option>ImagineArt</option></select>
     <select aria-label="Output type"><option value="">All outputs</option><option value="image">Images</option><option value="video">Video</option><option value="speech">Speech</option><option value="mesh">3D</option></select>
     <select aria-label="Model cost"><option value="">All costs</option><option value="local">No provider fee</option><option value="paid">Paid with key</option></select>
-    <a href="#home?catalog=all">All models ↗</a>`
+    <a href="#models">All models ↗</a>`
   shelves.append(toolbar)
   const videos = shelf('Generate and edit clips', 'clip tools')
   const images = shelf('Turn words into pictures', 'picture tools')
@@ -193,7 +183,7 @@ export function discover({ screen, $, ico, openTool, state, assets, signal }) {
   shelves.append(empty)
   const input = toolbar.querySelector('input')
   const [provider, output, cost] = toolbar.querySelectorAll('select')
-  const complete = location.hash === '#home?catalog=all' || location.hash === '#models'
+  const complete = location.hash === '#models'
   const extra = [
     ['Mini Pixel Art', 'image', 'Browser', 'Text to icon', 6, 'pixel'],
     ['Wan 2.1 VACE', 'video', 'ComfyUI', 'Text or reference to video', 4],
@@ -220,15 +210,12 @@ export function discover({ screen, $, ico, openTool, state, assets, signal }) {
       const [model, route, host, caption, photo, engine, checkpoint] = entry
       const card = document.createElement('button')
       card.className = 'modelTile'
-      const requirements = host === 'ComfyUI' ? 'Local app required · No provider fee'
-        : local ? 'No provider fee' : 'Paid · Key required'
-      card.innerHTML = `<img alt="" loading="lazy" src="${photos[photo]}"><small>${host} · ${requirements}</small><b>${model}</b><span>${caption} ${ico(ArrowUpRight)}</span>`
+      card.innerHTML = `<img alt="" loading="lazy" src="${photos[photo]}"><small>${host} · ${local ? 'No provider fee' : 'Paid with key'}</small><b>${model}</b><span>${caption} ${ico(ArrowUpRight)}</span>`
       const spec = document.createElement('small')
       spec.textContent = info
       card.append(spec)
       card.onclick = () => {
         if (route === 'video') return openTool('video', { localClip: true })
-        if (route === 'enhancer') return assets((image) => openTool('enhancer', { image, mode: 'rdn' }))
         if (['speech','remove'].includes(route) && host === 'fal') location.hash = route + '?provider=fal'
         else openTool(route, { engine, checkpoint, compose: true })
       }
@@ -242,7 +229,6 @@ export function discover({ screen, $, ico, openTool, state, assets, signal }) {
     }
     for (const shelf of [videos, images, rest])
       shelf.parentElement.hidden = !shelf.childElementCount
-    for (const refresh of shelvesToRefresh.values()) refresh()
     empty.hidden = !!screen.querySelector('.modelTile')
   }
   input.oninput = provider.onchange = output.onchange = cost.onchange = filter

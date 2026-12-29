@@ -14,7 +14,6 @@ import {
   recipes,
   createMotion,
   layer,
-  maxPhotoLength,
   parseMotion,
   drawMotion,
   sample,
@@ -34,19 +33,13 @@ const maxBytes = 80000000
 
 async function photo(src) {
   const image = await loadImage(src)
-  // Noisy pictures and browsers that fall back to PNG can exceed the
-  // project reader's limit. Keep the very same pixels on save and reopen.
-  for (const edge of [1440, 1080, 800]) {
-    const scale = Math.min(1, edge / Math.max(image.width, image.height))
-    const canvas = surface(
-      Math.max(1, Math.round(image.width * scale)),
-      Math.max(1, Math.round(image.height * scale)),
-    )
-    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
-    const encoded = canvas.toDataURL('image/webp', 0.91)
-    if (encoded.startsWith('data:image/') && encoded.length < maxPhotoLength) return encoded
-  }
-  throw Error('Could not add this photo. Try a smaller picture.')
+  const scale = Math.min(1, 1440 / Math.max(image.width, image.height))
+  const canvas = surface(
+    Math.max(1, Math.round(image.width * scale)),
+    Math.max(1, Math.round(image.height * scale)),
+  )
+  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/webp', 0.91)
 }
 
 export async function motionStudio({
@@ -193,7 +186,7 @@ export async function motionStudio({
     remember,
     refresh,
   })
-  const rig = rigPanel({
+  const updateRig = rigPanel({
     host: $('.motionRig'), project: () => data, selected: () => index,
     remember, refresh, task, note,
   })
@@ -222,8 +215,6 @@ export async function motionStudio({
       time,
       zoom,
       track: audio.selected(),
-      rig: $('.motionRig').open,
-      physics: rig.settings(),
       scroll: $('.motionTracks').scrollTop,
       format: field('Video format').value,
       includeAudio: btn('include-audio').checked,
@@ -239,16 +230,10 @@ export async function motionStudio({
       : data.layers.length - 1
     time = Number.isInteger(view?.time) ? clamp(view.time, 0, 1000) : 0
     zoom = [50, 75, 100, 125, 150, 175, 200].includes(view?.zoom) ? view.zoom : 100
-    // The next empty slot is also selectable while adding a new track.
-    audio.select(Number.isInteger(view?.track) && view.track >= 0 && view.track <= soundtrack(data).length
-      ? view.track : 0)
+    audio.select(Number.isInteger(view?.track) && view.track >= 0 && view.track < soundtrack(data).length ? view.track : 0)
     field('Video format').value = view?.format === 'mp4' ? 'mp4' : 'webm'
     btn('include-audio').checked = view?.includeAudio !== false
-    $('.motionRig').open = view?.rig === true
-    rig.restore(view?.physics)
-    field('Frame interpolation').value = ['1', '2', '3'].includes(view?.interpolation)
-      ? view.interpolation
-      : '0'
+    field('Frame interpolation').value = view?.interpolation || '0'
     editing = null
     refresh()
     $('.motionTracks').scrollTop = Number.isFinite(view?.scroll) ? view.scroll : 0
@@ -294,7 +279,7 @@ export async function motionStudio({
     repaint()
   }
   function controls() {
-    rig.update()
+    updateRig()
     const item = active(),
       at = sample(item.keys, time)
     field('Layer text').value = item.text
@@ -361,8 +346,6 @@ export async function motionStudio({
   }
   function refresh() {
     size()
-    for (const src of images.keys())
-      if (!data.layers.some((layer) => layer.src === src)) images.delete(src)
     assignTracks(data, soundtrack(data).map((track) =>
       track.offset > data.seconds - 0.01 ? { ...track, offset: data.seconds - 0.01 } : track,
     ))
@@ -681,8 +664,7 @@ export async function motionStudio({
   }
   btn('png').onclick = () => {
     dialog.close()
-    const name = stem() + '.png'
-    canvas.toBlob((blob) => save(blob, name))
+    canvas.toBlob((blob) => save(blob, stem() + '.png'))
   }
   const showQueue = renderList($('.motionQueue'), { save, store, edit: openVideo })
   const queue = renderQueue(signal, (job, jobs) => {
@@ -714,7 +696,7 @@ export async function motionStudio({
     try {
       const run = captureRender({
         data: snapshot().data, images, format, frames, runner,
-        audio: !zip && data.audio && btn('include-audio').checked ? audio.mixed() : undefined,
+        audio: !zip && btn('include-audio').checked ? audio.mixed() : undefined,
       })
       invalidate()
       $('.motionQueue').open = true
@@ -735,7 +717,7 @@ export async function motionStudio({
     try {
       const { id, name, blob } = clip
       await update('video-library-v1', (list = []) =>
-        [{ id, name, blob, created: Date.now() }, ...list.filter((item) => item.id !== id)], db)
+        [{ id, name, blob }, ...list.filter((item) => item.id !== id)], db)
       clip.stored = true
       if (!signal.aborted) {
         if (result === clip) btn('store').disabled = true

@@ -1,0 +1,201 @@
+{
+  "zimage": {
+    "repo": "Tongyi-MAI/Z-Image",
+    "revision": "04cc4abb7c5069926f75c9bfde9ef43d49423021",
+    "license": "apache-2.0",
+    "files": [
+      {
+        "path": "model_index.json",
+        "size": 467,
+        "hash": "d5196294cf2e60ba96614b92140c144276bbe9cd"
+      },
+      {
+        "path": "scheduler/scheduler_config.json",
+        "size": 173,
+        "hash": "2ef5ba9b0dd36307eba0a09a00fc6491ad03ba67"
+      },
+      {
+        "path": "text_encoder/config.json",
+        "size": 726,
+        "hash": "e49eccdc32f36da9c09cfa0e737084f9e0105e5e"
+      },
+      {
+        "path": "text_encoder/generation_config.json",
+        "size": 239,
+        "hash": "20a8a9156fc8c3f25295ca067f61fdf120d517c5"
+      },
+      {
+        "path": "text_encoder/model-00001-of-00003.safetensors",
+        "size": 3957900840,
+        "hash": "328a91d3122359d5547f9d79521205bc0a46e1f79a792dfe650e99fc2d651223"
+      },
+      {
+        "path": "text_encoder/model-00002-of-00003.safetensors",
+        "size": 3987450520,
+        "hash": "6cd087b316306a68c562436b5492edbcf6e16c6dba3a1308279caa5a58e21ca5"
+      },
+      {
+        "path": "text_encoder/model-00003-of-00003.safetensors",
+        "size": 99630640,
+        "hash": "7ca841ee75b9c61267c0c6148fd8d096d3d21b6d3e161256a9b878154f91fc52"
+      },
+      {
+        "path": "text_encoder/model.safetensors.index.json",
+        "size": 32819,
+        "hash": "95c0a0059df040d75dc6c396b174382cf61d2f91"
+      },
+      {
+        "path": "tokenizer/merges.txt",
+        "size": 1671853,
+        "hash": "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7"
+      },
+      {
+        "path": "tokenizer/tokenizer.json",
+        "size": 11422654,
+        "hash": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+      },
+      {
+        "path": "tokenizer/tokenizer_config.json",
+        "size": 9732,
+        "hash": "417d038a63fa3de29cfde265caedae14d1a58d92"
+      },
+      {
+        "path": "tokenizer/vocab.json",
+        "size": 2776833,
+        "hash": "4783fe10ac3adce15ac8f358ef5462739852c569"
+      },
+      {
+        "path": "transformer/config.json",
+        "size": 500,
+        "hash": "968b15c93e80ad592f5bb4e2a0b886932b461a0a"
+      },
+      {
+        "path": "transformer/diffusion_pytorch_model-00001-of-00002.safetensors",
+        "size": 9973727144,
+        "hash": "ecd5df7768856215812af84d5cc785ba9d84c6d8c84e6939c7ccf30a2e0d2425"
+      },
+      {
+        "path": "transformer/diffusion_pytorch_model-00002-of-00002.safetensors",
+        "size": 2336146728,
+        "hash": "e2d5fb75ca504b2d669a33af9380b68e0c1632ecddbfca85f82631958a4b81b1"
+      },
+      {
+        "path": "transformer/diffusion_pytorch_model.safetensors.index.json",
+        "size": 48969,
+        "hash": "e9dc2eb305272c7c9e93a6a50c55e8511b147e2e"
+      },
+      {
+        "path": "vae/config.json",
+        "size": 820,
+        "hash": "4f7c628fc8e59fc842c9846ed74414249052ba0b"
+      },
+      {
+        "path": "vae/diffusion_pytorch_model.safetensors",
+        "size": 167666902,
+        "hash": "f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3"
+      }
+    ]
+  },
+  "wan": {
+    "repo": "Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
+    "revision": "0fad780a534b6463e45facd96134c9f345acfa5b",
+    "license": "apache-2.0",
+    "files": [
+      {
+        "path": "model_index.json",
+        "size": 400,
+        "hash": "5939d0bf16bfab26f95f149dc29abf898ed5056c"
+      },
+      {
+        "path": "scheduler/scheduler_config.json",
+        "size": 751,
+        "hash": "7c6d4f1916fe490af29216f633d38cfa3028fd66"
+      },
+      {
+        "path": "text_encoder/config.json",
+        "size": 854,
+        "hash": "2fd01c57dddd8ae386d518c69c087c8ba8c73804"
+      },
+      {
+        "path": "text_encoder/model-00001-of-00005.safetensors",
+        "size": 4972389712,
+        "hash": "c0ef3a140898e228a3520c9adec60743d2e8e5b3d229651bb37f1a3921919f99"
+      },
+      {
+        "path": "text_encoder/model-00002-of-00005.safetensors",
+        "size": 4899225672,
+        "hash": "481c7b2b39771c44df6dd8d13ee12ed072d731b4a650bd092885d4d52db229ad"
+      },
+      {
+        "path": "text_encoder/model-00003-of-00005.safetensors",
+        "size": 4966309504,
+        "hash": "f93148bcc04052a169e1e49bfcf6125df6cf9bf243cb9c627da75266cf8e35c3"
+      },
+      {
+        "path": "text_encoder/model-00004-of-00005.safetensors",
+        "size": 4999880704,
+        "hash": "a451792c739c05bca4606190cc2dd16731411bac03b4cf6aacc5767321f857c9"
+      },
+      {
+        "path": "text_encoder/model-00005-of-00005.safetensors",
+        "size": 2885866152,
+        "hash": "7e76e18d224531b8197a46231cb53daf7f2f6ca707130252becf933026ac4eea"
+      },
+      {
+        "path": "text_encoder/model.safetensors.index.json",
+        "size": 22476,
+        "hash": "60ece61b46ecb3e6a5b705ea304bc97535317c2a"
+      },
+      {
+        "path": "tokenizer/special_tokens_map.json",
+        "size": 7079,
+        "hash": "2ed25bf989a28d20b5d4b5822fbc24666d12a6f7"
+      },
+      {
+        "path": "tokenizer/spiece.model",
+        "size": 4548313,
+        "hash": "e3909a67b780650b35cf529ac782ad2b6b26e6d1f849d3fbb6a872905f452458"
+      },
+      {
+        "path": "tokenizer/tokenizer.json",
+        "size": 16837459,
+        "hash": "20a46ac256746594ed7e1e3ef733b83fbc5a6f0922aa7480eda961743de080ef"
+      },
+      {
+        "path": "tokenizer/tokenizer_config.json",
+        "size": 61758,
+        "hash": "09d434f9457238f697f4c208aab47f58caa15bfe"
+      },
+      {
+        "path": "transformer/config.json",
+        "size": 465,
+        "hash": "2e681186e90383b3aed964707f753a16f567cd9c"
+      },
+      {
+        "path": "transformer/diffusion_pytorch_model-00001-of-00002.safetensors",
+        "size": 4998781576,
+        "hash": "6d011927dbd2cc8afe53d57abab04a8fd86f615d83324770d985fb058ece3a24"
+      },
+      {
+        "path": "transformer/diffusion_pytorch_model-00002-of-00002.safetensors",
+        "size": 677289072,
+        "hash": "b92ec2309b1f239af6f746431815a881afcc938abb26a4f08d9a2fd6c892f872"
+      },
+      {
+        "path": "transformer/diffusion_pytorch_model.safetensors.index.json",
+        "size": 73296,
+        "hash": "4c3f3f2e2471afe16b3be59ff8f7c1552421c37e"
+      },
+      {
+        "path": "vae/config.json",
+        "size": 724,
+        "hash": "fe988ee53511225fb2fd0a01004d6e19524df75f"
+      },
+      {
+        "path": "vae/diffusion_pytorch_model.safetensors",
+        "size": 507591892,
+        "hash": "d6e524b3fffede1787a74e81b30976dce5400c4439ba64222168e607ed19e793"
+      }
+    ]
+  }
+}

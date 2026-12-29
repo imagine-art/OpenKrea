@@ -19,7 +19,7 @@ export async function billing({ root, api, signal, me }) {
     if (signal.aborted || request !== revision) return
     period = data.period
     const owner = me.role === 'owner'
-    const models = new Map(data.models.map(m => [m.id, m]))
+    const names = new Map(data.models.map(m => [m.id, m.name]))
     root.innerHTML = `<section class="workspaceCosts">
       <h2>Workspace spending</h2>
       <p>Check the cost of shared runs and keep paid API requests within a monthly budget.</p>
@@ -71,19 +71,12 @@ export async function billing({ root, api, signal, me }) {
     const current = data.period === data.current
     el('[name=month]').value = period
     el('[name=month]').onchange = async event => {
-      if (!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(event.target.value)) {
-        event.target.value = data.period
-        status.textContent = 'Choose a valid month. The previous month is still displayed.'
-        return
-      }
+      if (!/^\d{4}-\d{2}$/.test(event.target.value)) return
       period = event.target.value
-      event.target.disabled = true
       try { await draw() } catch (error) {
         period = data.period
         event.target.value = period
         status.textContent = error.message
-      } finally {
-        event.target.disabled = false
       }
     }
     for (const [title, value] of [
@@ -100,15 +93,12 @@ export async function billing({ root, api, signal, me }) {
       form.onsubmit = async event => {
         event.preventDefault()
         const button = form.querySelector('button')
-        if (button.disabled || form.inert) return
-        form.inert = true
         button.disabled = true
         status.textContent = ''
         try { await action(form.elements) } catch (error) {
           status.textContent = error.message
           status.scrollIntoView({ block: 'nearest' })
         } finally {
-          form.inert = false
           if (button.isConnected) button.disabled = false
         }
       }
@@ -134,7 +124,7 @@ export async function billing({ root, api, signal, me }) {
       select.add(new Option(model.name + (model.blocked ? ' · Disabled' : ''), model.id))
     select.value = 'local:grayscale'
     const hint = () => {
-      const model = models.get(select.value)
+      const model = data.models.find(row => row.id === select.value)
       const unavailable = (model.paid && !data.hasFal) || (model.inference && !data.hasLocal)
       estimator.querySelector('small').textContent = model.blocked
         ? 'An administrator disabled this tool in Organization.'
@@ -147,7 +137,6 @@ export async function billing({ root, api, signal, me }) {
     estimator.oninput = hint
     hint()
     submit(estimator, async fields => {
-      estimator.querySelector('output').textContent = ''
       const model = select.value
       const units = fields.units.valueAsNumber
       const quote = await api('/billing/estimate', { model, units })
@@ -168,15 +157,13 @@ export async function billing({ root, api, signal, me }) {
     }
     if (!data.totals.length) el('.costTable').textContent = 'No workspace runs in this month.'
     for (const entry of data.totals)
-      row(el('.costTable'), [models.get(entry.model)?.name || entry.model, entry.requests + ' requests', usd(entry.totalUSD)])
+      row(el('.costTable'), [names.get(entry.model), entry.requests + ' requests', usd(entry.totalUSD)])
     for (const receipt of data.receipts) {
-      const model = models.get(receipt.model)
       const item = row(el('.costHistory'), [
-        model?.name || receipt.model, new Date(receipt.started).toLocaleString(), receipt.outcome,
-        receipt.actualUSD != null ? usd(receipt.actualUSD) + ' confirmed'
-          : ['failed', 'cancelled'].includes(receipt.outcome) ? 'No charge recorded'
-            : model?.paid === false && !receipt.estimateUSD ? 'Local'
-              : usd(receipt.estimateUSD) + (['pending', 'uncertain'].includes(receipt.outcome) ? ' on hold' : ' estimated'),
+        names.get(receipt.model), new Date(receipt.started).toLocaleString(), receipt.outcome,
+        ['failed', 'cancelled'].includes(receipt.outcome) ? 'No charge'
+          : receipt.actualUSD != null ? usd(receipt.actualUSD) + ' confirmed'
+            : receipt.estimateUSD ? usd(receipt.estimateUSD) + ' estimated' : 'Local',
       ])
       if (owner && receipt.actualUSD == null && receipt.estimateUSD > 0 &&
           ['completed', 'uncertain'].includes(receipt.outcome)) {

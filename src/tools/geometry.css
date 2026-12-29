@@ -283,3 +283,43 @@
   & input[type=color] { height: 32px; }
   & :disabled { opacity: .5; cursor: default; }
 }
+
+.meshEntry [hidden] { display: none !important; }
+.meshEntry .meshCredits { color: #bbbcc8; text-decoration: underline; font-size: 13px; }
+#meshStage model-viewer {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  --progress-bar-color: #7d8dff;
+}
+.meshEntry .scanStudio[open] {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  background: #131315;
+  color: #fafafa;
+  padding: 0;
+  margin: 0;
+  border: none;
+  & > div {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 10px;
+  }
+  & [role=status] { font-size: 13px; color: #c1c1cb; }
+  & [data-close] { margin-left: auto; order: 1; }
+  & [data-import] { background: white; color: #141418; }
+  & button { padding: 10px 14px; font-size: 14px; }
+  & button:disabled { opacity: .5; }
+  & iframe { width: 100%; min-height: 0; flex: 1; border: 0; }
+  @media (max-width: 700px) {
+    & [role=status] { order: 2; width: 100%; }
+    & button { padding: 8px; font-size: 12px; }
+  }
+}

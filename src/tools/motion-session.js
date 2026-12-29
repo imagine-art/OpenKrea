@@ -14,7 +14,6 @@ export function saveMotionSession(project, history, redo) {
       ...data,
       layers: data.layers.map(pack),
       ...(data.audio ? { audio: pack(data.audio) } : {}),
-      ...(data.extraAudio ? { extraAudio: data.extraAudio.map(pack) } : {}),
     },
   })
   return {
@@ -32,7 +31,6 @@ export function restoreMotionSession(record, history, redo) {
       ...data,
       layers: data.layers.map(unpack),
       ...(data.audio ? { audio: unpack(data.audio) } : {}),
-      ...(data.extraAudio ? { extraAudio: data.extraAudio.map(unpack) } : {}),
     },
   })
   history.splice(0, history.length, ...(record.history || []).map(unpackState))

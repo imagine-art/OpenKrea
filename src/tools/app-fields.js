@@ -23,9 +23,6 @@ export function appInputs({ row, inputs, assets, upload, signal, button, toast, 
     }
     if (field.kind === 'image') {
       const preview = new Image()
-      const example = document.createElement('small')
-      example.textContent = 'Example picture · Replace it with your own or run the app with this example.'
-      example.hidden = !field.initial
       preview.alt = field.label
       preview.hidden = !field.initial
       if (field.initial) preview.src = photos[+field.initial]
@@ -42,13 +39,10 @@ export function appInputs({ row, inputs, assets, upload, signal, button, toast, 
           const image = await loadImage(src)
           if (current !== revision || signal.aborted || !group.isConnected) return
           attachments.set(field.id, image)
-          example.hidden = true
           preview.src = src
           preview.hidden = reset.hidden = false
-          group.dispatchEvent(new Event('input', { bubbles: true }))
         } catch {
-          if (current === revision && !signal.aborted)
-            toast('Could not open that image. Choose another one.')
+          toast('Could not open that image. Choose another one.')
         } finally {
           if (current === revision) pending.delete(field.id)
         }
@@ -61,11 +55,10 @@ export function appInputs({ row, inputs, assets, upload, signal, button, toast, 
         attachments.delete(field.id)
         preview.removeAttribute('src')
         reset.hidden = true
-        example.hidden = preview.hidden = !field.initial
+        preview.hidden = !field.initial
         if (field.initial) preview.src = photos[+field.initial]
-        group.dispatchEvent(new Event('input', { bubbles: true }))
       }
-      group.append(preview, example, actions)
+      group.append(preview, actions)
     } else {
       const component = formControl(field, field.label)
       const control = component.matches('div') ? component.querySelector('input') : component

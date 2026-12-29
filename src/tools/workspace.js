@@ -9,7 +9,7 @@ const titles = {
 export async function workspace(context) {
   const { screen, signal } = context
   screen.innerHTML = `<main class="workspaceHub">
-    <header><div><h1>Workspace</h1><p>Invite your team, share workflow apps and manage access.</p></div>
+    <header><div><h1>Workspace</h1><p>Work together on workflows, share styles and control access to your apps.</p></div>
       <span></span></header>
     <div class="workspaceTabs" role="navigation" aria-label="Workspace"></div>
     <div class="workspacePane" aria-live="polite">Opening your workspace…</div>
@@ -20,20 +20,6 @@ export async function workspace(context) {
   const pane = panel.querySelector('.workspacePane')
   let current
   let me
-  function clearStaleProject(user) {
-    try {
-      let project
-      try {
-        project = JSON.parse(sessionStorage.getItem('openkrea-team-project') || 'null')
-      } catch {
-        // A corrupt entry cannot belong to the current session.
-      }
-      if (!user || user.archived || project?.workspace !== user.workspace || project?.userId !== user.userId)
-        sessionStorage.removeItem('openkrea-team-project')
-    } catch {
-      context.toast('Browser storage is unavailable. Reopen shared work from your workspace.')
-    }
-  }
   async function session(child) {
     const res = await fetch('/api/teams/me', { credentials: 'same-origin', redirect: 'error', signal: child })
     if (!res.headers.get('content-type')?.includes('application/json')) throw Error('Workspace server not found.')
@@ -48,18 +34,18 @@ export async function workspace(context) {
     const child = AbortSignal.any([signal, current.signal])
     const params = new URLSearchParams(location.hash.split('?')[1])
     const root = document.createElement('div')
-    root.textContent = 'Opening your workspace…'
     pane.replaceChildren(root)
     try {
       const user = await session(child)
       if (child.aborted) return
-      if (!user || user.archived || user.workspace !== me?.workspace || user.userId !== me?.userId)
-        clearStaleProject(user)
+      if (!user || user.archived || user.workspace !== me?.workspace || user.userId !== me?.userId) {
+        const project = JSON.parse(sessionStorage.getItem('openkrea-team-project') || 'null')
+        if (!user || user.archived || project?.workspace !== user.workspace || project?.userId !== user.userId)
+          sessionStorage.removeItem('openkrea-team-project')
+      }
       me = user
     } catch {
       if (child.aborted) return
-      if (me) clearStaleProject(null)
-      me = null
       tabs.replaceChildren()
       account.textContent = ''
       root.innerHTML = `<section class="workspaceSetup"><h2>Open a team workspace</h2>
@@ -82,27 +68,15 @@ npm run build</pre>
       const headers = { Accept: 'application/json' }
       if (me) headers['X-Workspace-Id'] = me.workspace
       if (data !== undefined) headers['Content-Type'] = 'application/json'
-      const requestSignal = options.signal ? AbortSignal.any([child, options.signal]) : child
       const response = await fetch('/api' + path, {
         headers, method: data === undefined ? 'GET' : 'POST',
         body: data === undefined ? undefined : JSON.stringify(data),
-        signal: requestSignal,
+        signal: options.signal ? AbortSignal.any([child, options.signal]) : child,
         credentials: 'same-origin', redirect: 'error',
-      }).catch(error => {
-        if (requestSignal.aborted) throw error
-        throw Error(data === undefined
-          ? 'Could not reach your workspace. Check your connection and try again.'
-          : 'Lost contact with your workspace. Refresh to check your changes before retrying.')
       })
-      if (response.status === 401 && me) {
-        void refresh()
-        throw Object.assign(Error('Your session ended. Sign in again.'), { status: 401 })
-      }
-      const value = await response.json().catch(error => {
-        if (requestSignal.aborted) throw error
-        throw Error('The workspace did not return a valid reply. Refresh to check your changes before retrying.')
-      })
+      const value = await response.json()
       if (!response.ok) {
+        if (response.status === 401 && me) void refresh()
         throw Object.assign(Error(value.error || 'Refresh and try again.'), { status: response.status })
       }
       return value
@@ -122,9 +96,7 @@ npm run build</pre>
     }
     try {
       const module = await screens['./' + tab + '.js']()
-      if (child.aborted) return
-      root.replaceChildren()
-      await module[tab]({ ...context, params, root, me, refresh, api, signal: child, workspaceTabs: allowed })
+      if (!child.aborted) await module[tab]({ ...context, params, root, me, refresh, api, signal: child })
     } catch (error) {
       if (!child.aborted) {
         root.textContent = error.message + ' '

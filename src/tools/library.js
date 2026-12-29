@@ -1,4 +1,4 @@
-import { delMany, get, getMany, set, update } from 'idb-keyval'
+import { delMany, get, set, update } from 'idb-keyval'
 import {
   Plus,
   Folder,
@@ -11,7 +11,7 @@ import {
   UploadCloud,
   ListFilter,
 } from 'lucide'
-import { archive, folderName, importFiles, savePicture } from './file-import.js'
+import { archive, folderName, importFiles } from './file-import.js'
 import { previewFiles, shareFiles } from './file-preview.js'
 
 const foldersKey = 'file-folders-v1'
@@ -38,6 +38,7 @@ export async function library(ctx) {
     $,
     ico,
     cards,
+    keep,
     flatten,
     save,
     toast,
@@ -127,9 +128,6 @@ export async function library(ctx) {
     for (const id of ['moveFiles', 'shareFiles', 'trashFiles']) $(id).hidden = mode === 'trash'
     for (const id of ['restoreFiles', 'purgeFiles']) $(id).hidden = mode !== 'trash'
     $('exportFiles').disabled = !chosen.length
-    $('exportFiles').textContent = rows.length ? 'Export selection ZIP' : 'Export file grid ZIP'
-    $('selectPage').textContent = chosen.length > 200 ? 'Select first 200' : 'Select visible'
-    $('selectPage').disabled = !chosen.length || rows.length === chosen.length
   }
   function navigate(path) {
     folder = path
@@ -205,7 +203,7 @@ export async function library(ctx) {
       )
     const mime = $('typeFilter').value
     const date = $('dateFilter').value
-    const hasVideos = refreshClips?.({ mode, query, sort, mime, date, folder, favorites: $('favorites').checked })
+    refreshClips?.(mode, query)
     chosen = items.filter(
       (f) =>
         (!$('favorites').checked || f.star) &&
@@ -216,19 +214,30 @@ export async function library(ctx) {
           new Date(f.created).toDateString() === new Date(date + 'T00:00:00').toDateString()) &&
         atPath(f, folder) &&
         [
+          f.id,
           f.title,
           f.collection,
           f.prompt,
           f.provenance?.origin,
           f.provenance?.model,
+          f.provenance?.prompt,
           f.provenance?.trigger,
           f.provenance?.styleJob,
+          f.provenance?.trainer,
+          f.provenance?.version,
           f.provenance?.requestId,
+          f.provenance?.conditioning?.style,
           f.provenance?.workspaceStyle?.name,
           f.provenance?.workspaceStyle?.code,
+          f.recipe?.session,
+          f.recipe?.batch,
           f.recipe?.model,
           f.recipe?.draft,
+          f.generationContext?.community?.post,
+          f.generationContext?.community?.artist,
+          f.generationContext?.board?.id,
           f.generationContext?.board?.name,
+          ...(f.generationContext?.refs || []).map(ref => ref.id),
           f.generationContext?.linkedStyle,
           f.generationContext?.linkedWorkspaceStyle?.name,
           f.generationContext?.linkedWorkspaceStyle?.code,
@@ -245,7 +254,7 @@ export async function library(ctx) {
     for (const id of selected) if (!chosen.some((item) => item.id === id)) selected.delete(id)
     selection()
     grid.replaceChildren()
-    if (!chosen.length && !hasVideos) {
+    if (!chosen.length) {
       const empty = document.createElement('p')
       empty.className = 'filesEmpty'
       empty.textContent =
@@ -381,15 +390,18 @@ export async function library(ctx) {
     const name = folderName(prompt('Folder name. Use a slash for nested folders.') || '')
     if (!name) return
     const path = folderName([folder, name].filter(Boolean).join('/'))
-    const updated = [...new Set([...folders, path])]
-    await set(foldersKey, updated, db)
-    folders = updated
+    folders = [...new Set([...folders, path])]
+    await set(foldersKey, folders, db)
     navigate(path)
   })
-  $('saveCanvas').onclick = safe(async () => {
-    await savePicture(ctx, flatten(), 'Canvas', folder)
+  $('saveCanvas').onclick = () => {
+    const row = keep(flatten().toDataURL(), 'Canvas')
+    if (folder) {
+      row.collection = folder
+      ctx.write()
+    }
     draw()
-  })
+  }
   grid.addEventListener('click', (e) => {
     if (e.target.closest('[data-act]')) setTimeout(draw, 0)
   })
@@ -398,7 +410,6 @@ export async function library(ctx) {
     save(await archive(rows, db, true), 'collection.zip')
   })
   $('selectPage').onclick = () => {
-    selected.clear()
     for (const item of chosen.slice(0, 200)) selected.add(item.id)
     draw()
   }
@@ -441,99 +452,71 @@ export async function library(ctx) {
     if (item) preview(item)
   }
   await importFiles(ctx, () => folder, draw)
-  refreshClips = await videoLibrary(ctx, draw)
-  draw()
+  refreshClips = await videoLibrary({ screen, db, signal, openVideo, save, toast })
+  refreshClips?.(mode, $('fileSearch').value.trim().toLowerCase())
 }
 
-async function videoLibrary({ screen, db, save, signal, openVideo, openTool, toast }, draw) {
-  const drafts = [
-    ['video-editor', 'Open Video Editor project'],
-    ['video-enhancer', 'Open Video Enhancer project'],
-  ]
-  const [list = [], ...saved] = await getMany([
-    'video-library-v1', ...drafts.map(([id]) => 'movie-project-v1-' + id + '-saved'),
-  ], db)
-  if (signal.aborted) return
-  const projects = document.createElement('div')
-  projects.className = 'fileHeader'
-  projects.innerHTML = '<h2>Video drafts</h2>'
-  drafts.forEach(([id, text], index) => {
-    if (!saved[index]) return
-    const button = document.createElement('button')
-    button.textContent = text
-    button.onclick = () => openTool(id, { resumeMovieDraft: true })
-    projects.append(button)
-  })
+async function videoLibrary({ screen, db, save, signal, openVideo, toast }) {
+  const list = (await get('video-library-v1', db)) || []
+  if (signal.aborted || !list.length) return
   const section = document.createElement('div')
   section.innerHTML = '<h2>Videos</h2><div class="clipShelf"></div>'
-  screen.querySelector('.library').append(projects, section)
+  screen.querySelector('.library').append(section)
+  let mode = 'all',
+    query = ''
   const clips = list.map((clip) => {
     const el = document.createElement('section')
     const url = URL.createObjectURL(clip.blob)
     signal.addEventListener('abort', () => URL.revokeObjectURL(url), { once: true })
     el.innerHTML =
-      '<video controls preload="metadata" playsinline></video><b></b><div class="row"><button>Edit</button><button>Download</button><button>Delete</button><button>Favorite</button></div>'
+      '<video controls preload="metadata" playsinline></video><b></b><div class="row"><button>Edit</button><button>Download</button><button>Delete</button></div>'
     el.querySelector('video').src = url
     el.querySelector('b').textContent = clip.name
-    const [edit, download, remove, favorite] = el.querySelectorAll('button')
-    async function change(changes, purge = false) {
-      el.inert = true
+    const [edit, download, remove] = el.querySelectorAll('button')
+    async function change(deletedAt, purge = false) {
       try {
         await update(
           'video-library-v1',
           (rows) =>
             purge
               ? rows.filter((item) => item.id !== clip.id)
-              : rows.map((item) => (item.id === clip.id ? { ...item, ...changes } : item)),
+              : rows.map((item) => (item.id === clip.id ? { ...item, deletedAt } : item)),
           db,
         )
         if (purge) {
           URL.revokeObjectURL(url)
           el.remove()
-        } else Object.assign(clip, changes)
-        draw()
-      } catch {
-        toast('Could not update this video. Check browser storage and try again.')
-      } finally {
-        el.inert = false
+        } else clip.deletedAt = deletedAt
+        refresh(mode, query)
+      } catch (e) {
+        toast(e.message)
       }
     }
-    favorite.onclick = () => change({ star: !clip.star })
-    edit.onclick = () => (clip.deletedAt ? change({ deletedAt: undefined }) : openVideo(clip.blob))
+    edit.onclick = () => (clip.deletedAt ? change(undefined) : openVideo(clip.blob))
     download.onclick = () => save(clip.blob, clip.name)
     remove.onclick = () => {
       if (clip.deletedAt) {
         if (confirm('Delete this video permanently? This cannot be undone.'))
           change(undefined, true)
-      } else if (confirm('Move this video to Trash?')) change({ deletedAt: Date.now() })
+      } else if (confirm('Move this video to Trash?')) change(Date.now())
     }
     section.lastElementChild.append(el)
-    return { clip, el, favorite, edit, remove }
-  })
-  return ({ mode, query, sort, mime, date, folder, favorites }) => {
-    const visible = !folder && (!mime || mime === 'video') && ['all', 'trash'].includes(mode)
-    projects.hidden = true
-    for (const item of projects.querySelectorAll('button')) {
-      item.hidden = !visible || mode !== 'all' || favorites || !!date || !item.textContent.toLowerCase().includes(query)
-      if (!item.hidden) projects.hidden = false
-    }
-    section.hidden = true
-    const ordered = sort === 'title'
-      ? [...clips].sort((a, b) => a.clip.name.localeCompare(b.clip.name))
-      : sort === 'old' ? [...clips].reverse() : clips
-    for (const [index, { clip, el, favorite, edit, remove }] of ordered.entries()) {
-      if (!el.isConnected) continue
-      el.hidden = !visible || Boolean(clip.deletedAt) !== (mode === 'trash') ||
-        (favorites && !clip.star) || !clip.name.toLowerCase().includes(query) ||
-        (!!date && new Date(clip.created).toDateString() !== new Date(date + 'T00:00:00').toDateString())
-      el.style.order = String(index)
-      favorite.hidden = !!clip.deletedAt
-      favorite.setAttribute('aria-pressed', !!clip.star)
+    return (mode, query) => {
+      if (!el.isConnected) return false
+      el.hidden =
+        !['all', 'trash'].includes(mode) ||
+        Boolean(clip.deletedAt) !== (mode === 'trash') ||
+        !clip.name.toLowerCase().includes(query)
       edit.textContent = clip.deletedAt ? 'Restore' : 'Edit'
       remove.textContent = clip.deletedAt ? 'Delete permanently' : 'Delete'
       if (el.hidden) el.querySelector('video').pause()
-      else section.hidden = false
+      return !el.hidden
     }
-    return !section.hidden || !projects.hidden
+  })
+  function refresh(nextMode, nextQuery) {
+    mode = nextMode
+    query = nextQuery
+    section.hidden = !clips.map((update) => update(mode, query)).some(Boolean)
   }
+  return refresh
 }

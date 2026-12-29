@@ -3,7 +3,6 @@ import { zipSync, strToU8 } from 'fflate'
 import './brand.css'
 import UndoManager from '../local/vendor/ads/history.js'
 import { campaign } from './brand-campaign.js'
-import { examplePhoto } from './brand-catalog.js'
 import { brandImporter } from './brand-import.js'
 
 import { teapot } from '../photos.js'
@@ -22,9 +21,7 @@ export async function brand({
   runner,
   assets,
   upload,
-  filesReady,
-  allFiles,
-  storeFiles,
+  keep,
   go,
   openTool,
   routeData,
@@ -37,17 +34,9 @@ export async function brand({
   // Load the saved kit and images before exposing interactive controls. An
   // early click must never disappear while the first product is decoding.
   screen.innerHTML = '<p role="status" class="brandPending">Opening your brand kit…</p>'
-  let kit, image, logo
-  try {
-    kit = (await get('brand-v1', db)) || {}
-    image = await load(src || (kit.example ? teapot : kit.image) || teapot)
+  const kit = (await get('brand-v1', db)) || {}
+  let image = await load(src || kit.image || teapot),
     logo = kit.logo ? await load(kit.logo) : null
-  } catch {
-    if (signal.aborted) return
-    screen.innerHTML = '<p role="alert" class="brandPending">Could not reopen the saved brand kit. Check browser storage and try again.</p><button>Try again</button>'
-    screen.querySelector('button').onclick = () => openTool('ad-studio', routeData)
-    return
-  }
   if (signal.aborted) return
   screen.innerHTML = `<div class="kitDesk">
  <div class="kitHead"><a href="#ads">Ad layouts</a><span aria-hidden="true">›</span><span>Brand kit</span><button data-import-brand>Import from website</button><a href="#ads" data-single>Single image editor ↗</a></div>
@@ -75,7 +64,7 @@ export async function brand({
  <div class="row"><button data-store>Save brand kit</button><button data-preview class="primary">Campaign ↓</button></div></div>
  </section>
  <div class="kitResults" tabindex="-1">
- <h2>One campaign, three formats.</h2><small data-example>Example product · Teapot</small>
+ <h2>One campaign, three formats.</h2><small data-example>Example photo · Red sneaker</small>
  <div class="row"><button data-asset>Select asset</button><button data-upload>Upload product</button><button data-back>Brand details ↑</button></div>
  <div class="kitFrames"></div>
  <div class="row"><label>Shade<input type="range" min="0" max="100" name="shade" value="80"></label>
@@ -88,7 +77,7 @@ export async function brand({
   const note = (text) => ($('[role=status]').textContent = text)
   const profile = ['description', 'website', 'audience', 'voice', 'claims']
   const fields = ['brand', 'accent', 'ink', 'font', 'title', 'cta', 'shade', 'focus', ...profile]
-  const example = () => image.src === teapot
+  const example = () => image.src === new URL(photos[14], location.href).href
   for (const name of fields)
     if (kit[name] != null) $('[name="' + name + '"]').value = kit[name]
   const frames = [
@@ -107,10 +96,7 @@ export async function brand({
     return { canvas, name }
   })
   function draw() {
-    const label = $('[data-example]')
-    label.hidden = !examplePhoto(image.getAttribute('src'))
-    label.textContent = example() ? 'Example product · Teapot' : 'Example photo'
-    $('[data-clear]').disabled = !logo
+    $('[data-example]').hidden = !example()
     const preview = $('[data-logo] img')
     if (logo && preview.src !== logo.src) preview.src = logo.src
     preview.hidden = !logo
@@ -122,11 +108,10 @@ export async function brand({
         pad = size * 0.065,
         zoom = Math.max(w / image.width, h / image.height)
       ctx.save()
-      ctx.clearRect(0, 0, w, h)
       ctx.drawImage(
         image,
         ((w - image.width * zoom) * value('focus')) / 100,
-        ((h - image.height * zoom) * value('focus')) / 100,
+        (h - image.height * zoom) * 0.5,
         image.width * zoom,
         image.height * zoom,
       )
@@ -221,7 +206,7 @@ export async function brand({
     $('.kitDesk').scrollIntoView({ block: 'start' })
   }
   const record = () =>
-    Object.fromEntries(['brand', 'accent', 'ink', 'font', 'title', 'cta', 'shade', 'focus'].map((k) => [k, value(k)]))
+    Object.fromEntries(['brand', 'accent', 'ink', 'font', 'title', 'cta'].map((k) => [k, value(k)]))
   // Share decoded media between undo entries. Only persist portable URLs and blobs.
   const portable = (photo) => photo?.getAttribute('src')
   const form = () => Object.fromEntries(fields.map((name) => [name, value(name)]))
@@ -275,24 +260,10 @@ export async function brand({
     }
   }
   $('[data-store]').onclick = persist
-  $('[data-all]').onclick = async (event) => {
-    const button = event.currentTarget
-    button.disabled = true
-    try {
-      const items = frames.map(({ canvas, name }) => ({
-        src: canvas.toDataURL(), title: (value('brand') || 'Campaign') + ' · ' + name +
-          (examplePhoto(portable(image)) ? ' · Example photo' : ''),
-        kind: 'image', id: crypto.randomUUID(), created: Date.now(),
-      }))
-      if (items.some(item => !item.src.startsWith('data:image/png;base64,'))) throw Error('Missing image')
-      await filesReady
-      await storeFiles([...items, ...allFiles()])
-      if (!signal.aborted) go('files')
-    } catch {
-      if (!signal.aborted) toast('Could not save the campaign. Free up browser storage or download the ZIP.')
-    } finally {
-      button.disabled = false
-    }
+  $('[data-all]').onclick = () => {
+    for (const { canvas, name } of frames)
+      keep(canvas.toDataURL(), (value('brand') || 'Campaign') + ' · ' + name)
+    go('files')
   }
   $('[data-zip]').onclick = async () => {
     try {
@@ -316,10 +287,9 @@ export async function brand({
   const importer = brandImporter({
     screen,
     signal,
-    apply: async (draft, session) => {
-      const importedLogo = draft.logo && await load(draft.logo)
-      if (signal.aborted || session.aborted) return
-      if (importedLogo) logo = importedLogo
+    apply: async (draft) => {
+      if (draft.logo) logo = await load(draft.logo)
+      if (signal.aborted) return
       for (const name of ['brand', 'title', 'cta', 'accent', 'website', 'description'])
         if (draft[name]) $('[name=' + name + ']').value = draft[name]
       swatches(logo || image, draft.colors)

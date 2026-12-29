@@ -11,35 +11,23 @@ export function graphHistory({ undo, redo, read, restore, signal, busy }) {
     undo.disabled = !commands.canUndo()
     redo.disabled = !commands.canRedo()
   }
-  function record(before, after) {
-    commands.record({ before, after, undo: () => apply(before), redo: () => apply(after) })
-  }
-  function activate(snapshot) {
+  function reset() {
+    commands = new JSUndoManager(32)
     field = null
-    // Draft validation and Drawflow may normalize field defaults and property
-    // order. Compare the next edit to the cards as they were actually opened.
-    const live = read()
-    current = snapshot ? Object.assign(snapshot, live, { renders: snapshot.renders }) : live
+    current = read()
     sync()
   }
-  function reset(timeline) {
-    commands = new JSUndoManager(32)
-    if (!timeline) return activate()
-    const states = timeline.states.map(({ sources, renders, view, ...doc }) =>
-      ({ document: doc, sources, renders, view }))
-    for (let i = 1; i < states.length; i++) record(states[i - 1], states[i])
-    commands.sp = timeline.index - 1
-    activate(states[timeline.index])
-  }
   function apply(snapshot) {
+    field = null
     restore(snapshot)
-    activate(snapshot)
+    current = snapshot
+    sync()
   }
-  function remember(input, discarded = false) {
+  function remember(input) {
     if (signal.aborted || !current) return
     const next = read()
     if (
-      !discarded && JSON.stringify(current.document) === JSON.stringify(next.document) &&
+      JSON.stringify(current.document) === JSON.stringify(next.document) &&
       current.sources.size === next.sources.size &&
       [...next.sources].every(([id, value]) => current.sources.get(id) === value)
     ) return
@@ -51,24 +39,23 @@ export function graphHistory({ undo, redo, read, restore, signal, busy }) {
     const before = current
     current = next
     field = input
-    record(before, next)
+    commands.record({ undo: () => apply(before), redo: () => apply(next) })
     sync()
   }
   undo.onclick = () => { if (!busy()) commands.undo() }
   redo.onclick = () => { if (!busy()) commands.redo() }
+  document.addEventListener('keydown', (e) => {
+    if (busy() || e.defaultPrevented || e.altKey || !(e.ctrlKey || e.metaKey) ||
+        e.target.closest('input,textarea,select,[contenteditable]') || document.querySelector('dialog[open]')) return
+    const key = e.key.toLowerCase()
+    if (!['z', 'y'].includes(key)) return
+    e.preventDefault()
+    e.stopPropagation()
+    const action = key === 'y' || e.shiftKey ? redo : undo
+    action.click()
+  }, { signal })
   return {
     reset,
-    discardResult: () => remember(null, true),
-    rendered(renders) {
-      current.renders = renders
-    },
-    snapshot() {
-      const states = [commands.stack[0]?.before ?? current, ...commands.stack.map((c) => c.after)]
-      return {
-        index: commands.sp + 1,
-        states: states.map(({ document: doc, ...session }) => ({ ...doc, ...session })),
-      }
-    },
     input: (e) => {
       if (e.target.type !== 'file') remember(e.target)
     },

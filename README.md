@@ -1,36 +1,27 @@
-<h1 align="center">
+<p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/studio-dark.webp">
-    <img src="docs/brand/studio-light.webp" width="100%" alt="OpenKrea">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-on-dark.svg">
+    <img src="docs/brand/logo-on-light.svg" alt="OpenKrea" width="290">
   </picture>
-</h1>
+</p>
+
+<h1 align="center">OpenKrea</h1>
 
 <p align="center">
-  Draw, animate and build reusable image workflows in OpenKrea, an open-source browser studio by ImagineArt.
+  <strong>Draw in the browser, preview live print effects and turn your sketch into an image with your own GPU.</strong>
 </p>
 
 <div align="center">
 
-[![Build](https://img.shields.io/github/actions/workflow/status/imagine-art/OpenKrea/pages.yml?branch=main&label=build&style=flat-square)](https://github.com/imagine-art/OpenKrea/actions/workflows/pages.yml)
-[![Latest release](https://img.shields.io/github/v/release/imagine-art/OpenKrea?display_name=tag&color=1C7DFF&style=flat-square)](https://github.com/imagine-art/OpenKrea/releases/latest)
-[![License Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-1C7DFF?style=flat-square)](LICENSE)
-[![Join Discord](https://img.shields.io/badge/Discord-Join-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/ETFn9MzWvG)
+[Apache-2.0](LICENSE) · [ComfyUI on your GPU](#use-your-own-gpu) · [Join the Discord community](https://discord.gg/ETFn9MzWvG)
 
-[**Open the studio**](https://imagine-art.github.io/OpenKrea/) &nbsp; · &nbsp; [**Download**](https://github.com/imagine-art/OpenKrea/releases/latest) &nbsp; · &nbsp; [**Docs**](docs/)
+[**Open the studio**](https://imagine-art.github.io/OpenKrea/) · [**Get the local app**](https://github.com/imagine-art/OpenKrea/releases/latest) · [Browse desktop and mobile screens](https://imagine-art.github.io/OpenKrea/screen-guide/)
+
+[Start drawing](#start-drawing) · [Pick a local model](#use-your-own-gpu) · [Use an API key](#generate-from-text-with-your-own-api-key) · [GitHub Pages](#github-pages) · [Roadmap](#roadmap)
 
 </div>
 
-[![Realtime canvas with a drawing of poppies on the left and its live print preview on the right](docs/screens/preview/realtime-1440.jpg)](https://imagine-art.github.io/OpenKrea/#realtime)
-
-## What you can make
-
-| [Animated titles](https://imagine-art.github.io/OpenKrea/#motion-studio) | [Image workflows](https://imagine-art.github.io/OpenKrea/#graph) |
-| --- | --- |
-| ![ROAM title and keyframes in Motion Studio](docs/screens/preview/motion-studio-1440.jpg) | ![A cyanotype filter between an image input and its output](docs/screens/preview/graph-1440.jpg) |
-| Move text over a photo with keyframes. | Connect filters and reuse the graph on new images. |
-| **[Short clips](https://imagine-art.github.io/OpenKrea/#video-editor)** | **[Vector artwork](https://imagine-art.github.io/OpenKrea/#vectorize)** |
-| ![Trim controls and a split preview of the color edit](docs/screens/preview/video-editor-open-1440.jpg) | ![A flower illustration with color and detail controls](docs/screens/vectorize.jpg) |
-| Trim a shot, adjust the color and add a caption. | Trace a drawing and download an SVG. |
+**OpenKrea is a working, browser-first alternative to Krea’s drawing studio.** The editor runs without an account or API key. It saves your editable canvas in the browser and lets you export a project file or PNG. Browser previews use deterministic filters. Neural 2× enhancement runs in the browser. Local diffusion and chat use the [local runner](runtime/README.md).
 
 ## Choose where to start
 
@@ -63,6 +54,18 @@ The [full-size image check](tests/local-image.mjs) compared the PNG in Files aft
 The [local video setup](docs/runs/local-video/inspect-1440.png) reached the download offer. A Wan render, SmolLM2 writing, local reference redraw, private Colab execution and live paid jobs still need verification. The browser tests use simulated responses for those services. Video sequences and Motion Studio can render camera moves and keyframes in the browser without a video model.
 
 ## Inside the studio
+
+[![OpenKrea Home with creative tools and model discovery](docs/screens/preview/home-1440.jpg)](docs/local-screen-check.md)
+
+**Search the screens.** Open [the offline guide](docs/screens/guide.html) from your checkout to compare desktop and phone views. On the packaged site, open `screen-guide/` to jump straight into a screen.
+
+| [Realtime canvas](docs/creative-tools.md#realtime-inputs-and-output) | [Video sequences](docs/creative-tools.md#video-sequences) |
+| --- | --- |
+| ![Painted flowers next to a live print preview](docs/screens/preview/realtime-1440.jpg) | ![Video composition, camera tools and reusable sequence example](docs/screens/preview/video-1440.jpg) |
+| [Creative agent](docs/creative-tools.md#choosing-a-model-or-creative-brief) | [Brand kit](docs/creative-tools.md#website-and-html-brand-import) |
+| ![Local creative briefs with a template gallery](docs/screens/preview/agent-1440.jpg) | ![Teapot campaign in square, vertical and landscape formats](docs/screens/preview/ad-studio-1440.jpg) |
+
+[![OpenKrea Workflows showing the current drawing, a cyanotype filter and its output](docs/screens/preview/nodes-1440.jpg)](docs/creative-tools.md#node-editor)
 
 Choose **Workflows → Edit this graph** to open the connected cards in the banner. **Demos** opens a graph with its source photograph. **Quick filters** keeps a simpler chain of print effects. Both work without a runner. [Explore the eleven templates](https://imagine-art.github.io/OpenKrea/#nodes?tab=templates).
 

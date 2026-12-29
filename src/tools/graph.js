@@ -8,9 +8,8 @@ import { resultPlayers, attachMedia, mediaReady } from './graph-files.js'
 import './graph-media.css'
 import { graphLayout } from './graph-layout.js'
 import { graphHistory } from './graph-history.js'
-import { graphProject, graphSession } from './graph-project.js'
 import { studioShortcuts } from './studio-shortcuts.js'
-import { archiveProject, draftEntries, draftForm, readProject } from './graph-history-file.js'
+import { archiveProject, draftEntries, draftForm, projectView, readProject } from './graph-history-file.js'
 import { runProgress } from './run-progress.js'
 import {
   starterGraph,
@@ -18,7 +17,6 @@ import {
   promptControls,
   readPrompt,
   renderGraph,
-  graphRenders,
   portableGraph,
   processNode,
   releaseKey,
@@ -72,7 +70,6 @@ export async function graph({
     signal,
     toast,
   })
-  flow.draggable_inputs = false
   flow.start()
   flow.zoom_min = 0.28
   const [minus, fit, plus, save, load, prompts, run, release] =
@@ -87,11 +84,6 @@ export async function graph({
   projectFiles.textContent = 'Project file'
   run.className = 'graphRun'
   title.before(undo, redo)
-  const retain = document.createElement('label')
-  retain.title = 'Keep previous edits and removed media in this browser. ZIP files and apps exclude undo history.'
-  retain.innerHTML = '<input type="checkbox" style="width:auto">Keep undo history'
-  const keepHistory = retain.querySelector('input')
-  save.after(retain)
   studioShortcuts({ signal, undo, redo, save })
   load.after(projectFiles)
   function settings(el) {
@@ -122,7 +114,6 @@ export async function graph({
   const progress = runProgress($('.graphDesk'), signal, () => execute(true), node)
   let running = false,
     importing = false,
-    previewTimer,
     preview
   let pendingImages = 0
   function ready() {
@@ -144,33 +135,24 @@ export async function graph({
       el.querySelector('canvas').replaceWith(canvas)
       flow.updateConnectionNodes('node-' + id)
     }
+    const fresh = el.querySelector('[data-fresh]')
+    if (fresh) fresh.disabled = false
   }
   function invalidateActions() {
     for (const actions of mount.querySelectorAll('.outputActions,.graph-relief .mediaSlot'))
       actions.inert = true
-    for (const fresh of mount.querySelectorAll('[data-fresh]')) fresh.disabled = true
   }
-  function invalidatePreview() {
-    clearTimeout(previewTimer)
-    preview?.abort()
-    invalidateActions()
-  }
-  signal.addEventListener('abort', () => clearTimeout(previewTimer), { once: true })
-  mount.addEventListener('input', (event) => {
-    if (event.target.type === 'file' || running || loading || importing) return
-    invalidatePreview()
-    previewTimer = setTimeout(() => execute(), 120)
-  }, { signal })
   async function execute(allowGeneration = false, replay) {
     if (running || signal.aborted) return false
     const controls = [mount, $('.graphTools'), $('.graphActions')]
-    invalidatePreview()
+    preview?.abort()
     const current = new AbortController()
     preview = current
     let job = AbortSignal.any([signal, current.signal])
     let failed = false
     try {
       const entries = snapshot()
+      invalidateActions()
       if (allowGeneration) {
         running = true
         for (const element of controls) element.inert = true
@@ -189,8 +171,6 @@ export async function graph({
           if (state === 'Done' || state === 'Reused') {
             const actions = node(entry.id).querySelector('.outputActions,.graph-relief .mediaSlot')
             if (actions) actions.inert = false
-            const fresh = node(entry.id).querySelector('[data-fresh]')
-            if (fresh) fresh.disabled = false
           }
           // Undo rebuilds the cards, but reusable results must not be billed again.
           if (state === 'Reused' && entry.type !== 'text' && !node(entry.id).querySelector(
@@ -220,10 +200,7 @@ export async function graph({
       if (allowGeneration) {
         for (const element of controls) element.inert = false
         progress.finish(failed)
-        if (!signal.aborted) {
-          fit.click()
-          history.rendered(graphRenders(snapshot(), sources, cache, runner.checkpoint()))
-        }
+        if (!signal.aborted) fit.click()
         running = false
       }
     }
@@ -295,11 +272,7 @@ export async function graph({
     decoratePorts({ node: el, modules, type, source: +id, nodes, create, wire, screen, note })
     if (spec.local || spec.hosted) {
       prompts.hidden = false
-      promptControls(el, { ...entry, id }, cache, () => {
-        history.discardResult()
-        el.querySelector('canvas').replaceWith(document.createElement('canvas'))
-        execute()
-      })
+      promptControls(el, { ...entry, id }, cache, () => execute())
     } else if (value != null) el.querySelector('input,select,textarea').value = value
     if (
       ['audio', 'video'].includes(outputType(spec)) ||
@@ -354,7 +327,6 @@ export async function graph({
       display()
       const select = async (src) => {
         pendingImages++
-        choose.disabled = imageFile.disabled = true
         try {
           const image = new Image()
           image.src = src
@@ -367,7 +339,6 @@ export async function graph({
           return note('Could not open that image. Choose another picture.')
         } finally {
           pendingImages--
-          choose.disabled = imageFile.disabled = false
         }
         execute()
       }
@@ -420,10 +391,7 @@ export async function graph({
       'translate(' + x + 'px,' + y + 'px) scale(' + zoom + ')'
     for (const n of nodes()) flow.updateConnectionNodes('node-' + n.id)
   }
-  function open(
-    { entries, layout: savedLayout, form, view: savedView, sources: media = new Map(), renders },
-    { replay = false, timeline } = {},
-  ) {
+  function open(entries, savedLayout, savedForm, savedView, media = new Map(), replay = false) {
     progress.clear(true)
     loading = true
     try {
@@ -433,16 +401,6 @@ export async function graph({
       prompts.hidden = true
       sources.clear()
       if (!replay) cache.clear()
-      else {
-        // Drop abandoned cards and any deliberately discarded result. Keep
-        // source identities and provider receipts so a retry can resume.
-        for (const id of cache.keys()) {
-          if (typeof id !== 'number') continue
-          const card = entries.find(entry => entry.id === id)
-          const spec = card && modules[card.type]
-          if (!spec || spec.hosted || spec.local || spec.run) cache.delete(id)
-        }
-      }
       // Keep sparse card IDs stable across removals and history playback.
       const ids = new Map()
       for (const entry of entries) {
@@ -461,14 +419,14 @@ export async function graph({
           if (pid) flow.addConnection(ids.get(pid), ids.get(n.id), 'output_1', 'input_' + (i + 1))
         })
       layout.restore(savedLayout, ids)
-      appForm = form
+      appForm = savedForm
       if (savedView) position(savedView)
       else fit.click()
     } finally {
       loading = false
     }
-    if (!replay) history.reset(timeline)
-    return execute(false, renders)
+    if (!replay) history.reset()
+    execute()
   }
   function wire(source, target, index) {
     flow.addConnection(source, target, 'output_1', 'input_' + (index + 1))
@@ -527,9 +485,7 @@ export async function graph({
     prompts.hidden = !mount.querySelector(
       '.graph-generate,.graph-redraw,.graph-hosted,.graph-sprite',
     )
-    if (!loading) execute()
   })
-  let rejectingWire = false
   flow.on('connectionCreated', ({ output_id, input_id, output_class, input_class }) => {
     if (loading) return
     const src = flow.getNodeFromId(output_id)
@@ -542,50 +498,40 @@ export async function graph({
       src.outputs[output_class].connections.length,
     )
     if (issue || dest.inputs[input_class].connections.length > 1) {
-      rejectingWire = true
-      try {
-        flow.removeSingleConnection(output_id, input_id, output_class, input_class)
-      } finally {
-        rejectingWire = false
-      }
+      flow.removeSingleConnection(output_id, input_id, output_class, input_class)
       note(issue || 'Each input accepts one wire. Remove the current wire first.')
       return
     }
     execute()
   })
   flow.on('connectionRemoved', () => {
-    if (loading || rejectingWire) return
-    invalidatePreview()
+    invalidateActions()
     note('Graph changed · Run to validate')
   })
   let projectId = routeData?.id ?? crypto.randomUUID(),
     shared = {}
   function editing() {
-    const entries = snapshot()
     return {
-      document: { name: title.value, entries, layout: layout.save(), form: appForm },
+      document: { name: title.value, entries: snapshot(), layout: layout.save(), form: appForm },
       sources: new Map(sources),
-      renders: graphRenders(entries, sources, cache, runner.checkpoint()),
       view: view(),
     }
   }
   const history = graphHistory({
     undo, redo, signal, read: editing,
     busy: () => running || importing || loading || pendingImages || !!mount.querySelector('input[type=file]:disabled'),
-    restore: ({ document: doc, view, sources, renders }) => {
+    restore: ({ document: doc, view, sources }) => {
       title.value = doc.name
-      open({ ...doc, view, sources, renders }, { replay: true })
+      open(doc.entries, doc.layout, doc.form, view, sources, true)
     },
   })
   for (const event of ['nodeCreated', 'nodeMoved', 'nodeRemoved', 'connectionCreated', 'connectionRemoved'])
     flow.on(event, () => { if (!loading) history.commit() })
   for (const scope of [title, mount]) {
     scope.addEventListener('input', history.input, { signal })
-    scope.addEventListener('change', (event) => {
-      // A file edit is committed once, after successful decoding.
-      if (event.target.type !== 'file') history.commit()
-    }, { signal })
+    scope.addEventListener('change', history.commit, { signal })
   }
+  $('.graphOrganize').addEventListener('click', history.commit, { signal })
   const configure = document.createElement('button')
   configure.textContent = 'App form'
   release.before(configure)
@@ -644,26 +590,26 @@ export async function graph({
       release.disabled = false
     }
   }
-  function projectRecord(local = false) {
+  function projectRecord() {
     ready()
     const entries = draftEntries(snapshot())
-    const project = {
+    for (const n of entries) {
+      if (n.type === 'input') n.image = processNode(n, [], sources.get(n.id)).toDataURL()
+      if (n.type === 'recording' && sources.has(n.id)) n.sound = sources.get(n.id)
+      if (n.type === 'clip' && sources.has(n.id)) n.video = sources.get(n.id)
+    }
+    return {
       ...shared, id: projectId, name: title.value.trim() || 'Untitled workflow', entries,
       form: draftForm(entries, appForm),
       layout: layout.save(), view: view(), at: Date.now(),
     }
-    const renders = local ? graphRenders(entries, sources, cache, runner.checkpoint()) : new Map()
-    return graphProject(
-      { ...project, sources, renders },
-      local && keepHistory.checked ? history.snapshot() : undefined,
-    )
   }
   save.onclick = async () => {
     save.disabled = true
     try {
-      const project = projectRecord(true)
+      const project = projectRecord()
       await update(projectsKey, (rows = []) => [project, ...rows.filter((p) => p.id !== project.id)], db)
-      await set('graph-v1', { lastProject: project.id }, db)
+      await set('graph-v1', project, db)
       toast('Graph saved in this browser.')
     } catch (e) {
       note(e.name === 'QuotaExceededError' ? 'Storage full. Download a project file instead.' : e.message)
@@ -677,20 +623,31 @@ export async function graph({
     importing = true
     $('.graphDesk').inert = true
     try {
-      let record = file ? await readProject(file, signal) : saved || (await get('graph-v1', db))
-      if (record?.lastProject)
-        record = (await get(projectsKey, db))?.find((project) => project.id === record.lastProject)
+      const record = file ? await readProject(file, signal) : saved || (await get('graph-v1', db))
       const rows = Array.isArray(record) ? record : record?.entries
       if (signal.aborted) return
       if (!rows) return note('Save a graph first.')
-      const timeline = await graphSession({ ...record, entries: rows }, signal)
-      signal.throwIfAborted()
+      const entries = draftEntries(rows)
+      const form = draftForm(entries, record.form)
+      const media = new Map()
+      for (const entry of rows) {
+        if (entry.type === 'input' && entry.image) {
+          if (!/^data:image\/(png|webp|jpeg);base64,/.test(entry.image))
+            throw Error('Choose a project with local pictures.')
+          const image = new Image()
+          image.src = entry.image
+          await image.decode()
+          if (signal.aborted) return
+          media.set(entry.id, image)
+        }
+        if (entry.type === 'clip' && entry.video instanceof Blob) media.set(entry.id, entry.video)
+        if (entry.type === 'recording' && entry.sound instanceof Blob) media.set(entry.id, entry.sound)
+      }
       projectId = record.id || crypto.randomUUID()
       const { sharedId, sharedRevision, sharedWorkspace } = record
       shared = sharedId ? { sharedId, sharedRevision, sharedWorkspace } : {}
       title.value = (record.name || 'Untitled workflow').slice(0, title.maxLength)
-      await open(timeline.states[timeline.index], { timeline })
-      keepHistory.checked = !!record.undo
+      open(entries, record.layout, form, projectView(record.view), media)
       if (file) toast('Project opened as a new copy. Save it to keep it here.')
     } catch (e) {
       note(e.message)
@@ -703,7 +660,7 @@ export async function graph({
   files.className = 'graphPrompts graphArchive'
   files.setAttribute('aria-label', 'Project file')
   files.innerHTML = `<h2>Private project file</h2>
-    <p>Keep the steps, input media, settings and notes together in a ZIP. Anyone with this file can see them. Save the graph in this browser to keep generated results.</p>
+    <p>Keep the steps, media, settings and notes together in a ZIP. Anyone with this file can see them. To share only the steps, use Save as app.</p>
     <p>Opening a ZIP replaces the current edits. Save your work first.</p>
     <input type="file" accept=".zip" aria-label="Project ZIP" hidden>
     <div class="row"><button>Close</button><button>Open ZIP</button><button class="primary">Download ZIP</button></div>`
@@ -782,7 +739,7 @@ export async function graph({
   if (routeData) await restore(routeData)
   else if (params.get('blank') === '1')
     note('Start with an image input or a generator. Connect steps by dragging between ports.')
-  else open({ entries: starterGraph })
+  else open(starterGraph)
   if (signal.aborted) return
   const size = () => [mount.clientWidth, mount.clientHeight].join('x')
   let previousSize = size()

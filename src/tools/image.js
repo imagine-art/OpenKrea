@@ -1,6 +1,3 @@
-import { get, keys, set } from 'idb-keyval'
-import { editHistory } from './edit-history.js'
-import { studioShortcuts } from './studio-shortcuts.js'
 import { recordTime } from './model-catalog.js'
 import { localModels } from './model-choice.js'
 import {
@@ -24,45 +21,16 @@ import {
 } from './image-actions.js'
 import { imageSessions } from './image-sessions.js'
 import { colab } from './colab.js'
-import { blendReferences, dimensions, loadImage, promptWithStyle, styles } from './references.js'
+import { blendReferences, dimensions, loadImage, openImageGuides, promptWithStyle, styles } from './references.js'
 
 const options = (items) => items.map((name) => '<option>' + name + '</option>').join('')
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] % 2147483648
-const draftKey = 'image-draft-v1'
-const controls = {
-  imageStyle: 'style',
-  imageAspect: 'aspect',
-  imageSeed: 'seed',
-  imageCount: 'count',
-  imageQuality: 'quality',
-  imageFinish: 'finish',
-  referenceMix: 'mix',
-  referenceStrength: 'redraw',
-}
 
-export function imageView({
-  screen,
-  $,
-  ico,
-  cards,
-  listFiles,
-  filesReady,
-  db,
-  state,
-  runner,
-  go,
-  signal,
-  assets,
-  upload,
-  keep,
-  toast,
-  src,
-  sourceId,
-  routeData,
-  openAsset,
-  openTool,
-  save,
-}) {
+export function imageView(context) {
+  const {
+    screen, $, ico, cards, listFiles, db, state, runner, go, signal,
+    assets, upload, keep, toast, src, sourceId, routeData, openAsset, openTool, save,
+  } = context
   if (!state.refs)
     Object.assign(state, {
       refs: [],
@@ -101,6 +69,7 @@ export function imageView({
           <button id="imageModel">Choose model</button>
           <button id="pickRef" title="Current canvas, Files or examples">${ico(ImagePlus)} Image prompt</button>
           <button id="uploadRef" title="Upload reference">${ico(Upload)}</button>
+          <button id="imageGuides" title="Style, portrait, movement and region controls with your paid fal account">Style &amp; regions · paid fal</button>
           <select id="imageAspect" aria-label="Aspect ratio">${options(aspects)}</select>
           <select id="imageStyle" aria-label="Prompt style">${options(Object.keys(styles))}</select>
           <button id="drawRef" title="Sketch to image">${ico(Paintbrush)}</button>
@@ -129,7 +98,6 @@ export function imageView({
     revision = 0,
     ready = false,
     busy = false,
-    runnerBusy = $('connect').disabled,
     batch
   const description = $('description')
   const pixel = () => runner.pixel()
@@ -182,12 +150,11 @@ export function imageView({
         state.redraw = $('referenceStrength').value = String(recipe.redraw)
       }
     }
-    remember()
     refresh()
     description.focus()
   }
   async function retry(item) {
-    if (busy || runnerBusy || signal.aborted) return
+    if (busy || signal.aborted) return
     const { recipe } = item
     try {
       const refs = retryInputs(item, runner, listFiles())
@@ -220,16 +187,12 @@ export function imageView({
       const { title, recipe, prompt } = item
       const reuse = document.createElement('button')
       reuse.textContent = 'Reuse prompt'
-      reuse.dataset.reuseImage = ''
-      reuse.disabled = busy
       reuse.onclick = () => loadPrompt(prompt || recipe?.draft || title, recipe)
       article.querySelector('.cardActions').prepend(reuse)
       if (recipe) {
         if (recipe.model) {
           const again = document.createElement('button')
           again.textContent = 'Retry'
-          again.dataset.retryImage = ''
-          again.disabled = busy || runnerBusy
           again.title = 'Use ' + recipe.model + ' and the same settings'
           again.onclick = () => retry(item)
           const share = document.createElement('button')
@@ -250,112 +213,6 @@ export function imageView({
       }
     },
   )
-  $('imageSessions').insertAdjacentHTML('beforeend', `
-    <button id="imageUndo" disabled>Undo</button><button id="imageRedo" disabled>Redo</button>
-    <button id="imageSave">Save draft</button><button id="imageOpen" hidden>Reopen draft</button>`)
-  const history = editHistory(24)
-  const undo = $('imageUndo'), redo = $('imageRedo'), store = $('imageSave'), open = $('imageOpen')
-  function updateHistory() {
-    const typing = (state.draft || '') !== history.current()?.draft
-    undo.disabled = busy || (!typing && !history.hasUndo())
-    redo.disabled = busy || typing || !history.hasRedo()
-    open.disabled = busy
-  }
-  function remember() {
-    const last = history.current()
-    const draft = state.draft || ''
-    const fields = Object.values(controls)
-    if (last && last.draft === draft && fields.every(key => last[key] === state[key]) &&
-      state.refs.length === last.refs.length && state.refs.every((ref, i) => ref === last.refs[i] && state.referenceIds[i] === last.referenceIds?.[i])) return
-    history.push({
-      draft, refs: [...state.refs], referenceIds: [...state.referenceIds], ...Object.fromEntries(fields.map(key => [key, state[key]])),
-    })
-    updateHistory()
-  }
-  function restore() {
-    const current = history.current()
-    Object.assign(state, current, { refs: [...current.refs], referenceIds: [...(current.referenceIds || [])] })
-    description.value = state.draft
-    for (const [id, key] of Object.entries(controls)) $(id).value = state[key]
-    return references()
-  }
-  undo.onclick = () => {
-    remember()
-    history.undo()
-    restore()
-  }
-  redo.onclick = () => {
-    history.redo()
-    restore()
-  }
-  studioShortcuts({ signal, undo, redo, save: store })
-  keys(db).then(saved => {
-    if (!signal.aborted && saved.includes(draftKey)) open.hidden = false
-  }).catch(() => {
-    if (!signal.aborted) toast('Saved drafts are unavailable. Check browser storage.')
-  })
-  store.onclick = async () => {
-    remember()
-    const { states, index } = history.snapshot()
-    const model = modelChoice(runner)
-    const options = !!state.options
-    store.disabled = true
-    try {
-      await filesReady
-      // Reuse Files identifiers, and store each unfiled canvas only once.
-      const images = [], ids = []
-      const steps = states.map(item => ({ ...item, refs: item.refs.map((src, i) => {
-        const id = item.referenceIds?.[i]
-        const index = images.findIndex((value, j) => value === src && ids[j] === id)
-        if (index !== -1) return index
-        ids.push(id)
-        return images.push(src) - 1
-      }) }))
-      const { refs } = privateInputs(runner, images, listFiles(), ids)
-      if (refs.some(ref => !ref.id && !ref.snapshot && !ref.sample))
-        throw Error('Save the reference to Files and choose it again.')
-      await set(draftKey, {
-        index, model, options, refs,
-        states: steps,
-      }, db)
-      if (!signal.aborted) {
-        open.hidden = false
-        toast('Image draft saved in this browser.')
-      }
-    } catch (error) {
-      if (!signal.aborted) toast(error.name === 'Error' ? error.message : 'Could not save. Free some browser storage.')
-    } finally {
-      store.disabled = false
-    }
-  }
-  open.onclick = async () => {
-    const revision = history.current()
-    try {
-      const [saved] = await Promise.all([get(draftKey, db), filesReady])
-      if (signal.aborted || busy) return
-      if (!saved) return toast('This draft is missing. Save a new draft first.')
-      if (history.current() !== revision || revision.draft !== (state.draft || ''))
-        return toast('The draft changed. Reopen it again to replace your edits.')
-      const files = listFiles()
-      const images = saved.refs.map(ref =>
-        ref.id ? files.find(file => file.id === ref.id)?.src : ref.sample || ref.snapshot)
-      const states = saved.states.map(item => ({ ...item, refs: item.refs.map(i => images[i]), referenceIds: item.refs.map(i => saved.refs[i].id) }))
-      // A purged input may still be mentioned in an older undo step.
-      const available = states.filter(item => item.refs.every(Boolean))
-      const index = available.indexOf(states[saved.index])
-      if (index === -1) return toast('Restore the reference in Files before reopening this draft.')
-      history.resume({ states: available, index })
-      state.options = saved.options
-      if (!await restore() || signal.aborted) return
-      const model = saved.model && saved.model !== modelChoice(runner)
-      toast('Image draft restored.' +
-        (model ? ' Choose ' + saved.model + ' to use the same model.' : '') +
-        (states.length !== available.length ? ' Edits with missing references were skipped.' : ''))
-    } catch {
-      if (!signal.aborted) toast('Could not reopen the draft. Check browser storage.')
-    }
-  }
-  remember()
   $('loadImageSettings').onclick = () => $('imageSettingsFile').click()
   $('imageSettingsFile').onchange = async (event) => {
     const input = event.target
@@ -383,7 +240,6 @@ export function imageView({
     }
   }
   function refresh() {
-    updateHistory()
     const hasRefs = !!state.refs.length
     const provider = runner.mode()
     $('currentModel').textContent = pixel()
@@ -397,13 +253,13 @@ export function imageView({
       state.refs.length === 2 || cloud() || pixel() || busy
     $('referencePanel').hidden = !hasRefs
     $('blendControl').hidden = state.refs.length < 2
-    $('imageAspect').disabled = busy || cloud() || pixel()
+    $('imageAspect').disabled = cloud() || pixel()
     $('qualityControl').hidden = !turbo()
     $('finishControl').hidden = !classic()
     $('imageFinish').disabled = busy || !classic()
     $('imageQuality').disabled = busy
     $('moreSettings').disabled = cloud()
-    $('imageStyle').disabled = busy || pixel()
+    $('imageStyle').disabled = pixel()
     $('imageAspect').value = pixel() ? '1:1' : state.aspect
     $('imageStyle').value = pixel() ? 'No style' : state.style
     $('styleText').hidden = pixel()
@@ -418,7 +274,7 @@ export function imageView({
         ? 'Remove image prompts or switch models. Mini Pixel Art uses text only.'
         : '16 × 16 · First 12 English words · Free in your browser · Up to 36 MB'
       : hasRefs && !local()
-        ? 'Choose a local model or Colab for image prompts. You can also edit or download this mix.'
+        ? 'Choose a local model or Colab for image prompts. For a paid request, open Style & regions and review the pictures first.'
         : cloud()
           ? 'Text only · One paid request per confirmation'
           : local()
@@ -430,13 +286,7 @@ export function imageView({
     const dims = size()
     $('outputSize').textContent =
       local() || pixel() ? dims.width + ' × ' + dims.height : 'Local model settings'
-    $('submit').disabled = busy || runnerBusy || (hasRefs && (!ready || pixel()))
-    $('pickModel').disabled = $('imageModel').disabled = busy || runnerBusy
-    $('loadImageSettings').disabled = busy
-    $('imageSeed').disabled = $('imageCount').disabled = $('randomSeed').disabled = busy
-    $('referencePanel').inert = busy
-    for (const node of screen.querySelectorAll('[data-reuse-image]')) node.disabled = busy
-    for (const node of screen.querySelectorAll('[data-retry-image]')) node.disabled = busy || runnerBusy
+    $('submit').disabled = busy || (hasRefs && (!ready || pixel()))
     $('editMix').disabled = $('dropMix').disabled = !ready
     $('referenceMix').nextElementSibling.value = state.mix + '%'
     $('referenceStrength').nextElementSibling.value = state.redraw + '%'
@@ -455,7 +305,6 @@ export function imageView({
       button.onclick = () => {
         state.refs.splice(i, 1)
         state.referenceIds.splice(i, 1)
-        remember()
         references()
       }
       $('references').append(button)
@@ -474,44 +323,48 @@ export function imageView({
     }
   }
   const add = (url, id) => {
-    if (busy || signal.aborted || state.refs.length >= 2) return
+    if (signal.aborted || state.refs.length >= 2) return
     state.refs.push(url)
     state.referenceIds.push(id)
-    remember()
     references()
   }
   $('pickRef').onclick = () => assets(add, true)
   $('uploadRef').onclick = () => upload(add, undefined, true)
-  $('dropMix').onclick = () => mixed().toBlob(blob => {
-    if (blob) save(blob, 'reference.png')
-    else if (!signal.aborted) toast('Could not export the mix. Try a smaller picture.')
+  $('imageGuides').onclick = () => openImageGuides(context, {
+    prompt: description.value,
+    refs: [...state.refs],
+    ids: [...state.referenceIds],
+    aspect: state.aspect,
+    seed: state.seed,
   })
+  $('dropMix').onclick = () => mixed().toBlob((blob) => save(blob, 'reference.png'))
   $('editMix').onclick = () => openAsset('edit', mixed().toDataURL())
   description.value = state.draft || ''
-  description.oninput = () => {
-    state.draft = description.value
-    updateHistory()
-  }
-  description.onchange = remember
+  description.oninput = () => (state.draft = description.value)
   $('assistPrompt').onclick = () =>
     openTool('agent', {
       brief: description.value.trim()
         ? ('Write one concise image prompt for ' + description.value.trim()).slice(0, 2000)
         : '',
     })
-  for (const [id, key] of Object.entries(controls)) {
+  for (const [id, key] of Object.entries({
+    imageStyle: 'style',
+    imageAspect: 'aspect',
+    imageSeed: 'seed',
+    imageCount: 'count',
+    imageQuality: 'quality',
+    imageFinish: 'finish',
+    referenceMix: 'mix',
+    referenceStrength: 'redraw',
+  })) {
     const el = $(id)
     el.value = state[key]
     el.oninput = () => {
       state[key] = el.value
       refresh()
     }
-    el.onchange = remember
   }
-  $('randomSeed').onclick = () => {
-    state.seed = $('imageSeed').value = String(randomSeed())
-    remember()
-  }
+  $('randomSeed').onclick = () => (state.seed = $('imageSeed').value = String(randomSeed()))
   $('moreSettings').onclick = () => {
     state.options = !state.options
     refresh()
@@ -521,15 +374,6 @@ export function imageView({
     $('prompt').value = state.draft || ''
     go('realtime')
   }
-  // Other tools can still be finishing a generation when Image opens.
-  // Follow the runner lock even for jobs that do not emit live preview events.
-  const runnerLock = new MutationObserver(() => {
-    if (signal.aborted || runnerBusy === $('connect').disabled) return
-    runnerBusy = $('connect').disabled
-    refresh()
-  })
-  runnerLock.observe($('connect'), { attributes: true, attributeFilter: ['disabled'] })
-  signal.addEventListener('abort', () => runnerLock.disconnect(), { once: true })
   window.addEventListener('enginechange', refresh, { signal })
   window.addEventListener('image-history-change', sessions.draw, { signal })
   $('submit').onclick = () => submit()
@@ -539,7 +383,7 @@ export function imageView({
     batch?.abort()
   }
   async function submit(previous) {
-    if (busy || runnerBusy || signal.aborted) return
+    if (busy || signal.aborted) return
     const withImage = !!state.refs.length
     if (!local() && withImage) return runner.pair('comfyui')
     const sprite = pixel()
@@ -550,17 +394,12 @@ export function imageView({
         : state
     try {
       const prompt = promptWithStyle(draft, style)
-      const model = modelChoice(runner)
-      const provider = runner.mode()
-      const initial = cloud() ? undefined : readSeed()
-      remember()
       busy = true
       refresh()
       const group = await sessions.begin()
       if (signal.aborted) return
-      if (runnerBusy || provider !== runner.mode() || model !== modelChoice(runner))
-        throw Error('The model changed or is busy. Review your draft and try again.')
       if (previous) retryInputs(previous, runner, listFiles())
+      const model = modelChoice(runner)
       if (cloud())
         return runner.text(prompt, {
           ...group,
@@ -578,6 +417,7 @@ export function imageView({
         : privateInputs(runner, state.refs, listFiles(), state.referenceIds)
       const referenceCount = state.refs.length
       const mix = withImage ? +state.mix : undefined
+      const initial = readSeed()
       const quality = turbo() ? state.quality : undefined
       const data = { prompt, ...size() }
       if (classic() && state.finish !== '22') data.steps = +state.finish
@@ -664,4 +504,5 @@ export function imageView({
   sessions.draw()
   references()
   if (routeData?.engine) runner.pair(routeData.engine, routeData.checkpoint)
+  if (routeData?.guideFile) openImageGuides(context, { guideFile: routeData.guideFile })
 }

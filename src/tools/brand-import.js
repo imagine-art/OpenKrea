@@ -26,12 +26,12 @@ export function brandImporter({ screen, signal, apply }) {
   modal.setAttribute('aria-label', 'Import brand identity')
   modal.innerHTML = `
    <div class="row"><h2>Import brand identity</h2><span class="space"></span><button aria-label="Close import" data-close>×</button></div>
-   <p>Use a site you have permission to read. We request the page without cookies. If the site blocks access, import a saved page instead.</p>
+   <p>Use a site you have permission to read. Read website contacts the address below without cookies. The site must allow browser access (CORS).</p>
    <fieldset>
    <label>Website address<input type="url" placeholder="https://yourbrand.com/" autocomplete="off"></label>
    <div class="row"><button data-read class="primary">Read website</button><button data-browse>Import HTML file</button></div>
    <input type="file" hidden accept=".html,.htm,text/html">
-   <small>For sites that block access, save the page as HTML and choose the file here. Up to 2 MB. We read the file offline. Fetching a linked logo contacts its website.</small>
+   <small>For sites that block access, save the page as HTML and choose the file here. Up to 2 MB. File import stays offline.</small>
    <div data-review hidden>
      <h3>Review brand details</h3>
      <label>Brand name<input maxlength="44" data-field="brand"></label>
@@ -192,8 +192,6 @@ export function brandImporter({ screen, signal, apply }) {
       const values = Object.fromEntries(
         fields.map((field) => [field.dataset.field, field.value.trim()]),
       )
-      if (!Object.values(values).some(Boolean) && !accent && !logo && !draft.website && !draft.description)
-        return message('No brand details to apply. Enter a name or headline, or load a logo.')
       await apply({
         ...values,
         colors: draft.colors,
@@ -201,7 +199,7 @@ export function brandImporter({ screen, signal, apply }) {
         logo,
         website: draft.website,
         description: draft.description,
-      }, current)
+      })
       if (!current.aborted) modal.close()
     },
     'Try a different logo.',

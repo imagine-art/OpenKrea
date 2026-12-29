@@ -14,20 +14,8 @@ export function formBuilder({ screen, signal, entries, form, apply }) {
     <footer><span role="status"></span><button>Apply form</button></footer>`
   const [inputs, outputs] = dialog.querySelectorAll('ol')
   const byCard = new Map()
-  function orderControls() {
-    for (const list of [inputs, outputs]) {
-      for (const card of list.children) {
-        const [up, down] = card.querySelectorAll('button')
-        up.disabled = !card.previousElementSibling
-        down.disabled = !card.nextElementSibling
-        card.querySelector('.moveField').hidden = list.childElementCount < 2
-      }
-    }
-  }
   const sorters = [inputs, outputs].map(
-    (list) => new Sortable(list, {
-      handle: '.moveField', animation: 120, forceFallback: true, onEnd: orderControls,
-    }),
+    (list) => new Sortable(list, { handle: '.moveField', animation: 120, forceFallback: true }),
   )
   for (const field of fields) {
     const output = field.kind === 'output'
@@ -46,16 +34,13 @@ export function formBuilder({ screen, signal, entries, form, apply }) {
     find('description').value = field.description
     find('visible').checked = field.visible
     const [up, down] = card.querySelectorAll('button')
-    up.onclick = () => { card.previousElementSibling?.before(card); orderControls() }
-    down.onclick = () => { card.nextElementSibling?.after(card); orderControls() }
+    up.onclick = () => card.previousElementSibling?.before(card)
+    down.onclick = () => card.nextElementSibling?.after(card)
     if (!output) {
       const check = document.createElement('label')
       check.innerHTML = '<input type="checkbox" name="required">Required'
       card.querySelector('.fieldFlags').append(check)
       find('required').checked = field.required
-      const sync = () => { find('required').disabled = !find('visible').checked }
-      find('visible').onchange = sync
-      sync()
       const row = document.createElement('label')
       row.className = 'fieldDefault'
       row.append('Default', formControl(field, 'Default'))
@@ -77,7 +62,6 @@ export function formBuilder({ screen, signal, entries, form, apply }) {
     }))
     list.append(card)
   }
-  orderControls()
   dialog.querySelector('header button').onclick = () => dialog.close()
   dialog.querySelector('footer button').onclick = () => {
     try {

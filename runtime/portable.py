@@ -119,7 +119,7 @@ def create(directory, platform, cache):
             local = name[len(NAME)+1:]
             if not name.startswith(NAME+'/') or name.endswith('/'):
                 continue
-            if local.startswith(('runtime/', 'vendor/StreamDiffusion/')) or local in ['LICENSE','README.md','web/src/landscape.js','package.json']:
+            if local.startswith(('runtime/', 'vendor/StreamDiffusion/', 'vendor/ai-toolkit/')) or local in ['LICENSE','README.md','web/src/landscape.js','package.json']:
                 add(local, source.read(name))
         for name in ['package-lock.json','package.json']:
             (Path(temp)/name).write_bytes(source.read(NAME+'/runtime/'+name))

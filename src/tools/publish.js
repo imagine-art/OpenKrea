@@ -1,5 +1,5 @@
 import { get } from 'idb-keyval'
-import { releaseKey, starterGraph, portableGraph, isOutput } from './pipeline.js'
+import { releaseKey, starterGraph, portableGraph } from './pipeline.js'
 import { portableForm } from './app-schema.js'
 import { publishable } from './publish-options.js'
 import { localModels } from './model-choice.js'
@@ -23,7 +23,6 @@ export async function publish({ root, api, signal, db, openTool }) {
         <a href="#workspace?tab=billing">Workspace model setup</a>
       </section>
       <p data-unsupported hidden>This version uses steps that can only run in <a href="#apps">Apps</a>.</p>
-      <p data-limit hidden>Hosted forms can show up to four results. Edit a copy and hide extra outputs in App form.</p>
       <p>Hosting sends this version’s workflow and defaults to your workspace server. It starts private. Input files are sent only when someone runs the form.</p>
       <div><button class="primary" data-host>Host privately</button><button data-open>Edit a copy</button><a href="#apps">Import an app</a></div>
       <small>Host text, picture effects and local image generation. Use the studio for other tools.</small>
@@ -48,8 +47,6 @@ export async function publish({ root, api, signal, db, openTool }) {
     button.onclick = async () => {
       if (panel.getAttribute('aria-busy') === 'true') return
       panel.setAttribute('aria-busy', 'true')
-      const controls = [panel.querySelector('.publishBox'), list]
-      for (const box of controls) box.inert = true
       button.disabled = true
       status.textContent = ''
       try {
@@ -58,7 +55,6 @@ export async function publish({ root, api, signal, db, openTool }) {
         if (!signal.aborted) status.textContent = error.message
       } finally {
         panel.setAttribute('aria-busy', 'false')
-        for (const box of controls) box.inert = false
         button.disabled = false
         updateChoice()
       }
@@ -69,14 +65,11 @@ export async function publish({ root, api, signal, db, openTool }) {
   const picker = model.querySelector('select')
   const host = panel.querySelector('[data-host]')
   function updateChoice() {
-    const { entries, form } = chosen()
+    const { entries } = chosen()
     const unsupported = entries.some(n => !publishable.has(n.type))
-    const overLimit = !unsupported && entries.filter(n => isOutput(n) &&
-      !form?.some(field => field.id === n.id && field.key === 'output' && !field.visible)).length > 4
     panel.querySelector('[data-unsupported]').hidden = !unsupported
-    panel.querySelector('[data-limit]').hidden = !overLimit
-    model.hidden = unsupported || overLimit || !entries.some(n => n.type === 'generate' || n.type === 'redraw')
-    host.disabled = unsupported || overLimit || (!model.hidden && !picker.value)
+    model.hidden = unsupported || !entries.some(n => n.type === 'generate' || n.type === 'redraw')
+    host.disabled = unsupported || (!model.hidden && !picker.value)
   }
   picker.onchange = select.onchange = updateChoice
   updateChoice()
@@ -147,19 +140,6 @@ export async function publish({ root, api, signal, db, openTool }) {
     }
   }
 
-  async function updated(message) {
-    try {
-      await show()
-      status.textContent = message
-    } catch {
-      if (signal.aborted) return
-      status.textContent = message + ' Could not refresh the list. Reload hosted versions to see the change.'
-      const retry = document.createElement('button')
-      retry.textContent = 'Reload hosted versions'
-      task(retry, show)
-      list.replaceChildren(retry)
-    }
-  }
   async function show() {
     const { mine, shared } = await api('/publish')
     if (signal.aborted) return
@@ -203,14 +183,16 @@ export async function publish({ root, api, signal, db, openTool }) {
         const result = await api('/publish/access/' + row.id, { access: access.value })
         if (result.token) tokens.set(row.id, result.token)
         else tokens.delete(row.id)
-        await updated('Access updated to ' + accessNames[result.access] + '.')
+        await show()
+        status.textContent = 'Access updated to ' + accessNames[result.access] + '.'
       })
       remove.textContent = 'Stop hosting'
       task(remove, async () => {
-        if (!confirm('Remove this version from the server? This stops all links and embeds. Any local copies stay in Apps.')) return
+        if (!confirm('Remove this version from the server? Your local copy will stay in Apps.')) return
         await api('/publish/remove/' + row.id, {})
         tokens.delete(row.id)
-        await updated('The hosted version and its links are gone.')
+        await show()
+        status.textContent = 'The hosted version and its links are gone.'
       })
       showLinks(article, row, row.access === 'link' && tokens.get(row.id))
     }
@@ -229,7 +211,8 @@ export async function publish({ root, api, signal, db, openTool }) {
       checkpoint: model.hidden ? undefined : picker.value,
       entries, form: portableForm(entries, row.form, { strict: true }),
     })
-    await updated('Hosted privately. Open the form to try it before sharing.')
+    await show()
+    status.textContent = 'Hosted privately. Open the form to try it before sharing.'
   })
   await show()
 }

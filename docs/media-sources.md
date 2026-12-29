@@ -57,7 +57,6 @@ Three older promotions had no documented image source. The [offline layout scrip
 
 | File | Source |
 |---|---|
-| README banners for [light](brand/studio-light.webp) and [dark](brand/studio-dark.webp) themes | OpenKrea wordmarks and details from [Home](screens/home.jpg), [Realtime](screens/realtime.jpg) and the [Video Editor](screens/preview/video-editor-open-1440.jpg) |
 | [Still life banner](brand/hero-banner.webp) | Teapot PNG and run settings |
 | [Print study](brand/canvas-showcase.webp) | Poppies and the four canvas render modes |
 | [Social preview](brand/social-preview.png) | Teapot and apple PNGs |

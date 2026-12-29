@@ -10,24 +10,16 @@ export function rigPanel({ host, project, selected, remember, refresh, task, not
     <section hidden>
       <strong>Fall and bounce</strong>
       <small>Replace this shape’s keys with a fall from its first pose. Undo restores the previous movement.</small>
-      <label>Side push<input name="push" type="range" min="-100" max="100" value="20"></label>
-      <label>Lift<input name="lift" type="range" min="0" max="100" value="0"></label>
-      <label>Gravity<input name="gravity" type="range" min="10" max="200" value="100"></label>
-      <label>Bounce<input name="bounce" type="range" min="0" max="100" value="75"></label>
+      <label>Side push<input type="range" min="-100" max="100" value="20"></label>
+      <label>Lift<input type="range" min="0" max="100" value="0"></label>
+      <label>Gravity<input type="range" min="10" max="200" value="100"></label>
+      <label>Bounce<input type="range" min="0" max="100" value="75"></label>
       <button data-fall>Make bounce keys</button>
     </section>
     <small data-shape-tip>Choose a free circle or bar with a centered pivot to add a fall.</small>`
   const $ = (s) => host.querySelector(s)
   const parent = $('select')
   const pivot = [...host.querySelectorAll('[type=number]')]
-  const sliders = [...host.querySelectorAll('[type=range]')]
-  const settings = () => Object.fromEntries(sliders.map((el) => [el.name, el.valueAsNumber]))
-  function restore(values) {
-    for (const input of sliders) {
-      const value = values?.[input.name]
-      input.value = Number.isFinite(value) ? value : input.defaultValue
-    }
-  }
   const item = () => project().layers[selected()]
   parent.onchange = () => {
     const index = parent.value === '' ? undefined : Number(parent.value)
@@ -57,16 +49,17 @@ export function rigPanel({ host, project, selected, remember, refresh, task, not
     refresh()
   }
   $('[data-fall]').onclick = () => task(async () => {
+    const [push, lift, gravity, bounce] = [...host.querySelectorAll('[type=range]')].map((el) => +el.value)
     const { bounceKeys } = await import('./motion-bounce.js')
     if (!host.isConnected) return
-    const keys = bounceKeys(item(), project().ratio, project().seconds, settings())
+    const keys = bounceKeys(item(), project().ratio, project().seconds, { push, lift, bounce, gravity })
     remember()
     item().keys = keys
     refresh()
     note('Added ' + keys.length + ' editable keys. Press Play to see the bounce.')
   })
   let previous = ''
-  function update() {
+  return () => {
     const layers = project().layers
     const signature = JSON.stringify([selected(), ...layers.map((l) => [l.type, l.text, l.parent])])
     if (signature !== previous) {
@@ -86,5 +79,4 @@ export function rigPanel({ host, project, selected, remember, refresh, task, not
     $('section').hidden = !free
     $('[data-shape-tip]').hidden = free
   }
-  return { settings, restore, update }
 }

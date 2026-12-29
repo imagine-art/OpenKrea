@@ -297,9 +297,9 @@ export function graphLayout({ flow, mount, node, tools, fit, note, signal, chang
         }
       }
       draw()
-      if (saved?.selecting === true && Array.isArray(saved.selected)) {
+      if (saved?.selecting) {
         mode(true, false)
-        const items = saved.selected.slice(0, 24).map((id) => node(ids.get(id))).filter(Boolean)
+        const items = saved.selected.map((id) => node(ids.get(id))).filter(Boolean)
         area.select(items, true)
         highlight(items)
       }

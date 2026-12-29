@@ -3,7 +3,7 @@ import { semanticSearch, confirmSearch } from './gallery-clip.js'
 import { examples } from './gallery.js'
 import { palette } from './color-samples.js'
 import { Plus } from 'lucide'
-import { cover, surface, loadImage } from './references.js'
+import { cover, surface, loadImage, openImageGuides } from './references.js'
 import './moodboards.css'
 
 const presets = [
@@ -98,6 +98,7 @@ export async function moodboards(context) {
         <button id="boardSave">Save to Files</button>
         <button id="boardDownload">Download PNG</button>
         <button id="boardMovie">Make video</button><button id="boardSend">Use in Image</button>
+        <button id="boardStyle">Use as style · paid fal</button>
         <button id="boardAnalyze">Find colors</button><button id="postBoard">Share board online</button><button id="boardDelete">Delete board</button>
       </div>
       <div id="boardColors" hidden></div><small id="boardStatus" role="status"></small><small id="boardStorage" role="status"></small>
@@ -189,8 +190,9 @@ export async function moodboards(context) {
       : (results || gallery).filter((item) =>
           item.title.toLowerCase().includes(search.value.trim().toLowerCase()),
         )
-    for (const id of ['boardSave', 'boardDownload', 'boardSend', 'boardMovie', 'boardAnalyze'])
+    for (const id of ['boardSave', 'boardDownload', 'boardSend', 'boardStyle', 'boardMovie', 'boardAnalyze'])
       $(id).disabled = !rows.length
+    $('boardStyle').textContent = rows.length > 10 ? 'Style from collage · paid fal' : 'Mix styles · paid fal'
     status.textContent = editing
       ? !board
         ? 'Create a board to save your favorite references.'
@@ -260,7 +262,7 @@ export async function moodboards(context) {
         button('Earlier', () => move(-1), !i)
         button('Later', () => move(1), i === rows.length - 1)
       } else button('Similar', () => match(row.src))
-      button('Use', () => openAsset('image', row.src, row.id))
+      button('Use', () => openAsset('image', row.src, examples.includes(row) ? undefined : row.id))
       grid.append(item)
     })
   }
@@ -393,6 +395,9 @@ export async function moodboards(context) {
     const tiles = active(),
       boardId = board.id,
       name = board.name
+    const refs = tiles.map(tile => examples.includes(tile) ? { sample: tile.src } : { id: tile.id })
+    if (action === 'style' && refs.length <= 10)
+      return openImageGuides(context, { kind: 'mix', board: refs })
     const columns = Math.ceil(Math.sqrt(tiles.length)),
       rows = Math.ceil(tiles.length / columns)
     const size = Math.floor(2048 / columns)
@@ -413,15 +418,18 @@ export async function moodboards(context) {
           size - 12,
         )
       }
-      if (action === 'download') canvas.toBlob((blob) => save(blob, 'moodboard.png'))
-      if (action === 'save') {
-        const file = keep(canvas.toDataURL(), name, 'image', undefined, {
-          refs: tiles.map(({ id }) => ({ id })), board: { id: boardId, name },
-        })
+      if (action === 'download') return canvas.toBlob((blob) => save(blob, 'moodboard.png'))
+      const image = canvas.toDataURL()
+      const existing = action !== 'save' && listFiles().find(file =>
+        file.generationContext?.board?.id === boardId && file.title === name &&
+        file.src === image && JSON.stringify(file.generationContext.refs) === JSON.stringify(refs))
+      const file = existing || keep(image, name, 'image', undefined, { refs, board: { id: boardId, name } })
+      if (!existing) {
         gallery.unshift(file)
-        toast('Saved board to Files.')
+        if (action === 'save') toast('Saved board to Files.')
       }
-      if (action === 'send') openAsset('image', canvas.toDataURL())
+      if (action === 'send') openAsset('image', file.src, file.id)
+      if (action === 'style') openImageGuides(context, { kind: 'mix', refs: [file.src], ids: [file.id] })
     } catch {
       toast('Could not render this board.')
     }
@@ -463,6 +471,7 @@ export async function moodboards(context) {
   $('boardSave').onclick = () => exportBoard('save')
   $('boardDownload').onclick = () => exportBoard('download')
   $('boardSend').onclick = () => exportBoard('send')
+  $('boardStyle').onclick = () => exportBoard('style')
   draw()
   if (src) match(src)
 }

@@ -1,0 +1,100 @@
+dialog.imageGuides {
+  width: min(780px, 96vw);
+  padding: clamp(14px, 3vw, 26px);
+  background: #161618;
+}
+.imageGuides > .row {
+  justify-content: space-between;
+}
+.imageGuides h2 {
+  margin: 0;
+}
+.imageGuides .studioPanel {
+  padding: clamp(12px, 2vw, 22px);
+  margin: 14px auto;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.imageGuides .studioPanel :is(button,select) {
+  white-space: normal;
+  font-size: 13px;
+}
+.imageGuides fieldset,
+.imageGuides .guidePicture {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+  align-content: start;
+}
+.imageGuides .guidePair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr));
+  gap: 12px;
+}
+.imageGuides .guidePicture {
+  padding: 12px;
+  border-radius: 16px;
+  background: #141416;
+}
+.imageGuides .guidePicture img {
+  width: 100%;
+  height: 140px;
+  object-fit: contain;
+}
+.imageGuides .guidePicture input,
+.imageGuides .guideSliders input {
+  flex: 1;
+}
+.imageGuides .guideSliders {
+  display: grid;
+  gap: 8px;
+}
+.imageGuides .guideSliders label {
+  display: grid;
+  grid-template-columns: 86px 1fr 4ch;
+}
+.imageGuides output {
+  min-width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.imageGuides label.guideRights {
+  flex-wrap: nowrap;
+  line-height: 1.5;
+}
+.imageGuides .guideRights input {
+  flex: none;
+}
+.imageGuides :is(summary, a) {
+  cursor: pointer;
+}
+#desk .imageGuides a {
+  color: #99c8ff;
+}
+.imageGuides .primary {
+  margin-left: auto;
+}
+.imageGuides details[open] summary {
+  margin-bottom: 12px;
+}
+.imageGuides .jobList {
+  margin-top: 24px;
+}
+.imageGuides [data-jobs] {
+  margin-top: 12px;
+}
+.imageGuides [data-note] {
+  color: #c0d8ff;
+  overflow-wrap: anywhere;
+}
+.imageGuides [data-note]:not(:empty) {
+  position: sticky;
+  bottom: 0;
+  background: #212631;
+  border-radius: 10px;
+  padding: 8px 12px;
+}

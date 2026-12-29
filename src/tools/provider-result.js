@@ -5,27 +5,13 @@ export async function inspectWeights(file) {
   const length = bytes.byteLength === 8 ? Number(bytes.getBigUint64(0, true)) : 0
   if (!length || length > 16_000_000 || length + 8 >= file.size)
     throw Error('The style file is incomplete.')
-  const header = await file.slice(8, 8 + length).text()
-  let fields
-  try {
-    if (header.startsWith('{')) fields = JSON.parse(header)
-  } catch {
-    throw Error('The style file has a damaged header. Check the original job on fal.')
-  }
-  // Safetensors indexes every byte exactly once. JSON key order is arbitrary,
-  // including for empty tensors sharing an offset with the next tensor.
-  const ranges = Object.entries(fields || {}).filter(([key]) => key !== '__metadata__')
-    .map(([, tensor]) => tensor?.data_offsets)
-  const invalid = Error('The style file is missing its weights. Check the original job on fal.')
-  if (ranges.some(range => !Array.isArray(range) || range.length !== 2 ||
-      !range.every(Number.isSafeInteger))) throw invalid
-  ranges.sort((a, b) => a[0] - b[0] || a[1] - b[1])
-  let offset = 0
-  for (const [start, end] of ranges) {
-    if (start !== offset || end < start) throw invalid
-    offset = end
-  }
-  if (offset !== file.size - 8 - length) throw invalid
+  const fields = JSON.parse(await file.slice(8, 8 + length).text())
+  const tensors = Object.entries(fields).filter(([key]) => key !== '__metadata__')
+  if (!tensors.length || !tensors.every(([, tensor]) => {
+    const [start, end] = tensor.data_offsets || []
+    return Number.isSafeInteger(start) && Number.isSafeInteger(end) && start >= 0 &&
+      start <= end && end <= file.size - 8 - length
+  })) throw Error('The style file is missing its weights.')
 }
 
 export async function inspectMesh(file) {
@@ -67,12 +53,9 @@ async function playable(file, tag, signal) {
 }
 
 export async function downloadResult(kind, url, signal) {
-  const reviewed = ['speech', 'mesh', 'remove'].includes(kind)
-  if (new URL(url).protocol !== 'https:' || (reviewed && !/^https:\/\/(?:[\w-]+\.)*fal\.media\//i.test(url)))
-    throw Error('Ask fal for a secure result link.')
+  if (new URL(url).protocol !== 'https:') throw Error('Ask fal for a secure result link.')
   const response = await fetch(url, {
     credentials: 'omit', referrerPolicy: 'no-referrer',
-    ...(reviewed && { redirect: 'error' }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(240000)]),
   })
   if (!response.ok) throw Error('The download link may have expired.')
@@ -80,25 +63,16 @@ export async function downloadResult(kind, url, signal) {
   signal.throwIfAborted()
   if (!file.size) throw Error('The downloaded file is empty.')
   if (kind === 'train') await inspectWeights(file)
-  else if (kind === 'mesh') {
-    await inspectMesh(file)
-    return file.slice(0, file.size, 'model/gltf-binary')
-  }
+  else if (kind === 'mesh') await inspectMesh(file)
   else if (['style', 'remove', 'references'].includes(kind)) {
     const image = await createImageBitmap(file)
     image.close()
-    if (kind === 'remove') {
-      const header = new DataView(await file.slice(0, 8).arrayBuffer())
-      if (header.byteLength !== 8 || header.getUint32(0) !== 0x89504e47 || header.getUint32(4) !== 0x0d0a1a0a)
-        throw Error('The cutout was not a PNG. Check the original result on fal.')
-      return file.slice(0, file.size, 'image/png')
-    }
   } else await playable(file, kind === 'speech' ? 'audio' : 'video', signal)
   return file
 }
 
 export function resultName(kind, blob) {
-  const ext = { 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3',
+  const ext = { 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/mpeg': 'mp3',
     'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'image/jpeg': 'jpg', 'image/webp': 'webp',
     'video/webm': 'webm', 'video/quicktime': 'mov' }[blob.type]
   return kind + '.' + ({ train: 'safetensors', mesh: 'glb' }[kind] || ext ||

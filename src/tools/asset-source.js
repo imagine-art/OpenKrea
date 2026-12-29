@@ -3,12 +3,19 @@ import { examples } from './gallery.js'
 import { listStyles, resolveStyle } from './style-access.js'
 
 const styleLabel = ({ name, version }) => name + ' · Version ' + version
+const mixPictures = Array.from({ length: 10 }, (_, i) => ['picture' + (i + 1), 'Style picture ' + (i + 1)])
+const guideRoles = [
+  ['source', 'Picture to edit'], ['appearance', 'Style picture'], ['identity', 'Portrait'], ...mixPictures,
+]
+const regionActions = { keep: 'Edit in place', move: 'Move or resize', add: 'Add', remove: 'Remove' }
 
 // A copy, an unsaved canvas and a reference to a real file must not be
 // interchangeable. Keep order and duplicates, including quarantined sources.
 export function sourceLinks(item, files) {
+  const guide = item.generationContext?.guide
+  const roles = guideRoles.filter(([key]) => guide?.links?.[key])
   return (item.generationContext?.refs || []).map((ref, index) => {
-    const label = 'Reference ' + (index + 1)
+    const label = roles[index]?.[1] || 'Reference ' + (index + 1)
     if (ref.id) {
       const source = files.find((file) => file.id === ref.id)
       // Older boards used a sample ID. An actual file ID always takes priority.
@@ -35,20 +42,35 @@ export function sourceDetails(item) {
   const training = ['train', 'train-video', 'local-train'].includes(provenance.kind)
   return [
     ['Created', item.created && new Date(item.created).toLocaleString()],
+    ['File ID', item.id],
     ['Source', community ? 'Community · ' + community.origin : provenance.origin],
     ['Creator ID', community?.artist],
     ['Post ID', community?.post],
     ['Picture in post', Number.isInteger(community?.index) && community.index + 1],
     ['Board', generationContext.board?.name],
     ['Board ID', generationContext.board?.id],
+    ['Session ID', recipe.session],
+    ['Batch ID', recipe.batch],
     ['Model', recipe.model || provenance.model],
     ['Provider', recipe.provider],
-    ['Prompt', recipe.draft || item.prompt || (item.kind === 'generation' ? item.title : '')],
+    ['Prompt', recipe.draft || item.prompt || provenance.prompt || (item.kind === 'generation' ? item.title : '')],
     ['Style', workspaceStyle ? styleLabel(workspaceStyle) : recipe.style || conditioning.style],
     ['Style code', workspaceStyle?.code],
     ['Strength', provenance.styleStrength ?? conditioning.scale],
     ['Appearance weight', conditioning.appearanceWeight],
     ['Identity weight', conditioning.identityWeight],
+    ...mixPictures.map(([key, label]) => {
+      const weight = conditioning[key + 'Weight']
+      return [label, weight != null && Math.round(weight * 100) + '%']
+    }),
+    ['Creativity', conditioning.creativity],
+    ['Intensity', conditioning.intensity],
+    ['Complexity', conditioning.complexity],
+    ['Movement', conditioning.movement],
+    ['Regions', conditioning.regions],
+    ...(generationContext.guide?.regions?.items || []).map((region, index) => [
+      'Region ' + (index + 1), [region.label, regionActions[region.action], region.description].filter(Boolean).join(' · '),
+    ]),
     ['Trigger', provenance.trigger],
     ['Generation ID', !training && provenance.requestId],
     ['Training ID', training ? provenance.requestId : provenance.styleJob || provenance.trainer],
@@ -107,6 +129,8 @@ export async function showSource(ctx, item, current, panel, open, draw) {
     return button
   }
   if (item.deletedAt) return
+  if (item.generationContext?.guide)
+    action('Reopen directions', () => openTool('image', { guideFile: item.id }))
   for (const { label, source, example, canvas, reason } of sourceLinks(item, allFiles())) {
     if (source) action(label + ' · ' + source.title, () => open(source))
     else if (example || canvas)
@@ -146,7 +170,24 @@ export async function showSource(ctx, item, current, panel, open, draw) {
   else if (applied) use('Reuse trained style', applied)
   else if (item.provenance?.styleJob && item.provenance.origin !== 'local')
     details.append(node('p', 'The original training job is no longer available on this device.'))
-  if (!item.src) return
+  // Follow the version used for the result, never a related style or a matching name.
+  const version = item.provenance?.version || applied?.version
+  if (version) {
+    try {
+      const versions = await get('training-versions-v1', db)
+      if (current.aborted) return
+      const saved = versions?.find(entry => entry.id === version)
+      if (saved) action('Open training version · ' + saved.title, () => openTool('train', { compose: true, version }))
+      else details.append(node('p', 'The training set is no longer saved on this device.'))
+    } catch {
+      if (current.aborted) return
+      details.append(node('p', 'Could not read saved training versions. Reopen Files to retry.'))
+    }
+  }
+  if (!item.src) {
+    details.append(status)
+    return
+  }
   const related = item.generationContext?.linkedStyle
   const workspaceLink = item.generationContext?.linkedWorkspaceStyle
   const linked = jobs.find((job) => job.requestId === related)

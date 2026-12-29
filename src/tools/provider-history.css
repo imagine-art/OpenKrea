@@ -18,13 +18,3 @@
 .mediaStudio form[aria-busy=true] {
   opacity: .8;
 }
-dialog.providerMesh {
-  width: min(680px, 92vw);
-}
-dialog.providerMesh canvas {
-  display: block;
-  width: min(100%, 62dvh);
-  height: auto;
-  margin: auto;
-  border-radius: 12px;
-}

@@ -16,17 +16,20 @@ async function inspect(path) {
   }
 }
 
-async function verify(path, expected) {
+async function verify(path, expected, signal) {
   const info = await inspect(path)
   if (!info || info.size !== expected.size) return false
-  const hash = createHash('sha256')
-  for await (const chunk of createReadStream(path)) hash.update(chunk)
-  return hash.digest('hex') === expected.sha
+  // The Hub returns Git object IDs for small repository files and SHA-256
+  // digests for LFS weights. Never infer the hash algorithm from a response.
+  const hash = createHash(expected.gitBlob ? 'sha1' : 'sha256')
+  if (expected.gitBlob) hash.update('blob ' + expected.size + '\0')
+  for await (const chunk of createReadStream(path, { signal })) hash.update(chunk)
+  return hash.digest('hex') === (expected.gitBlob || expected.sha)
 }
 
 // Publish one verified component at a time. A following attempt can keep prior components
 // and resume an interrupted network transfer from a private partial file.
-export async function installPack(model, checkpointDirectory, report, source) {
+export async function installPack(model, checkpointDirectory, report, source, signal) {
   const base = join(checkpointDirectory, '..')
   let release
   try {
@@ -43,13 +46,14 @@ export async function installPack(model, checkpointDirectory, report, source) {
   let completed = 0
   try {
     for (const spec of model.files) {
+      signal?.throwIfAborted()
       const dir = join(base, spec.folder)
       await mkdir(dir, { recursive: true })
       const final = join(dir, spec.name)
-      const temp = join(dir, '.' + spec.sha + '.partial')
+      const temp = join(dir, '.' + (spec.gitBlob || spec.sha) + '.partial')
       const progress = (bytes) => report(Math.min(99, Math.floor(((completed + bytes) * 100) / model.size)))
       if (await inspect(final)) {
-        if (!(await verify(final, spec)))
+        if (!(await verify(final, spec, signal)))
           throw Error('A model file has a different version. Move it aside in ComfyUI before trying again.')
       } else {
         let bytes = (await inspect(temp))?.size ?? 0
@@ -75,10 +79,11 @@ export async function installPack(model, checkpointDirectory, report, source) {
               }
             },
             file.createWriteStream(),
+            { signal },
           )
         }
         if (bytes < spec.size) throw Error('The download stopped. Select Download again to resume.')
-        if (!(await verify(temp, spec))) {
+        if (!(await verify(temp, spec, signal))) {
           await rm(temp, { force: true })
           throw Error('The download failed verification. Please retry.')
         }

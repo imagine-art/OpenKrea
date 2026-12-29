@@ -79,7 +79,7 @@ export function home({
       ['3d', photos[12]],
     ]) +
     '</div></div>'
-  discover({ screen, $, ico, openTool, state, assets, signal })
+  discover({ screen, $, ico, openTool, state })
   const features = [
     [
       'Build a video sequence',
@@ -115,7 +115,7 @@ export function home({
       'Try the bundled 2× model with a local example.',
       'Open Enhancer',
       photos[1],
-      () => openTool('enhancer', { image: photos[1], mode: 'rdn' }),
+      () => openAsset('enhancer', photos[1]),
     ],
   ]
   function feature(index) {
@@ -152,8 +152,7 @@ export function home({
   const [close, ...tools] = modal.querySelectorAll('button')
   close.onclick = () => modal.close()
   const show = (item) => {
-    modal.querySelector('h2').textContent =
-      (examples.includes(item) ? 'Example · ' : 'Files · ') + item.title
+    modal.querySelector('h2').textContent = item.title
     modal.querySelector('img').src = item.src
     tools.forEach(
       (el, i) =>
@@ -179,9 +178,6 @@ export function home({
       image.alt = item.title
       image.src = item.src
       el.append(image)
-      const caption = document.createElement('small')
-      caption.textContent = examples.includes(item) ? 'Example' : 'Files'
-      el.append(caption)
       el.onclick = () => show(item)
       feed.append(el)
     }

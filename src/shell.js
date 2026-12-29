@@ -28,10 +28,6 @@ import { builtinTools } from './tools/index.js'
 import { createRegistry } from './tools/registry.js'
 import { toolStart } from './tools/tool-start.js'
 
-const workspaceScreens = import.meta.glob('./tools/{projects,styles}.js')
-const workspaceLink = (tab, title) =>
-  workspaceScreens['./tools/' + tab + '.js'] ? '<a href="#workspace?tab=' + tab + '">' + title + '</a>' : ''
-
 const ico = (s) => createElement(s).outerHTML
 const escape = (s) =>
   String(s)
@@ -55,7 +51,6 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
   const db = createStore('openkrea-library', 'items'),
     screen = $('screens')
   let files = [],
-    libraryReady = false,
     route = '',
     routeParams,
     target,
@@ -71,13 +66,6 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
     return links
   }
   async function storeFiles(next, changes = []) {
-    if (!libraryReady) {
-      const known = new Set(files.map((item) => item.id))
-      await filesReady
-      if (!libraryReady) throw Error('Files could not open. Allow browser storage and reload before saving.')
-      // Retain older items when an import was started before the first read finished.
-      next = next.concat(files.filter((item) => !known.has(item.id)))
-    }
     const prior = files
     if (next.length < prior.length) {
       const ids = new Set(next.map((item) => item.id))
@@ -94,11 +82,8 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
       throw error
     }
   }
-  const write = async () => {
-    if (!libraryReady) await filesReady
-    if (!libraryReady) return toast('Files could not save. Download your work before reloading.')
-    await set('data', files, db).catch(() => toast('Could not save to Files. Download your work before leaving.'))
-  }
+  const write = () =>
+    set('data', files, db).catch(() => toast('Storage full. Download your work before leaving.'))
   function keep(src, title, kind = 'image', recipe, generationContext, provenance) {
     const item = { src, title, kind, id: crypto.randomUUID(), recipe, created: Date.now() }
     if (generationContext)
@@ -193,16 +178,12 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
         .slice(0, 7)
         .map((f) => '<button data-file="' + f.id + '">' + escape(f.title) + '</button>')
         .join('')
-    if (!$('matches').childElementCount)
-      $('matches').textContent = 'No matching tools or files. Try a different name.'
   }
   $('matches').onclick = (e) => {
     const file = e.target.closest('[data-file]')
-    if (!file && !e.target.closest('a')) return
     if (file) {
       const match = files.find((f) => f.id === file.dataset.file && !f.deletedAt)
       if (match) openTool('files', { preview: match.id })
-      else toast('This file is no longer available. Check Trash in Files.')
     }
     $('finder').close()
   }
@@ -227,14 +208,12 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
           '<a href="#nodes?tab=apps" data-tool="apps">' +
           badge('apps') +
           'Run apps</a>' +
-          workspaceLink('projects', 'Shared projects') +
-          '<a href="#workspace?tab=publish">Share apps</a>' +
+          '<a href="#workspace?tab=projects">Shared projects</a><a href="#workspace?tab=publish">Share apps</a>' +
           '<p>My graphs</p><button id="newNode">' +
           ico(Plus) +
           'Start a graph</button><div id="projectLinks"></div>'
         : training
-          ? nav('train') + nav('style') + workspaceLink('styles', 'Style library') +
-            '<p>Your trained styles</p><div id="trainedLinks"></div>'
+          ? nav('train') + nav('style') + '<a href="#workspace?tab=styles">Style library</a><p>Your trained styles</p><div id="trainedLinks"></div>'
           : registry.ids
               .slice(0, 7)
               .map((id) =>
@@ -288,10 +267,14 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
       get('jobs-train', db)
         .then((rows = []) => {
           if (!links.isConnected) return
-          for (const job of rows.filter((row) => row.url).slice(0, 12)) {
+          const trained = rows.filter((row) => row.url && (!row.kind || row.kind === 'train'))
+          for (const job of trained.slice(0, 12)) {
             const btn = document.createElement('button')
-            btn.textContent = job.trigger || job.requestId
-            btn.onclick = () => openTool('style', { weights: job.url, trigger: job.trigger })
+            btn.textContent = [job.title, job.trigger].filter(Boolean).join(' · ') || job.requestId
+            btn.title = job.requestId || ''
+            btn.onclick = () => openTool('style', {
+              weights: job.url, trigger: job.trigger, styleJob: job.requestId,
+            })
             links.append(btn)
           }
           if (!links.children.length) links.textContent = 'Finish training to use a style here.'
@@ -407,7 +390,6 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
       ...demo.map((i) => photos[i]),
     ]
     $('assetGrid').replaceChildren()
-    const examplesAt = sources.length - demo.length
     sources.forEach((src, i) => {
       const b = document.createElement('button'),
         img = new Image()
@@ -415,9 +397,6 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
       img.alt = i === 0 ? 'Current canvas' : 'Asset ' + i
       if (library[i - 1]) b.title = library[i - 1].title
       b.append(img)
-      const caption = document.createElement('small')
-      caption.textContent = i === 0 ? 'Current canvas' : i >= examplesAt ? 'Example' : 'Files'
-      b.append(caption)
       b.onclick = () => {
         $('assets').close()
         if (includeId) fn(src, library[i - 1]?.id)
@@ -443,9 +422,7 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
           (f.star ? 'marked' : '') +
           '">' +
           ico(Heart) +
-          '</button><a download="openkrea.' +
-          (/^data:image\/(png|webp|jpeg);/i.exec(f.src)?.[1] || 'png') +
-          '" href="' +
+          '</button><a download="openkrea.png" href="' +
           f.src +
           '" title="Download">' +
           ico(Download) +
@@ -458,19 +435,19 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
   screen.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-act]')
     if (!btn) return
-    const f = files.find((f) => f.id === btn.closest('article')?.dataset.id)
-    if (!f || f.deletedAt) return toast('This file is no longer available. Check Trash in Files.')
+    const f = files.find((f) => f.id === btn.closest('article').dataset.id)
     const action = btn.dataset.act
-    if (action === 'fav' || action === 'delete') {
-      const deleting = action === 'delete'
-      if (deleting && !confirm('Move this file to Trash? You can restore it from Files.')) return
-      const next = deleting ? { ...f, deletedAt: Date.now() } : { ...f, star: !f.star }
-      storeFiles(files.map((item) => item === f ? next : item)).catch(() => {
-        toast('Files could not save this change. Check browser storage and try again.')
-        refreshFiles()
-      })
-      if (!deleting) btn.classList.toggle('marked', next.star)
-      if (deleting || ($('favorites')?.checked && !next.star)) btn.closest('article').remove()
+    if (action === 'fav') {
+      f.star = !f.star
+      btn.classList.toggle('marked', !!f.star)
+      write()
+      if ($('favorites')?.checked && !f.star) btn.closest('article').remove()
+    } else if (action === 'delete') {
+      if (confirm('Move this file to Trash? You can restore it from Files.')) {
+        f.deletedAt = Date.now()
+        write()
+        btn.closest('article').remove()
+      }
     } else openAsset(action, f.src, f.id)
   })
   async function mount(src) {
@@ -588,9 +565,7 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
   window.addEventListener('hashchange', show)
   const filesReady = get('data', db)
     .then((data) => {
-      if (data !== undefined && !Array.isArray(data)) throw Error('Invalid file list')
-      files = files.concat(data || [])
-      libraryReady = true
+      files = data || []
       if (route !== 'files') refreshFiles()
     })
     .catch(() => toast('Files could not open. Allow browser storage and reload the studio.'))

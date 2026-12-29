@@ -18,7 +18,7 @@ export function voiceDesign({ $, db, signal }, form, update, note) {
     for (const option of other.options) option.disabled = option.value === voice.value
     if (other.value === voice.value) other.value = [...other.options].find((item) => !item.disabled).value
     $('voiceBalance').textContent = weight.value + '%'
-    $('voiceCost').textContent = Array.from(text.value.trim()).length + ' characters · $0 on this device'
+    $('voiceCost').textContent = text.value.trim().length + ' characters · $0 on this device'
     update()
   }
   render()

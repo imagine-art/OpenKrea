@@ -22,6 +22,7 @@ import {
   projectsKey,
   releaseKey,
 } from './pipeline.js'
+import iconPreview from '../../docs/runs/workflow/output.png?url'
 import { photos } from '../photos.js'
 import { render } from '../art.js'
 
@@ -44,6 +45,7 @@ const templates = [
 templates.unshift(
   {
     name: 'Local prompt study',
+    photo: 2,
     entries: [
       {
         id: 1,
@@ -81,6 +83,7 @@ templates.unshift(
 templates.push(
   {
     name: 'Pocket icons',
+    preview: iconPreview,
     entries: [
       {
         id: 1,
@@ -97,6 +100,7 @@ templates.push(
   },
   {
     name: 'Botanical variations',
+    photo: 9,
     entries: [
       {
         id: 1,
@@ -123,6 +127,7 @@ templates.push(
   },
   {
     name: 'Hosted print',
+    photo: 12,
     entries: [
       {
         id: 1,
@@ -139,6 +144,7 @@ templates.push(
   },
   {
     name: 'Provider comparison',
+    photo: 7,
     entries: ['replicate', 'imagineart'].flatMap((provider, i) => [
       {
         id: 1 + i * 2,
@@ -159,7 +165,6 @@ function scope(row) {
   if (row.entries.some((entry) => modules[entry.type].paid)) return 'Paid media'
   if (row.entries.some((entry) => modules[entry.type].hosted)) return 'Paid images'
   if (row.entries.some(needsComfy)) return 'ComfyUI'
-  if (row.entries.some((entry) => entry.type === 'wan')) return 'Local video'
   if (row.entries.some((entry) => entry.type === 'sprite')) return 'Pixel art'
   return 'Browser effects'
 }
@@ -323,7 +328,7 @@ export async function projectTabs(ctx, host) {
       const el = document.createElement('button')
       el.innerHTML = '<img alt=""><b></b><small></small>'
       el.querySelector('img').src =
-        row.entries.find((e) => e.image)?.image || photos[row.photo] || graphThumbnail(row.entries)
+        row.entries.find((e) => e.image)?.image || row.preview || photos[row.photo] || graphThumbnail(row.entries)
       el.querySelector('b').textContent = row.name
       if (apps) {
         const badge = document.createElement('span')
@@ -337,7 +342,6 @@ export async function projectTabs(ctx, host) {
         (scope(row) === 'Paid media' ? ' · Paid media' : '') +
         (scope(row) === 'Browser effects' ? ' · On device' : '') +
         (row.entries.some(needsComfy) ? ' · ComfyUI' : '') +
-        (row.entries.some((n) => n.type === 'wan') ? ' · Local video · Wan' : '') +
         (row.entries.some((n) => n.type === 'sprite') ? ' · Free pixel art · 36 MB' : '') +
         (row.entries.some((n) => modules[n.type].hosted) ? ' · Paid images' : '')
       el.onclick = () => {
@@ -428,19 +432,21 @@ export async function apps(ctx) {
       entries: current.entries,
       form: current.form,
     })
-  $('[data-export]').onclick = () => {
-    try {
-      const content = JSON.stringify({
-        format: 'openkrea-app/1',
-        name: current.name,
-        entries: portableGraph(current.entries),
-        form: portableForm(current.entries, current.form, { strict: true }),
-      })
-      save(new Blob([content], { type: 'application/json' }), 'openkrea-app.json')
-    } catch (error) {
-      toast('Could not export this app. ' + error.message)
-    }
-  }
+  $('[data-export]').onclick = () =>
+    save(
+      new Blob(
+        [
+          JSON.stringify({
+            format: 'openkrea-app/1',
+            name: current.name,
+            entries: portableGraph(current.entries),
+            form: portableForm(current.entries, current.form, { strict: true }),
+          }),
+        ],
+        { type: 'application/json' },
+      ),
+      'openkrea-app.json',
+    )
   $('[data-delete]').onclick = async () => {
     if (current.starter || !confirm('Delete this local app version?')) return
     const id = current.id
@@ -460,18 +466,18 @@ export async function apps(ctx) {
     try {
       if (file.size > 64000) throw Error('App file too large.')
       const app = JSON.parse(await file.text())
-      if (app.format !== 'openkrea-app/1' || typeof app.name !== 'string' || !app.name.trim())
+      if (app.format !== 'openkrea-app/1' || typeof app.name !== 'string')
         throw Error('Use an OpenKrea app file.')
       const item = {
         id: crypto.randomUUID(),
-        name: app.name.trim().slice(0, 65),
+        name: app.name.slice(0, 65),
         version: 1,
         entries: portableGraph(app.entries),
         at: Date.now(),
       }
       item.form = portableForm(item.entries, app.form, { strict: true })
       await update(releaseKey, (rows = []) => [item, ...rows], db)
-      await populate(item.id).catch(() => toast('App imported. Reload the page to refresh the list.'))
+      await populate(item.id)
     } catch (e) {
       toast(e.message)
     }
@@ -480,7 +486,7 @@ export async function apps(ctx) {
   function run(row) {
     players.clear()
     panel.innerHTML =
-      '<div class="appInputs"><h2>Inputs</h2><button class="primary" data-run>Run app</button></div><div class="appOutput"><p>Choose your inputs and run the app to see the results.</p></div>'
+      '<div class="appInputs"><h2>Inputs</h2><button class="primary" data-run>Run app</button></div><div class="appOutput"><p>Choose your inputs to render locally.</p></div>'
     const cache = new Map(),
       inputs = new Map(),
       button = $('[data-run]'),
@@ -502,15 +508,6 @@ export async function apps(ctx) {
       toast,
     })
     const fields = new Map()
-    const pendingImages = new Set()
-    const changed = () => {
-      if (!result.querySelector('.appRendered') || result.querySelector('[data-earlier]')) return
-      const notice = document.createElement('p')
-      notice.dataset.earlier = ''
-      notice.textContent = 'These results are from the previous run. Run the app again to apply your changes.'
-      result.prepend(notice)
-    }
-    $('.appInputs').oninput = changed
     // A workflow with text or media settings should remain editable even when
     // its author accepted the default form or imported an older portable file.
     const defaultFields =
@@ -532,20 +529,16 @@ export async function apps(ctx) {
           const current = ++revision
           const selected = new Image()
           selected.src = src
-          pendingImages.add(n.id)
           try {
             await selected.decode()
           } catch {
             if (current === revision && group.isConnected) toast('Could not read this picture. Try another image.')
             return
-          } finally {
-            if (current === revision) pendingImages.delete(n.id)
           }
           if (signal.aborted || current !== revision || !group.isConnected) return
           img.src = src
           img.hidden = false
           inputs.set(n.id, selected)
-          changed()
         }
         const [pick, add] = group.querySelectorAll('button')
         pick.onclick = () => assets(select)
@@ -634,7 +627,7 @@ export async function apps(ctx) {
     if (row.entries.some(n => modules[n.type].paid)) {
       const warning = document.createElement('p')
       warning.className = 'providerWarning'
-      warning.textContent = 'Paid media steps require a fal key. Review the rate and confirm permission before sending connected media.'
+      warning.textContent = 'Paid fal steps send connected media only after you review the rate and confirm permission.'
       button.before(warning)
     }
     const paid = row.entries.filter((n) => modules[n.type].hosted).length
@@ -646,7 +639,7 @@ export async function apps(ctx) {
         paid +
         ' hosted image ' +
         (paid === 1 ? 'node' : 'nodes') +
-        '. Each new image requires a provider key. Review the prompt before confirming each paid request. Unchanged image requests reuse this session’s results.'
+        '. Each new image needs paid confirmation. Only the displayed prompt goes to each provider. Unchanged requests reuse this session’s results.'
       button.before(warning)
       result.textContent =
         'Review your prompts, then run the app. Edits do not change the saved version.'
@@ -728,7 +721,6 @@ export async function apps(ctx) {
       result.insertBefore(wrap, next || null)
     }
     button.onclick = async () => {
-      if (pendingImages.size) return toast('Wait for pictures to load, then run again.')
       const message = document.createElement('p')
       for (const output of outputs) players.forget(output.id)
       result.replaceChildren(message)

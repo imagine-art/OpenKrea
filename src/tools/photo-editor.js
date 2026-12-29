@@ -2,7 +2,7 @@ import { studioShortcuts } from './studio-shortcuts.js'
 import { saveView } from './save-view.js'
 import { get, set } from 'idb-keyval'
 import { palette } from './color-samples.js'
-import { surface, loadImage } from './references.js'
+import { surface, loadImage, openImageGuides } from './references.js'
 import { colorPreview, editLayer, frameKey, framePicture, fillFrame } from './edit-render.js'
 import { photos } from '../photos.js'
 import './photo-editor.css'
@@ -21,25 +21,11 @@ const lights = (id, label) => `<section class="lamp" data-lamp="${id}">
  </section>`
 const storage = 'photo-editor-project-v1'
 
-export async function photoEditor({
-  screen,
-  $,
-  assets,
-  upload,
-  signal,
-  src,
-  openAsset,
-  openTool,
-  routeData,
-  runner,
-  go,
-  place,
-  save,
-  toast,
-  db,
-  label,
-  ...library
-}) {
+export async function photoEditor(context) {
+  const {
+    screen, $, assets, upload, signal, src, openAsset, openTool, routeData,
+    runner, go, place, save, toast, db, label, ...library
+  } = context
   const project = routeData?.project
   const original = project?.source || src || photos[5]
   const img = await loadImage(original)
@@ -96,7 +82,8 @@ export async function photoEditor({
       </details>
       <small id="editStatus" role="status">Make adjustments without changing the original. Save edits to reopen this project.</small>
       <div class="row"><button id="savePhoto">Save edits</button><button id="exportArt">Download PNG</button></div>
-      <div class="row" id="photoLinks"><button id="send">Send to Realtime</button></div>
+      <div class="row" id="photoLinks"><button id="send">Send to Realtime</button>
+        <button id="photoRegions">Move objects · paid fal</button></div>
     </section>
   </div>`
   const canvas = $('result'),
@@ -360,6 +347,9 @@ export async function photoEditor({
   $('savedAsset').onclick = () => assets((url) => openAsset('edit', url))
   $('uploadPhoto').onclick = () => upload((url) => openAsset('edit', url))
   $('exportArt').onclick = () => canvas.toBlob((blob) => save(blob, 'edit.png'))
+  $('photoRegions').onclick = () => openImageGuides(context, {
+    kind: 'layout', refs: [canvas.toDataURL()], prompt: $('editPrompt').value,
+  })
   saveView({ ...library, signal, go, toast }, $('keep'), canvas, () => 'Edit · ' + new Date().toLocaleTimeString())
   $('send').onclick = async () => {
     try {

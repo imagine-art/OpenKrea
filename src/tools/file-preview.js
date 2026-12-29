@@ -155,6 +155,7 @@ export function previewFiles(ctx, draw) {
       if (row.src) action('Publish picture', () => { location.hash = 'feed?picture=' + encodeURIComponent(row.id) })
       if (row.src) {
         for (const [id, label] of [
+          ['image', 'Use as reference'],
           ['edit', 'Edit image'],
           ['enhancer', 'Enhance'],
           ['motion-studio', 'Motion Studio'],

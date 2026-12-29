@@ -56,7 +56,7 @@ export async function renderCreative({ item, ratio, variant }, kit, layout, sign
     if (plan.brand) plan.brand.color = kit.ink
   }
   if (plan.scrim) plan.scrim.to = 'rgba(0,0,0,' + kit.shade / 100 + ')'
-  const focus = { x: kit.focus / 100, y: kit.focus / 100 }
+  const focus = { x: kit.focus / 100, y: 0.5 }
   Object.assign(rect, coverCrop(photo.width, photo.height, rect.w, rect.h, focus))
   let visual = photo
   if (background) {

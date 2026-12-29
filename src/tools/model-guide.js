@@ -74,10 +74,8 @@ export function modelGuide({
       automatic = !choice
     const { rec, free, reviewable, restricted } = offerDetails()
     const downloadingVideo = status?.installingModel === 'wan-t2v'
-    // Another tab can start a different download from the recommended model.
-    const download = status?.installing && !downloadingVideo ? getInstall() : null
-    const progress = status?.progress
-    const measured = Number.isFinite(progress) && progress >= 0 && progress <= 100
+    const download =
+      status?.installing && !downloadingVideo ? getInstall() || status.recommendation : null
     const local = automatic
       ? automaticModel(status) || (free || download?.id === 'z-image' ? localById('z-image') : null)
       : localById(choice)
@@ -154,11 +152,12 @@ export function modelGuide({
     if (status?.installing) {
       title = downloadingVideo
         ? 'Downloading the local video model'
-        : download ? 'Downloading ' + localName(download.name) : 'Downloading a local model'
-      hint = measured
-        ? Math.floor(progress) + '% complete' +
-          (download?.gb ? ' of ' + download.gb + ' GB' : '') + '. Leave the local app running.'
-        : 'Waiting for download progress. Leave the local app running.'
+        : 'Downloading ' + localName(download?.name)
+      hint =
+        Math.round(status.progress || 0) +
+        '% complete' +
+        (download?.gb ? ' of ' + download.gb + ' GB' : '') +
+        '. Leave the local app running.'
     } else if (paid) {
       if (!ready) {
         title = 'Connect ' + hostedImages[choice].name + ' privately'
@@ -238,10 +237,9 @@ export function modelGuide({
     $('modelGuidance').textContent = hint
     $('offer').hidden = !restricted
     $('progress').hidden = !status?.installing
-    if (measured) $('progress').value = progress
-    else $('progress').removeAttribute('value')
+    $('progress').value = status?.progress || 0
     $('downloadReview').hidden = $('offer').hidden && $('progress').hidden
-    const offer = status?.installing ? download : rec
+    const offer = download || rec
     $('downloadName').textContent = downloadingVideo
       ? 'Wan 2.1 VACE'
       : offer

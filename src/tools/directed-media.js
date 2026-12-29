@@ -208,7 +208,7 @@ export async function directedMedia(ctx) {
     }
     const job = jobs.find(item => item.requestId === field('trained').value && item.url === path)
     const payload = {
-      kind: id, path, trainer: workspaceStyle ? undefined : job?.requestId, scale: +field('scale').value / 100, prompt,
+      kind: id, path, scale: +field('scale').value / 100, prompt,
       shape: field('shape').value, format: field('format').value,
       seed: field('seed').value === '' ? undefined : +field('seed').value,
     }

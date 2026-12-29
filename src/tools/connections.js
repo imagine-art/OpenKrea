@@ -24,15 +24,10 @@ export async function connections({ screen, signal, runner, openTool }) {
   const dialog = view.querySelector('dialog')
   let active = {}
   let session
-  let selectedService
-  let checking = false
-  let unavailable = false
-  const connected = grant => grant && grant.permission !== 'block' && grant.until > Date.now()
   const call = (input, stop = signal) => runner.connection(input, stop)
   function close() {
     session?.abort()
     session = undefined
-    selectedService = undefined
     dialog.replaceChildren()
     if (dialog.open) dialog.close()
   }
@@ -43,7 +38,6 @@ export async function connections({ screen, signal, runner, openTool }) {
   window.addEventListener('connections-forgotten', () => {
     close()
     active = {}
-    unavailable = false
     draw()
   }, { signal })
 
@@ -58,23 +52,13 @@ export async function connections({ screen, signal, runner, openTool }) {
         <details><summary>Advanced · start from a built checkout</summary>
         <p>With the studio and its dependencies installed, run <code>npm run launch --prefix runtime</code> from your project folder.</p></details>`
     }
-    only.disabled = !local || checking || unavailable
+    only.disabled = !local
     if (!local) only.checked = false
     const query = search.value.trim().toLowerCase()
     list.replaceChildren()
-    if (checking || unavailable) {
-      status.textContent = checking ? 'Checking access…' : 'Could not check your connections. Reopen the desktop app and try again. '
-      if (unavailable) {
-        const retry = document.createElement('button')
-        retry.textContent = 'Try again'
-        retry.onclick = refresh
-        status.append(retry)
-      }
-      return
-    }
     for (const [id, spec] of Object.entries(connectors)) {
       const grant = active[id]
-      if (only.checked && !connected(grant)) continue
+      if (only.checked && !grant) continue
       if (!(spec.name + ' ' + spec.read).toLowerCase().includes(query)) continue
       const card = document.createElement('article')
       card.dataset.service = id
@@ -90,29 +74,23 @@ export async function connections({ screen, signal, runner, openTool }) {
       list.append(card)
     }
     status.textContent = list.children.length
-      ? Object.values(active).filter(connected).length + ' connected in this tab'
+      ? Object.keys(active).length + ' connected in this tab'
       : 'No matching services. Try a different search or clear the filter.'
   }
   search.oninput = only.onchange = draw
   async function refresh() {
-    if (checking) return
-    unavailable = false
-    checking = true
-    draw()
     try {
-      const result = runner.canConnect() ? await call({ action: 'status' }) : null
-      active = runner.canConnect() && result ? result.active : {}
-    } catch {
-      active = {}
-      unavailable = runner.canConnect()
-    } finally {
-      checking = false
+      if (runner.canConnect()) active = (await call({ action: 'status' })).active
       draw()
+    } catch {
+      if (!signal.aborted) {
+        list.replaceChildren()
+        status.textContent = 'Could not check your connections. Reopen the desktop app and try again.'
+      }
     }
   }
 
   function manage(id, spec) {
-    selectedService = id
     const controller = session = new AbortController()
     const stop = AbortSignal.any([signal, controller.signal])
     const request = (action, data) => call({ id, action, ...data }, stop)
@@ -121,7 +99,7 @@ export async function connections({ screen, signal, runner, openTool }) {
     dialog.innerHTML = `<div class="row"><h2 id="connectionTitle"></h2><button data-close>Close</button></div>
       <p class="connectionRead"></p>
       <form autocomplete="off">
-        <p>Connecting reads this preview once. Later reads ask for approval unless you change the permission.</p>
+        <p>Connecting reads this preview once. Every later request starts with your permission.</p>
         <details><summary>Advanced · account setup</summary>
           <p class="connectionSteps"></p><a class="connectionGuide" target="_blank" rel="noopener noreferrer">Open setup guide ↗</a>
           <div class="connectionFields">
@@ -203,10 +181,7 @@ export async function connections({ screen, signal, runner, openTool }) {
         text.textContent = row
         draft.textContent = 'Use in draft'
         draft.onclick = () => {
-          if (!connected(grant)) {
-            close()
-            return refresh()
-          }
+          if (!grant || grant.permission === 'block' || grant.until <= Date.now()) return close()
           openTool('agent', { brief: spec.name + ' · ' + spec.read + '\n' + row })
         }
         item.append(text, draft)
@@ -254,11 +229,7 @@ export async function connections({ screen, signal, runner, openTool }) {
           grant = state.active[id]
           message.textContent = error.message
         } catch {
-          if (!current()) return
-          close()
-          active = {}
-          unavailable = true
-          draw()
+          if (current()) message.textContent = 'Connection lost. Reopen the desktop app to check access.'
         }
       } finally {
         if (current()) {
@@ -285,15 +256,10 @@ export async function connections({ screen, signal, runner, openTool }) {
   }
   const timer = setInterval(() => {
     if (!Object.values(active).some(grant => grant.until <= Date.now())) return
-    const expired = []
-    for (const [id, grant] of Object.entries(active)) {
-      if (grant.until > Date.now()) continue
-      if (selectedService === id) close()
-      delete active[id]
-      expired.push(connectors[id]?.name || id)
-    }
+    close()
+    for (const [id, grant] of Object.entries(active)) if (grant.until <= Date.now()) delete active[id]
     draw()
-    status.textContent = 'Access expired for ' + expired.join(', ') + '. Connect again to read more.'
+    status.textContent = 'A connection expired. Connect again to read more.'
   }, 1000)
   signal.addEventListener('abort', () => clearInterval(timer), { once: true })
   await refresh()

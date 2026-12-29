@@ -53,6 +53,5 @@ test('only corresponding attached frames can be mentioned and the expanded lengt
 })
 
 test('the bundled search engine ships with its full license', async () => {
-  const credit = 'Fuse.js 7.5.0 · https://github.com/krisk/Fuse · unmodified npm module\n'
-  assert.equal(await readFile('public/licenses/fuse.txt', 'utf8'), credit + await readFile('node_modules/fuse.js/LICENSE', 'utf8'))
+  assert.equal(await readFile('public/licenses/fuse.txt', 'utf8'), await readFile('node_modules/fuse.js/LICENSE', 'utf8'))
 })

@@ -9,9 +9,11 @@ import huggingface from './adapters/huggingface.mjs';
 
 import media from './adapters/media.mjs';
 import agent from './adapters/agent.mjs';
+import training from './adapters/ai-toolkit.mjs'
 
-const bundled = { score, media, agent, comfyui, fal, replicate, imagineart, hardware, huggingface };
+const bundled = { score, media, agent, training, comfyui, fal, replicate, imagineart, hardware, huggingface };
 const contracts = {
+  training: ['local-training/1', 'run', 'busy', 'close'],
   score: ['local-score/1', 'run'],
   media: ['fal-media/1','run'],
   agent: ['local-chat/1','run'],

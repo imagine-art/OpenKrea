@@ -69,7 +69,7 @@ export async function community(ctx) {
     <div id="postReview" hidden></div>
     <div id="galleryControls" hidden>
       <nav class="row" id="communityNav"><button id="communityPosts">Public gallery</button>
-      <button id="communityInbox">Received files</button><button id="communitySent">Manage shared files</button></nav>
+      <button id="communityInbox">Shared with me</button><button id="communitySent">Manage shared files</button></nav>
       <form id="communityFilter" class="row"><input type="search" aria-label="Search public pictures" placeholder="Title or creator">
       <select aria-label="Post type"><option value="">All posts</option><option value="featured">Featured</option><option value="board">Boards</option><option value="image">Pictures</option></select>
       <button>Search</button></form>
@@ -118,13 +118,6 @@ export async function community(ctx) {
         await operation(job)
       } catch (error) {
         if (job.aborted) return
-        if (!client?.member() && !$('galleryProfile').hidden) {
-          clearPrivateView()
-          renderAccount()
-          account.open = true
-          status.textContent = 'Your gallery session ended. Sign in again to continue.'
-          return
-        }
         status.textContent = error.isAbort || error.status === 0
           ? 'Could not reach the gallery. Check the address and your connection.'
           : error.status === 404
@@ -145,7 +138,7 @@ export async function community(ctx) {
     account.hidden = !client || !!person
     account.open = !!client && !person && (pending || params.has('sent') || mode !== 'posts')
     $('galleryProfile').hidden = !person
-    $('galleryConnection').textContent = client ? 'Gallery · ' + client.origin : 'Connect your gallery to browse member posts.'
+    $('galleryConnection').textContent = client ? 'Connected to ' + client.origin : 'Connect your gallery to browse member posts.'
     $('gallerySetup').open = !client
     controls.hidden = !client
     $('communityInbox').hidden = $('communitySent').hidden = !person
@@ -159,7 +152,7 @@ export async function community(ctx) {
     return run('Opening profile…', async (job) => {
       artist = owner
       search.value = category.value = ''
-      await list(job, 1, 'posts')
+      await list(job)
     })
   }
   async function copyPicture(row, index, job) {
@@ -233,15 +226,25 @@ export async function community(ctx) {
       const sent = mode === 'sent'
       const contact = row.expand?.[sent ? 'viewer' : 'owner']
       const handle = '@' + (contact?.handle || 'unknown')
+      const shareAction = (label, action) => run(label, async (job) => {
+        try {
+          await action(job)
+        } catch (error) {
+          if (job.aborted || error.status !== 404) throw error
+          // A sender can revoke a grant while the recipient still has this page open.
+          article.remove()
+          status.textContent = 'This file is no longer shared. Refresh the list to see current files.'
+        }
+      })
       article.append(el('strong', row.title), el('p', (sent ? 'To ' : 'From ') + handle))
       if (row.created) article.append(el('small', new Date(row.created).toLocaleString()))
-      article.append(button('Download file', run('Checking access…', async (job) => {
+      article.append(button('Download file', shareAction('Checking access…', async (job) => {
         const blob = await client.download(row.id, job)
         if (job.aborted) return
         save(blob, row.title.replace(/[\\/]/g, '-'))
         status.textContent = 'Download started.'
       })))
-      if (sent) article.append(button('Revoke access', run('Revoking access…', async (job) => {
+      if (sent) article.append(button('Revoke access', shareAction('Revoking access…', async (job) => {
         if (!confirm('Stop sharing “' + row.title + '” with ' + handle + '? This deletes the hosted file. Copies already saved cannot be recalled.')) {
           status.textContent = 'Access unchanged.'
           return
@@ -249,7 +252,12 @@ export async function community(ctx) {
         await client.revoke(row.id)
         job.throwIfAborted()
         article.remove()
-        await list(job)
+        try {
+          await list(job)
+        } catch {
+          if (!job.aborted) status.textContent = 'Access revoked. Reopen Manage shared files to refresh the list.'
+          return
+        }
         status.textContent = 'Access revoked. ' + handle + ' can no longer download this copy.'
       })))
       grid.append(article)
@@ -257,7 +265,8 @@ export async function community(ctx) {
   }
   async function list(job, page = 1, active = mode) {
     job.throwIfAborted()
-    const found = active === 'posts'
+    const posts = active === 'posts'
+    const found = posts
       ? await client.list({ page, query: search.value.trim(), category: category.value, artist: artist?.id })
       : await client.shares(page, active === 'sent')
     job.throwIfAborted()
@@ -286,7 +295,7 @@ export async function community(ctx) {
     if (page < found.totalPages) pages.append(button('Next', run('Loading…', (job) => list(job, page + 1))))
     status.textContent = !results.length
       ? 'No results here. Try another search or choose another collection.'
-      : posts ? 'Select a picture to save it to Files and use it in Image.' : 'Download shared files only from people you trust.'
+      : posts ? 'Select a picture to save it to Files and use it in Image.' : 'Only the sender and recipient have access. Download files from people you trust.'
   }
   function reviewShare() {
     review.replaceChildren()
@@ -345,19 +354,20 @@ export async function community(ctx) {
   }
   $('galleryConnect').onsubmit = run('Connecting to gallery…', async (job) => {
     const next = communityClient(host.value.trim())
-    // Keep the current account until the new address replies. Never send a
-    // search or creator filter from the old gallery to the new one.
-    job.addEventListener('abort', () => next.cancel(), { once: true })
+    // Keep the visible account and its controls bound to the original server
+    // until the new gallery answers. No previous searches go to another host.
+    job.addEventListener('abort', next.cancel, { once: true })
     const found = await next.list({ page: 1 })
     job.throwIfAborted()
     client?.logout()
     client = next
-    clearPrivateView()
+    artist = undefined
+    search.value = category.value = ''
+    try { localStorage.setItem(addressKey, client.origin) } catch {}
+    login.reset()
+    $('joinCommunity').onchange()
     renderAccount()
     showResults(found, 1, 'posts')
-    try { localStorage.setItem(addressKey, client.origin) } catch {
-      status.textContent = 'Gallery opened. Browser storage is unavailable, so enter the address again after reloading.'
-    }
   })
   $('joinCommunity').onchange = () => {
     const join = $('joinCommunity').checked
@@ -382,33 +392,17 @@ export async function community(ctx) {
     await list(job)
     status.textContent = 'Profile saved.'
   })
-  $('myPublicPosts').onclick = () => {
-    const member = client.member()
-    if (member) return showProfile(member)()
-    clearPrivateView()
-    renderAccount()
-    account.open = true
-    status.textContent = 'Sign in again to see your posts.'
-  }
-  function clearPrivateView() {
+  $('myPublicPosts').onclick = () => showProfile(client.member())?.()
+  $('signOut').onclick = run('Signing out…', async (job) => {
+    client.logout()
     login.reset()
     $('joinCommunity').onchange()
     artist = undefined
     mode = 'posts'
     results = []
-    search.value = category.value = ''
-    $('galleryArtist').replaceChildren()
-    $('communityFilter').hidden = false
-    $('clipPublic').hidden = true
-    $('clipPublic').querySelector('input').value = ''
-    for (const btn of $('communityNav').children) btn.removeAttribute('aria-pressed')
     grid.replaceChildren()
     pages.replaceChildren()
     review.replaceChildren()
-  }
-  $('signOut').onclick = run('Signing out…', async (job) => {
-    client.logout()
-    clearPrivateView()
     renderAccount()
     await list(job)
   })

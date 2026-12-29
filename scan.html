@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:; img-src 'self' blob: data:; font-src 'self' data:; worker-src 'self' blob:">
+    <title>OpenKrea · 3D scans</title>
+    <style>
+      body { margin: 0; background: #18191c; color: white; font: 14px system-ui, sans-serif }
+      #scanLoading { padding: 20px }
+      #app-container, #app-container .pcui-label, #app-container input { font-family: 'Inter Variable', sans-serif }
+      #menu-bar { max-width: calc(100vw - 44px) }
+      #menu-bar-options { min-width: 0 }
+      #menu-bar-options .menu-option { padding: 16px clamp(6px, 2vw, 20px) }
+      body.collapsed #menu-bar { width: 38px }
+      @media (max-width: 600px) {
+        #menu-bar { top: 8px; left: 8px; max-width: calc(100vw - 16px) }
+        #scene-panel { top: 65px; max-width: calc(100vw - 48px) }
+        #app-label { display: none }
+      }
+    </style>
+  </head>
+  <body>
+    <p id="scanLoading" role="status">Opening the scan editor…</p>
+    <script type="module">
+      import { startScan } from './src/tools/scan-editor.js'
+      startScan()
+    </script>
+  </body>
+</html>

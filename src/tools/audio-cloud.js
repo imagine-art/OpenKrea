@@ -3,8 +3,8 @@ import { resultPlayers } from './graph-files.js'
 import { wav } from './wave-file.js'
 import { saveRecording } from './audio-files.js'
 
-// Reference rates are examples, not live quotes. Always link the selected model
-// so someone can check its current price before approving an upload.
+// Public list prices on each linked fal model page. Estimates exclude rounding,
+// volume discounts and taxes. Compute time cannot be predicted for Whisper.
 const tasks = {
   effects: {
     name: 'Sound effect', model: 'MMAudio', page: 'mmaudio-v2/text-to-audio', rate: 0.001,
@@ -84,18 +84,13 @@ export function cloudAudio(ctx, host) {
   if (isAudioTask(params.get('mode'))) task.value = params.get('mode')
   function estimate() {
     const { rate } = tasks[task.value]
-    const script = task.value === 'clone'
-    const amount = script ? Array.from(prompt.value.trim()).length : seconds.valueAsNumber
-    const unit = script ? '$' + rate * 1000 + ' per 1,000 characters' : '$' + rate + ' per second'
-    $('output').textContent = !rate
-      ? 'Paid by processing time · exact fee unknown'
-      : !(amount > 0) || (!script && !seconds.checkValidity())
-        ? 'Enter ' + (script ? 'a script' : 'a valid duration') + ' for a cost example.'
-        : 'Example cost at ' + unit + ' · $' + (rate * amount).toFixed(5) + '. Check current fal prices.'
+    const amount = task.value === 'clone' ? prompt.value.trim().length : seconds.valueAsNumber
+    $('output').textContent = rate
+      ? 'Estimated $' + (rate * (Number.isFinite(amount) && amount > 0 ? amount : 0)).toFixed(5)
+      : 'Paid by processing time · exact fee unknown'
   }
   function select() {
     clear()
-    note('')
     const id = task.value, config = tasks[id]
     source.value = prompt.value = ''
     source.accept = config.accept || ''
@@ -137,7 +132,6 @@ export function cloudAudio(ctx, host) {
     sample.src = sourceURL = URL.createObjectURL(file)
     sample.onloadedmetadata = () => {
       if (task.value === 'soundtrack' && Number.isFinite(sample.duration)) {
-        rights.checked = false
         seconds.value = Math.max(1, Math.min(30, Math.round(sample.duration)))
         estimate()
       }
@@ -178,14 +172,14 @@ export function cloudAudio(ctx, host) {
       const actions = document.createElement('div')
       actions.className = 'row'
       article.append(title, actions)
-      const action = (text, run, failure = '') => {
+      const action = (text, run) => {
         const button = document.createElement('button')
         button.textContent = text
         button.onclick = async () => {
           if (inFlight.has(job.requestId)) return
           inFlight.add(job.requestId)
           actions.inert = true
-          try { await run() } catch (err) { note(err.message + failure) }
+          try { await run() } catch (err) { note(err.message + ' Check your fal history before trying again.') }
           finally { inFlight.delete(job.requestId); actions.inert = false }
         }
         actions.append(button)
@@ -201,7 +195,7 @@ export function cloudAudio(ctx, host) {
         action('Save to Files', async () => {
           await saveRecording(ctx, textFile(), 'Transcript-' + Date.now() + '.txt')
           note('Saved transcript in Files.')
-        }, ' Check browser storage or download the text instead.')
+        })
       } else if (job.url) {
         const output = document.createElement('div')
         article.append(output)
@@ -217,18 +211,15 @@ export function cloudAudio(ctx, host) {
           if (!response.ok) throw Error('The link may have expired.')
           const bytes = await response.arrayBuffer()
           let blob
-          if (job.task === 'soundtrack') {
-            if (bytes.byteLength < 12 || String.fromCharCode(...new Uint8Array(bytes, 4, 4)) !== 'ftyp')
-              throw Error('Could not open an MP4 from this link.')
-            blob = new Blob([bytes], {type:'video/mp4'})
-          } else {
+          if (job.task === 'soundtrack') blob = new Blob([bytes], {type:'video/mp4'})
+          else {
             const decoded = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(bytes)
             blob = wav(decoded, 0, decoded.duration, 1, false)
           }
           if (signal.aborted) return
           players.show(job.requestId, output, blob)
           note('Save to Files or download a copy before the provider link expires.')
-        }, ' Open the provider result to check the file.')
+        })
       } else {
         for (const op of ['status', 'cancel']) {
           if (op === 'cancel' && job.status === 'Cancellation requested') continue
@@ -236,13 +227,10 @@ export function cloudAudio(ctx, host) {
             if (!runner.hostedReady('fal')) return runner.pair('fal')
             note(op === 'status' ? 'Checking…' : 'Requesting cancellation…')
             const result = await runner.media({kind:'audio', task:job.task, requestId:job.requestId, action:op})
-            try { await store({...job, ...result}) }
-            catch {
-              return note((labels[result.status] || result.status) + '. Could not save the new status. Check browser storage and your fal history.')
-            }
+            await store({...job, ...result})
             note(labels[result.status] || result.status)
-            await refresh().catch(() => note('Status saved. Reload this page to refresh your jobs.'))
-          }, ' Check your fal history before trying again.')
+            await refresh()
+          })
         }
       }
       nodes.push(article)
@@ -259,7 +247,7 @@ export function cloudAudio(ctx, host) {
     if (task.value === 'soundtrack' && (!Number.isFinite(samples[1].duration) || samples[1].duration < 1 || samples[1].duration > 30.05 || seconds.valueAsNumber > Math.round(samples[1].duration)))
       return note('Choose a 1–30 second video and keep the sound within its length.')
     if (config.example && !prompt.value.trim()) return note('Enter a description or script.')
-    if (!confirm('Send ' + (file ? file.name + (config.example ? ', text and settings' : ' and settings') : 'your description and settings') + ' to fal for ' + config.name + '? Your account will be charged.\n' + $('output').textContent)) return
+    if (!confirm('Send ' + (file ? file.name + ' and settings' : 'your description') + ' to fal for ' + config.name + '? ' + $('output').textContent + '. Your account will be charged.')) return
     const request = {
       kind:'audio', action:'submit', task:task.value, prompt:prompt.value.trim(),
       seconds:+seconds.value, expression:+expression.value, translate:translate.checked,
@@ -267,17 +255,16 @@ export function cloudAudio(ctx, host) {
     }
     form.inert = submit.disabled = true
     try {
-      const { send } = runner.mediaSession()
       if (file) request.source = await fileUrl(file)
       if (signal.aborted) return
       note('Submitting to fal…')
-      const result = await send(request)
-      rights.checked = false
+      const result = await runner.media(request)
       const job = { ...result, task:request.task, status:'Submitted' }
       try { await store(job) }
       catch { return note('Submitted as ' + result.requestId + '. Browser storage failed. Check fal before retrying.') }
+      rights.checked = false
       note('Submitted. Use Check status to see progress.')
-      await refresh().catch(() => note('Submitted as ' + result.requestId + '. Reload this page to refresh your jobs.'))
+      await refresh()
     } catch (error) {
       note(error.message + ' Check your fal history before retrying.')
     } finally { form.inert = submit.disabled = false }

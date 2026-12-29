@@ -7,8 +7,18 @@ import { validateBoxes } from './region-layout.mjs'
 const models = {
   references: 'fal-ai/lora',
   layout: 'blackforestlabs/flux-3/klein/edit-image/lora',
+  'krea2-turbo': 'krea/v2/medium/turbo/text-to-image',
+  'krea2-medium': 'krea/v2/medium/text-to-image',
+  'krea2-large': 'krea/v2/large/text-to-image',
 }
 const sizes = ['square', 'square_hd', 'landscape_4_3', 'portrait_4_3', 'landscape_16_9', 'portrait_16_9']
+// All three styles target exactly the same SDXL base as the ViT-H adapters.
+// Resolve only these pinned files, never a URL or a FLUX training result from a draft.
+const styles = {
+  watercolor: 'https://huggingface.co/ostris/watercolor_style_lora_sdxl/resolve/0b65af0ac64347c8a35b82b4695ef5eadeffd5d7/watercolor_v1_sdxl.safetensors',
+  crayon: 'https://huggingface.co/ostris/crayon_style_lora_sdxl/resolve/aef7fd10d197d2a80b008e9e8f0575da0a312025/crayons_v1_sdxl.safetensors',
+  embroidery: 'https://huggingface.co/ostris/embroidery_style_lora_sdxl/resolve/757dd6cdb7701bd958eeaf47bac8ef369f24db4f/embroidered_style_v1_sdxl.safetensors',
+}
 // Both Plus variants use ViT-H, not the original SDXL adapter's bigG encoder.
 const encoder = {
   image_encoder_path: 'h94/IP-Adapter',
@@ -28,7 +38,8 @@ function picture(src) {
   } catch {
     throw Error(invalid)
   }
-  if (!dims.width || !dims.height || (dims.type === 'jpg' ? 'jpeg' : dims.type) !== match[1])
+  if (!dims.width || !dims.height || Math.max(dims.width, dims.height) > 2048 ||
+      bytes.toString('base64') !== match[2] || (dims.type === 'jpg' ? 'jpeg' : dims.type) !== match[1])
     throw Error(invalid)
   return { file: new Blob([bytes], { type: 'image/' + match[1] }), ...dims }
 }
@@ -52,14 +63,60 @@ function references(request, format) {
       scale,
     })
   }
-  if (!adapters.length) throw Error('Add a style picture or a portrait first.')
+  const { style, scale } = request
+  if (style !== undefined) {
+    if (typeof style !== 'string' || !Object.hasOwn(styles, style))
+      throw Error('Choose a compatible SDXL style.')
+    if (!Number.isFinite(scale) || scale < 0.05 || scale > 1.5)
+      throw Error('Set the trained style between 5% and 150%.')
+  } else if (!adapters.length) throw Error('Add a style picture, portrait or trained style first.')
   return {
-    ...encoder,
     model_name: 'stabilityai/stable-diffusion-xl-base-1.0',
     image_size: request.shape,
     image_format: format,
-    ip_adapter: adapters,
+    ...(adapters.length && { ...encoder, ip_adapter: adapters }),
+    ...(style && { loras: [{ path: styles[style], scale }] }),
   }
+}
+
+// The generated IPAdapter type in fal-js 1.11.0 is shared across models.
+// fal-ai/lora has its own field names, with the encoder only at the top level.
+// Map the files once so fal-js still handles their uploads and queue retries.
+// https://fal.ai/models/fal-ai/lora/api#schema
+export function referenceClient(client) {
+  return {
+    queue: {
+      ...client.queue,
+      submit(endpoint, { input }) {
+        if (endpoint === models.references && input.ip_adapter) {
+          const ip_adapter = input.ip_adapter.map(({ path, subfolder, weight_name, scale, image_url }) => ({
+            path, model_subfolder: subfolder, weight_name, scale, ip_adapter_image_url: image_url,
+          }))
+          input = { ...input, ip_adapter }
+        }
+        return client.queue.submit(endpoint, { input })
+      },
+    },
+  }
+}
+
+// These are direct controls on the three hosted Krea 2 endpoints. A local
+// board contributes individual images, never a supposed remote board UUID.
+function styleMix({ ratio, creativity, intensity, complexity, movement, pictures = [] }) {
+  if (!['1:1', '4:3', '3:2', '16:9', '2.35:1', '4:5', '3:4', '2:3', '9:16'].includes(ratio))
+    throw Error('Choose a supported image shape.')
+  if (!['raw', 'low', 'medium', 'high'].includes(creativity))
+    throw Error('Choose how closely to follow the prompt.')
+  if (![intensity, complexity, movement].every(value => Number.isInteger(value) && Math.abs(value) <= 100))
+    throw Error('Keep each image control between −100 and 100.')
+  if (!Array.isArray(pictures) || pictures.length > 10)
+    throw Error('Choose up to ten style pictures.')
+  const image_style_references = pictures.map(item => {
+    if (!Number.isFinite(item?.strength) || Math.abs(item.strength) > 1)
+      throw Error('Keep picture influence between −100% and 100%.')
+    return { image_url: picture(item.image).file, strength: item.strength }
+  })
+  return { aspect_ratio: ratio, creativity, intensity, complexity, movement, image_style_references }
 }
 
 function layout({ source, boxes }, format) {
@@ -88,14 +145,20 @@ export async function runReferences(request, client, env) {
     if (seed !== undefined && (!Number.isSafeInteger(seed) || seed < 0 || seed > 2147483647))
       throw Error('Choose a seed between 0 and 2147483647.')
     if (!['jpeg', 'png'].includes(format)) throw Error('Choose PNG or JPEG.')
+    if (kind !== 'references' && request.style !== undefined)
+      throw Error('Use SDXL for that trained style. This model uses different weights.')
+    if (kind.startsWith('krea2-') && request.format !== undefined)
+      throw Error('Krea 2 chooses its own image format.')
     const input = {
       prompt: prompt.trim(),
       ...(seed !== undefined && { seed }),
       enable_safety_checker: true,
-      ...(kind === 'layout' ? layout(request, format) : references(request, format)),
+      ...(kind === 'layout' ? layout(request, format) :
+        kind === 'references' ? references(request, format) : styleMix(request)),
     }
     const { request_id } = await client.queue.submit(endpoint, { input })
-    if (!request_id) throw Error('Check your fal queue before submitting again.')
+    if (typeof request_id !== 'string' || !/^[\w-]{1,128}$/.test(request_id))
+      throw Error('Check your fal queue before submitting again.')
     return { requestId: request_id }
   }
   if (typeof requestId !== 'string' || !/^[\w-]{1,128}$/.test(requestId))
@@ -105,8 +168,12 @@ export async function runReferences(request, client, env) {
     return { status: 'Cancellation requested' }
   }
   if (action !== 'status') throw Error('Unknown reference action.')
-  const { status } = await client.queue.status(endpoint, { requestId })
-  if (status !== 'COMPLETED') return { status }
+  const { status, error, queue_position } = await client.queue.status(endpoint, { requestId })
+  if (error) return { status: 'FAILED' }
+  if (status !== 'COMPLETED') return {
+    status,
+    ...(status === 'IN_QUEUE' && Number.isInteger(queue_position) && { position: queue_position }),
+  }
   const { data } = await client.queue.result(endpoint, { requestId })
   const url = data?.images?.[0]?.url
   if (data?.has_nsfw_concepts?.[0] || typeof url !== 'string' || !/^https:\/\/(?:[\w-]+\.)*fal\.media\//i.test(url))

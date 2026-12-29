@@ -2,10 +2,7 @@
 // Shopify exports may use either the original or the current column headings.
 // https://help.shopify.com/en/manual/products/import-export/using-csv
 import { parseRows } from '../local/vendor/ads/csv.js'
-import { photos, teapot } from '../photos.js'
 import { siteURL } from './brand-source.js'
-
-export const examplePhoto = src => src === teapot || photos.includes(src)
 
 export const placements = {
   '1:1': 'Square post',

@@ -1,4 +1,4 @@
-import { adJobs, claimsFor, examplePhoto, maxProducts, placements, product, shopifyCSV } from './brand-catalog.js'
+import { adJobs, claimsFor, maxProducts, placements, product, shopifyCSV } from './brand-catalog.js'
 import { readResource, logoPng } from './brand-source.js'
 import { AD_LAYOUTS, renderCreative } from './brand-render.js'
 import { agentFeedback, backgroundOptions, batchZip, makeBatch, setupNeeded } from './brand-batch.js'
@@ -38,7 +38,7 @@ export function campaign({ root, signal, runner, upload, assets, kit, changed, p
         <label>Designs per placement<select data-prop="count"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
       </div>
       <section class="adSocial">
-        <b>Social preview</b><small data-preview-source></small>
+        <b>Social preview</b><small>First design · Original photo</small>
         <select aria-label="Preview placement" data-view></select>
         <div class="adPost">
           <strong data-author></strong>
@@ -130,8 +130,6 @@ export function campaign({ root, signal, runner, upload, assets, kit, changed, p
     const info = kit()
     const valid = !item.claim || claimsFor(info).includes(item.claim)
     const visual = button('visual')
-    button('preview-source').textContent = !item.image ? 'First design' :
-      'First design · ' + (examplePhoto(item.image) ? 'Example photo' : 'Original photo')
     button('author').textContent = (info.brand || 'Brand') + ' · Sponsored preview'
     button('caption').textContent = item.name
     if (!valid) return (visual.textContent = 'Review this claim in your brand kit.')
@@ -155,10 +153,10 @@ export function campaign({ root, signal, runner, upload, assets, kit, changed, p
     const paid = !['local', 'photo'].includes(state.engine)
     button('brief').hidden = state.engine === 'photo'
     button('cost').textContent = paid
-      ? 'One paid image per ad using your own key. Review each prompt before sending. Photos stay here. Stopping a batch may leave submitted requests running.'
+      ? 'One paid image per ad using your own key. You review the background prompt before each request. Photos stay here.'
       : state.engine === 'local'
         ? 'One local image per ad. Stopping the batch may leave the current background rendering.'
-        : 'Layouts use the selected photos. No model or account needed.'
+        : 'Layouts use your original photos. No model or account needed.'
     const setup = setupNeeded(state.engine, runner)
     button('make').textContent = setup ? 'Set up image model' : 'Create batch'
     try {
@@ -198,7 +196,7 @@ export function campaign({ root, signal, runner, upload, assets, kit, changed, p
     gallery.append(heading)
     for (const results of groups.values()) {
       const title = document.createElement('h3')
-      title.textContent = results[0].product + (results[0].example ? ' · Example photo' : '')
+      title.textContent = results[0].product
       const row = document.createElement('div')
       row.className = 'adCards'
       for (const { file, blob, ratio } of results) {
@@ -252,7 +250,7 @@ export function campaign({ root, signal, runner, upload, assets, kit, changed, p
     view.replaceChildren(...state.ratios.map((ratio) => new Option(placements[ratio], ratio)))
     view.value = state.view || state.ratios[0] || ''
     view.hidden = !state.ratios.length
-    button('answer').textContent = item?.answer ? 'Last feedback\n' + item.answer : ''
+    button('answer').textContent = item?.answer || ''
     summary()
     showResults()
   }
@@ -285,7 +283,7 @@ export function campaign({ root, signal, runner, upload, assets, kit, changed, p
     const products = state.products.filter((item) => item !== active())
     change({ products, selected: products[0]?.id })
   }
-  button('current').onclick = () => add([{ image: kit().image, name: kit().example ? 'Example teapot' : '' }])
+  button('current').onclick = () => add([{ image: kit().image, name: kit().example ? 'Example sneaker' : '' }])
   button('new').onclick = () => upload((image) => !signal.aborted && add([{ image }]))
   function changePhoto(choose) {
     const current = active()
@@ -337,7 +335,7 @@ export function campaign({ root, signal, runner, upload, assets, kit, changed, p
       .catch(() => { throw Error('Could not load that store photo. Upload a PNG, JPEG or WebP instead.') })
     abort.throwIfAborted()
     update({ image: photo })
-    say(active().enabled ? 'Photo added to the selected product.' : 'Photo added. Select this product to include it in the batch.')
+    say('Photo added. Select this product to include it in the batch.')
   })
   button('ask').onclick = () => task(async (abort) => {
     const item = active()
@@ -358,8 +356,6 @@ export function campaign({ root, signal, runner, upload, assets, kit, changed, p
       abort.throwIfAborted()
       if (before !== state) throw Error('The project changed. Review it before making a fresh batch.')
       change({ results })
-      button('stop').hidden = true
-      say('Saving the finished ads…')
       const stored = await persist()
       say(results.length + ' ads ready.' + (stored ? ' Saved in this browser.' : ' Download them before leaving.'))
       gallery.scrollIntoView({ block: 'start' })

@@ -52,16 +52,6 @@ export const toolStarts = {
     'Open the blue print and change its filter. Save the result to Files.',
     '#workflow, #changeInput',
   ],
-  connections: [
-    'Bring notes into a draft.',
-    'Find Google Docs. In the desktop app, connect your account to choose a line for a draft.',
-    '.connectionDesk input[type=search]', 'Google Docs',
-  ],
-  workspace: [
-    'Share projects with your team.',
-    'Open your team’s studio link and sign in. Choose Shared projects to work on a workflow together.',
-    '.workspaceTabs a, .workspaceSetup button, .workspacePane button',
-  ],
   files: [
     'Find and organize your work.',
     'Make a folder named Summer trip, then upload your favorite photos.',
@@ -208,8 +198,8 @@ export function toolStart({ id, $, openAsset, toast, onOpen }) {
       if (sample && field.id === 'uploadPhoto') {
         label = 'Open example'
         action = () => openAsset(id, sample)
-      } else if (sample && !field.value && field.matches('textarea, input[type=text], input[type=search], input:not([type])')) {
-        label = field.type === 'search' ? 'Try this search' : 'Use this text'
+      } else if (sample && !field.value && field.matches('textarea, input[type=text], input:not([type])')) {
+        label = 'Use this text'
         action = () => {
           if (field.value) return field.focus()
           field.value = sample

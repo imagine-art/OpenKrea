@@ -93,10 +93,6 @@ export const needsComfy = (n) => modules[n.type].local && n.type !== 'sprite'
 export const isGenerator = (n) => !!(modules[n.type].local || modules[n.type].hosted)
 
 export function order(nodes) {
-  return orderedNodes(nodes, false)
-}
-
-function orderedNodes(nodes, draft) {
   const byId = new Map(nodes.map((n) => [n.id, n]))
   const fanOut = new Map()
   const result = [],
@@ -122,18 +118,6 @@ function orderedNodes(nodes, draft) {
     visiting.delete(node)
     finished.add(node)
     result.push(node)
-  }
-  if (draft) {
-    // A missing input only invalidates the cards downstream of that input.
-    // Complete ancestors are useful even if they have no output card yet.
-    for (const node of nodes) {
-      try {
-        visit(node)
-      } catch {
-        continue
-      }
-    }
-    return result
   }
   if (!nodes.some(isOutput)) throw Error('Add an image, audio, video or text output.')
   nodes.filter(isOutput).forEach(visit)
@@ -232,14 +216,8 @@ export function processNode(n, inputs, source) {
 export function portableGraph(nodes) {
   if (!Array.isArray(nodes) || nodes.length < 2 || nodes.length > 24)
     throw Error('A workflow needs 2–24 nodes.')
-  const entries = portableNodes(nodes)
-  order(entries)
-  return entries
-}
-
-function portableNodes(nodes) {
   const ids = new Set()
-  return nodes.map((n) => {
+  const entries = nodes.map((n) => {
     if (
       !Number.isSafeInteger(n.id) ||
       n.id <= 0 ||
@@ -297,23 +275,8 @@ function portableNodes(nodes) {
     }
     return node
   })
-}
-
-// For saving/replaying previous results only. Running and publishing still
-// require a complete graph and a source for every media card.
-function draftOrder(entries, sources) {
-  if (!Array.isArray(entries) || entries.length > 24 ||
-      new Set(entries.map(n => n?.id)).size !== entries.length) return []
-  const nodes = []
-  for (const entry of entries) {
-    if (['input', 'clip', 'recording'].includes(entry?.type) && !sources.get(entry.id)) continue
-    try {
-      nodes.push(...portableNodes([entry]))
-    } catch {
-      // An empty prompt or unfinished wire can be saved as part of a draft.
-    }
-  }
-  return orderedNodes(nodes, true)
+  order(entries)
+  return entries
 }
 
 export const projectsKey = 'workflow-projects-v1'
@@ -361,32 +324,24 @@ function cacheKey(n, checkpoint) {
   ])
 }
 
-function previewKey(node, checkpoint, saved) {
-  // A disconnected runner has no model selected. Keep the checkpoint that
-  // made this local result until the user explicitly chooses another one.
-  if (!checkpoint && needsComfy(node) && saved?.key) {
-    try {
-      const model = JSON.parse(saved.key).at(-1)
-      if (typeof model === 'string') return cacheKey(node, model)
-    } catch {
-      // Invalid cache entries never match.
-    }
-  }
-  return cacheKey(node, checkpoint)
-}
-
 // Keep model and media outputs only when the source, parameters and every
 // upstream result still match. Cheap browser effects are rebuilt on reopen.
 export function graphRenders(entries, sources, cache, checkpoint) {
   const saved = new Map()
   const valid = new Set()
-  for (const node of draftOrder(entries, sources)) {
+  let ordered
+  try {
+    ordered = order(portableGraph(entries))
+  } catch {
+    // Unfinished drafts can be saved without an executable graph.
+    return saved
+  }
+  for (const node of ordered) {
     const item = cache.get(node.id)
     if (
       !item ||
-      item.key !== previewKey(node, checkpoint, item) ||
+      item.key !== cacheKey(node, checkpoint) ||
       item.source !== sources.get(node.id) ||
-      item.inputs?.length !== node.parents.length ||
       node.parents.some(([id], i) => !valid.has(id) || item.inputs[i] !== cache.get(id).value)
     )
       continue
@@ -411,21 +366,14 @@ export async function renderGraph({
   onUpdate,
   onStep,
 }) {
+  const sorted = order(portableGraph(entries))
+  if (sorted.some((n) => n.type === 'input' && !sources.has(n.id)))
+    throw Error('Choose an image for each input first.')
   signal.throwIfAborted()
-  let sorted, firstFailure
-  try {
-    sorted = order(portableGraph(entries))
-    if (sorted.some((n) => n.type === 'input' && !sources.get(n.id)))
-      throw Error('Choose an image for each input first.')
-    if (sorted.some((n) => n.type === 'clip' && !sources.get(n.id)))
-      throw Error('Choose a clip on every Video input card.')
-    if (sorted.some((n) => n.type === 'recording' && !sources.get(n.id)))
-      throw Error('Choose a sound on every Audio input card.')
-  } catch (error) {
-    if (allowGeneration || !replay?.size) throw error
-    sorted = draftOrder(entries, sources)
-    firstFailure = error
-  }
+  if (sorted.some((n) => n.type === 'clip' && !sources.get(n.id)))
+    throw Error('Choose a clip on every Video input card.')
+  if (sorted.some((n) => n.type === 'recording' && !sources.get(n.id)))
+    throw Error('Choose a sound on every Audio input card.')
   const checkpoint = runner.checkpoint()
   if (allowGeneration && sorted.some((n) => n.type === 'wan' && !cache.has(n.id)))
     await checkWan(runner, signal)
@@ -450,6 +398,7 @@ export async function renderGraph({
     }
   }
   const unavailable = new Set()
+  let firstFailure
   for (const [position, n] of sorted.entries()) {
     signal.throwIfAborted()
     const report = (state) => onStep?.(n, state, position + 1, sorted.length)
@@ -466,9 +415,7 @@ export async function renderGraph({
       report('Failed')
       // A cancelled review or failed paid request stops before any later charge.
       // Other independent local branches can finish safely.
-      if (allowGeneration
-        ? paidMedia || paid.length || (needsComfy(n) && runner.mode() !== 'comfyui')
-        : !replay?.size)
+      if (!allowGeneration || paidMedia || paid.length || (needsComfy(n) && runner.mode() !== 'comfyui'))
         throw error
       firstFailure ??= error
       unavailable.add(n.id)
@@ -481,9 +428,8 @@ export async function renderGraph({
     const inputs = n.parents.map(([id]) => cache.get(id).value)
     const source = sources.get(n.id)
     const local = modules[n.type].local
-    const previous = cache.get(n.id)
+    const key = cacheKey(n, checkpoint)
     const restored = replay?.get(n.id)
-    const key = allowGeneration ? cacheKey(n, checkpoint) : previewKey(n, checkpoint, restored || previous)
     if (!allowGeneration && restored?.key === key) {
       const value = restored.value
       const canvas = value instanceof HTMLCanvasElement ? value : undefined
@@ -491,6 +437,7 @@ export async function renderGraph({
       onUpdate?.(n.id, value)
       return report('Reused')
     }
+    const previous = cache.get(n.id)
     if (
       previous?.key === key &&
       previous.source === source &&

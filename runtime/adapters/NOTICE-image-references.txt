@@ -1,4 +1,4 @@
-fal-js · @fal-ai/client 1.11.0 · https://github.com/fal-ai/fal-js
+fal-js · @fal-ai/client 1.11.0 · https://github.com/fal-ai/fal-js/tree/b0f587d6efe5558ae15980d5ba1b8399f587502f
 
 Copyright 2024 https://fal.ai
 
@@ -22,7 +22,26 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-Hosted IP-Adapter Plus and Plus Face · https://github.com/tencent-ailab/IP-Adapter (Apache-2.0)
+Hosted IP-Adapter Plus and Plus Face · https://github.com/tencent-ailab/IP-Adapter/tree/62e4af9d0c1ac7d5f8dd386a0ccf2211346af1a2 (Apache-2.0)
 
 
 Weights referenced by identifier only · https://huggingface.co/h94/IP-Adapter
+
+Optional hosted SDXL style weights by ostris (Apache-2.0). No models are distributed with the app.
+https://huggingface.co/ostris/watercolor_style_lora_sdxl/tree/0b65af0ac64347c8a35b82b4695ef5eadeffd5d7
+https://huggingface.co/ostris/crayon_style_lora_sdxl/tree/aef7fd10d197d2a80b008e9e8f0575da0a312025
+https://huggingface.co/ostris/embroidery_style_lora_sdxl/tree/757dd6cdb7701bd958eeaf47bac8ef369f24db4f
+
+Browser regions use Konva 10.14.0 · https://github.com/konvajs/konva/tree/b836e3c6a0cdda3995e67a6f8a3acf62213e270b
+MIT notice in public/third-party-notices.txt.
+
+Hosted model interfaces used through the account holder's fal connection
+https://fal.ai/models/fal-ai/lora/api
+https://fal.ai/models/blackforestlabs/flux-3/klein/edit-image/lora/api
+https://fal.ai/models/krea/v2/medium/turbo/text-to-image/api
+https://fal.ai/models/krea/v2/medium/text-to-image/api
+https://fal.ai/models/krea/v2/large/text-to-image/api
+
+The fal-ai/lora schema uses ip_adapter_image_url and model_subfolder on each adapter.
+The three Krea 2 endpoints expose intensity, complexity and movement alongside
+image_style_references. These details differ from the shared fal-js 1.11.0 types.

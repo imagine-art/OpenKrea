@@ -134,18 +134,18 @@ export function movieProjects(ctx, { upload, load, snapshot, note, redraw }) {
       close()
       upload()
     }
-  async function reopen() {
-    close()
-    try {
-      const item = await get(key, db)
-      if (signal.aborted) return
-      if (!item?.file) throw Error()
-      await load(item.file, item)
-    } catch {
-      note('Could not open that draft. Choose a video to begin again.')
+  for (const button of screen.querySelectorAll('[data-resume]'))
+    button.onclick = async () => {
+      close()
+      try {
+        const item = await get(key, db)
+        if (signal.aborted) return
+        if (!item?.file) throw Error()
+        load(item.file, item)
+      } catch {
+        note('Could not open that draft. Choose a video to begin again.')
+      }
     }
-  }
-  for (const button of screen.querySelectorAll('[data-resume]')) button.onclick = reopen
   modal.querySelector('[data-delete]').onclick = async () => {
     if (!confirm('Delete this saved draft and its copy of the video?')) return
     try {
@@ -181,7 +181,7 @@ export function movieProjects(ctx, { upload, load, snapshot, note, redraw }) {
       if (signal.aborted) return
       present(true)
       current = snapshot().file === item.file
-      if (current) note('Draft saved. Reopen the project from Files or ' + title + '.')
+      if (current) note('Draft saved in this browser. Reopen it from ' + title + '.')
     } catch {
       note('Storage full. Download a rendered clip or try a smaller file.')
     } finally {
@@ -222,7 +222,6 @@ export function movieProjects(ctx, { upload, load, snapshot, note, redraw }) {
       }
     },
     show: begin,
-    reopen,
     remember,
     feedback(text) {
       if (!welcome.hidden) welcome.querySelector('[data-feedback]').textContent = text

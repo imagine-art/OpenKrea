@@ -1,0 +1,875 @@
+diff --git a/src/doc.ts b/src/doc.ts
+index a3fd98d..b13cc37 100644
+--- a/src/doc.ts
++++ b/src/doc.ts
+@@ -1,6 +1,7 @@
++import { strFromU8, unzipSync } from 'fflate';
+ import { Events } from './events';
+ import { Scene } from './scene';
+-import { DownloadWriter, FileStreamWriter } from './serialize/writer';
++import { BufferWriter, DownloadWriter, FileStreamWriter } from './serialize/writer';
+ import { ZipWriter } from './serialize/zip-writer';
+ import { Splat } from './splat';
+ import { serializePly } from './splat-serialize';
+@@ -28,7 +29,7 @@ class FileSelector {
+         fileSelector.setAttribute('id', 'document-file-selector');
+         fileSelector.setAttribute('type', 'file');
+         fileSelector.setAttribute('accept', '.ssproj');
+-        fileSelector.setAttribute('multiple', 'false');
++        fileSelector.hidden = true;
+ 
+         document.body.append(fileSelector);
+ 
+@@ -83,30 +84,26 @@ const registerDocEvents = (scene: Scene, events: Events) => {
+     const loadDocument = async (file: File) => {
+         events.fire('startSpinner');
+         try {
+-            // reset the scene
++            const entries = unzipSync(new Uint8Array(await file.arrayBuffer()), {
++                filter: f => /^(document\.json|splat_\d+\.ply)$/.test(f.name) && (f.compression === 0 || f.compression === 8)
++            });
++            const document = JSON.parse(strFromU8(entries['document.json']));
++            if (!Array.isArray(document.splats) ||
++                !document.splats.every((_: unknown, i: number) => entries[`splat_${i}.ply`])) {
++                throw new Error('Open a complete .ssproj file.');
++            }
+             resetScene();
+ 
+-            // read the document
+-            /* global JSZip */
+-            // @ts-ignore
+-            const zip = new JSZip();
+-            await zip.loadAsync(file);
+-            const document = JSON.parse(await zip.file('document.json').async('text'));
+-
+             // run through each splat and load it
+             for (let i = 0; i < document.splats.length; ++i) {
+                 const filename = `splat_${i}.ply`;
+                 const splatSettings = document.splats[i];
+ 
+                 // construct the splat asset
+-                const contents = await zip.file(`splat_${i}.ply`).async('blob');
+-                const url = URL.createObjectURL(contents);
+                 const splat = await scene.assetLoader.loadModel({
+-                    url,
+-                    filename
++                    filename, contents: new File([entries[filename] as BlobPart], filename)
+                 });
+-                URL.revokeObjectURL(url);
+-
++                delete entries[filename];
+                 scene.add(splat);
+ 
+                 splat.docDeserialize(splatSettings);
+@@ -122,6 +119,7 @@ const registerDocEvents = (scene: Scene, events: Events) => {
+             events.invoke('docDeserialize.poseSets', document.poseSets);
+             events.invoke('docDeserialize.view', document.view);
+             scene.camera.docDeserialize(document.camera);
++            return true;
+         } catch (error) {
+             await events.invoke('showPopup', {
+                 type: 'error',
+@@ -157,7 +155,8 @@ const registerDocEvents = (scene: Scene, events: Events) => {
+                 keepColorTint: true
+             };
+ 
+-            const writer = options.stream ? new FileStreamWriter(options.stream) : new DownloadWriter(options.filename);
++            const writer = options.stream ? new FileStreamWriter(options.stream) :
++                options.filename ? new DownloadWriter(options.filename) : new BufferWriter();
+             const zipWriter = new ZipWriter(writer);
+             await zipWriter.file('document.json', JSON.stringify(document));
+             for (let i = 0; i < splats.length; ++i) {
+@@ -165,8 +164,10 @@ const registerDocEvents = (scene: Scene, events: Events) => {
+                 await serializePly([splats[i]], serializeSettings, zipWriter);
+             }
+             await zipWriter.close();
+-            await writer.close();
++            const result = await writer.close();
++            return result ?? true;
+         } catch (error) {
++            if (!options.stream && !options.filename) throw error;
+             await events.invoke('showPopup', {
+                 type: 'error',
+                 header: localize('doc.save-failed'),
+@@ -177,6 +178,11 @@ const registerDocEvents = (scene: Scene, events: Events) => {
+         }
+     };
+ 
++    events.function('doc.snapshot', async () => {
++        const bytes = await saveDocument({});
++        return Array.isArray(bytes) ? new File(bytes as BlobPart[], 'scan.ssproj', { type: 'application/x-supersplat' }) : null;
++    });
++
+     // handle user requesting a new document
+     events.function('doc.new', async () => {
+         if (!await getResetConfirmation()) {
+@@ -195,9 +201,9 @@ const registerDocEvents = (scene: Scene, events: Events) => {
+             return false;
+         }
+ 
+-        await loadDocument(file);
+-
++        if (!await loadDocument(file)) return false;
+         events.fire('doc.setName', file.name);
++        return true;
+     });
+ 
+     events.function('doc.open', async () => {
+@@ -223,7 +229,7 @@ const registerDocEvents = (scene: Scene, events: Events) => {
+                     const fileHandle = fileHandles[0];
+ 
+                     // null file handle incase loadDocument fails
+-                    await loadDocument(await fileHandle.getFile());
++                    if (!await loadDocument(await fileHandle.getFile())) return;
+ 
+                     // store file handle for subsequent saves
+                     documentFileHandle = fileHandle;
+@@ -240,9 +246,7 @@ const registerDocEvents = (scene: Scene, events: Events) => {
+     events.function('doc.save', async () => {
+         if (documentFileHandle) {
+             try {
+-                await saveDocument({
+-                    stream: await documentFileHandle.createWritable()
+-                });
++                if (!await saveDocument({ stream: await documentFileHandle.createWritable() })) return;
+                 events.fire('doc.saved');
+             } catch (error) {
+                 if (error.name !== 'AbortError' && error.name !== 'NotAllowedError') {
+@@ -262,7 +266,7 @@ const registerDocEvents = (scene: Scene, events: Events) => {
+                     types: SuperFileType,
+                     suggestedName: 'scene.ssproj'
+                 });
+-                await saveDocument({ stream: await handle.createWritable() });
++                if (!await saveDocument({ stream: await handle.createWritable() })) return;
+                 documentFileHandle = handle;
+                 events.fire('doc.setName', handle.name);
+                 events.fire('doc.saved');
+@@ -272,9 +276,7 @@ const registerDocEvents = (scene: Scene, events: Events) => {
+                 }
+             }
+         } else {
+-            await saveDocument({
+-                filename: 'scene.ssproj'
+-            });
++            if (!await saveDocument({ filename: 'scene.ssproj' })) return;
+             events.fire('doc.saved');
+         }
+     });
+diff --git a/src/file-handler.ts b/src/file-handler.ts
+index a2028e2..c093183 100644
+--- a/src/file-handler.ts
++++ b/src/file-handler.ts
+@@ -171,31 +171,33 @@ const initFileHandler = (scene: Scene, events: Events, dropTarget: HTMLElement)
+ 
+     const importSogs = async (files: ImportFile[], animationFrame: boolean) => {
+         const meta = files.findIndex(f => f.filename.toLowerCase() === 'meta.json');
+-        const urls = files.map(file => (file.contents && URL.createObjectURL(file.contents)) ?? file.url ?? file.filename);
++        const urls = files.map(file => URL.createObjectURL(file.contents));
+ 
+         const mapUrl = (name: string) => {
+             const lowerName = name.toLowerCase();
+             if (lowerName.endsWith('.webp')) {
+                 const idx = files.findIndex(f => f.filename.toLowerCase() === lowerName);
+                 if (idx >= 0) {
+-                    return urls[idx] ?? files[idx].url ?? files[idx].filename;
++                    return urls[idx];
+                 }
+             }
+-            return name;
++            throw new Error('Include every scan texture when you import meta.json.');
+         };
+ 
+-        const model = await scene.assetLoader.loadModel({
+-            filename: files[meta].filename,
+-            url: urls[meta],
+-            animationFrame,
+-            mapUrl: files.length > 1 ? mapUrl : null
+-        });
+-
+-        urls.forEach(url => URL.revokeObjectURL(url));
+-
+-        scene.add(model);
+-
+-        return model;
++        try {
++            const model = await scene.assetLoader.loadModel({
++                filename: files[meta].filename,
++                url: urls[meta],
++                animationFrame,
++                mapUrl
++            });
++            scene.add(model);
++            return model;
++        } catch (error) {
++            await showLoadEror(error.message ?? error, files[meta].filename);
++        } finally {
++            urls.forEach(url => URL.revokeObjectURL(url));
++        }
+     };
+ 
+     // figure out what the set of files are (ply sequence, document, sogs set, ply) and then import them
+@@ -224,7 +226,7 @@ const initFileHandler = (scene: Scene, events: Events, dropTarget: HTMLElement)
+             // handle multiple files as independent imports
+             for (let i = 0; i < files.length; i++) {
+                 if (filenames[i].endsWith('.ssproj')) {
+-                    await events.invoke('doc.load', files[i].contents ?? (await fetch(files[i].url)).arrayBuffer());
++                    await events.invoke('doc.load', files[i].contents);
+                 } else if (filenames[i].endsWith('.json')) {
+                     await importCameraPoses(files[i]);
+                 } else if (filenames[i].endsWith('.ply') || filenames[i].endsWith('.splat')) {
+diff --git a/src/main.ts b/src/main.ts
+index 347ea22..dbf290b 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -7,7 +7,6 @@ import { registerEditorEvents } from './editor';
+ import { Events } from './events';
+ import { initFileHandler } from './file-handler';
+ import { registerPlySequenceEvents } from './ply-sequence';
+-import { registerPublishEvents } from './publish';
+ import { registerRenderEvents } from './render';
+ import { Scene } from './scene';
+ import { getSceneConfig } from './scene-config';
+@@ -27,45 +26,6 @@ import { ToolManager } from './tools/tool-manager';
+ import { registerTransformHandlerEvents } from './transform-handler';
+ import { EditorUI } from './ui/editor';
+ 
+-declare global {
+-    interface LaunchParams {
+-        readonly files: FileSystemFileHandle[];
+-    }
+-
+-    interface Window {
+-        launchQueue: {
+-            setConsumer: (callback: (launchParams: LaunchParams) => void) => void;
+-        };
+-        scene: Scene;
+-    }
+-}
+-
+-const getURLArgs = () => {
+-    // extract settings from command line in non-prod builds only
+-    const config = {};
+-
+-    const apply = (key: string, value: string) => {
+-        let obj: any = config;
+-        key.split('.').forEach((k, i, a) => {
+-            if (i === a.length - 1) {
+-                obj[k] = value;
+-            } else {
+-                if (!obj.hasOwnProperty(k)) {
+-                    obj[k] = {};
+-                }
+-                obj = obj[k];
+-            }
+-        });
+-    };
+-
+-    const params = new URLSearchParams(window.location.search.slice(1));
+-    params.forEach((value: string, key: string) => {
+-        apply(key, value);
+-    });
+-
+-    return config;
+-};
+-
+ const initShortcuts = (events: Events) => {
+     const shortcuts = new Shortcuts(events);
+ 
+@@ -102,20 +62,11 @@ const main = async () => {
+     // root events object
+     const events = new Events();
+ 
+-    // url
+-    const url = new URL(window.location.href);
+-
+-    // decode remote storage details
+-    let remoteStorageDetails;
+-    try {
+-        remoteStorageDetails = JSON.parse(decodeURIComponent(url.searchParams.get('remoteStorage')));
+-    } catch (e) { }
+-
+     // edit history
+     const editHistory = new EditHistory(events);
+ 
+     // editor ui
+-    const editorUI = new EditorUI(events, !!remoteStorageDetails);
++    const editorUI = new EditorUI(events);
+ 
+     // create the graphics device
+     const graphicsDevice = await createGraphicsDevice(editorUI.canvas, {
+@@ -128,7 +79,7 @@ const main = async () => {
+     });
+ 
+     const overrides = [
+-        getURLArgs()
++        { bgClr: '0.095,0.098,0.11', selectedClr: '0.46,0.70,1' }
+     ];
+ 
+     // resolve scene config
+@@ -242,15 +193,12 @@ const main = async () => {
+ 
+     editorUI.toolsContainer.dom.appendChild(maskCanvas);
+ 
+-    window.scene = scene;
+-
+     registerEditorEvents(events, editHistory, scene);
+     registerSelectionEvents(events, scene);
+     registerTimelineEvents(events);
+     registerCameraPosesEvents(events);
+     registerTransformHandlerEvents(events);
+     registerPlySequenceEvents(events);
+-    registerPublishEvents(events);
+     registerDocEvents(scene, events);
+     registerRenderEvents(scene, events);
+     initShortcuts(events);
+@@ -258,28 +206,7 @@ const main = async () => {
+ 
+     // load async models
+     scene.start();
+-
+-    // handle load params
+-    const loadList = url.searchParams.getAll('load');
+-    for (const value of loadList) {
+-        const decoded = decodeURIComponent(value);
+-        await events.invoke('import', [{
+-            filename: decoded.split('/').pop(),
+-            url: decoded
+-        }]);
+-    }
+-
+-    // handle OS-based file association in PWA mode
+-    if ('launchQueue' in window) {
+-        window.launchQueue.setConsumer(async (launchParams: LaunchParams) => {
+-            for (const file of launchParams.files) {
+-                await events.invoke('import', [{
+-                    filename: file.name,
+-                    contents: await file.getFile()
+-                }]);
+-            }
+-        });
+-    }
++    return events;
+ };
+ 
+ export { main };
+diff --git a/src/scene.ts b/src/scene.ts
+index e7c0d94..6d083ad 100644
+--- a/src/scene.ts
++++ b/src/scene.ts
+@@ -388,4 +388,4 @@ class Scene {
+     }
+ }
+ 
+-export { SceneConfig, Scene };
++export { type SceneConfig, Scene };
+diff --git a/src/splat-serialize.ts b/src/splat-serialize.ts
+index afe525c..353db6b 100644
+--- a/src/splat-serialize.ts
++++ b/src/splat-serialize.ts
+@@ -10,13 +10,15 @@ import {
+ import { SHRotation } from './sh-utils';
+ import { Splat } from './splat';
+ import { State } from './splat-state';
+-import { version } from '../package.json';
+ import { BufferWriter, ProgressWriter, Writer } from './serialize/writer';
+ import { ZipWriter } from './serialize/zip-writer';
+-import indexCss from '../submodules/supersplat-viewer/dist/index.css';
+-import indexHtml from '../submodules/supersplat-viewer/dist/index.html';
+-// eslint-disable-next-line import/default
+-import indexJs from '../submodules/supersplat-viewer/dist/index.js';
++import { html, css as indexCss, js as indexJs } from '@playcanvas/supersplat-viewer';
++import viewerLicense from '../LICENSE-viewer?raw';
++import engineLicense from '../LICENSE?raw';
++
++const indexHtml = html
++.replace('SuperSplat Viewer', 'OpenKrea 3D view')
++.replace('<head>', `<head>\n<!--\n${viewerLicense}\n${engineLicense}\n-->`);
+ 
+ type SerializeSettings = {
+     maxSHBands?: number;            // specifies the maximum number of bands to be exported
+@@ -68,7 +70,7 @@ type ViewerExportSettings = {
+ 
+ type ProgressFunc = (loaded: number, total: number) => void;
+ 
+-const generatedByString = `Generated by SuperSplat ${version}`;
++const generatedByString = 'Generated by OpenKrea using SuperSplat 2.9.0';
+ 
+ // used for converting PLY opacity
+ const sigmoid = (v: number) => 1 / (1 + Math.exp(-v));
+@@ -1095,7 +1097,7 @@ const serializeViewer = async (splats: Splat[], serializeSettings: SerializeSett
+ 
+         const html = indexHtml
+         .replace(style, `<style>\n${pad(indexCss, 12)}\n        </style>`)
+-        .replace(script, `<script type="module">\n${pad(indexJs, 12)}\n        </script>`)
++        .replace(script, () => `<script type="module">\n${pad(indexJs, 12)}\n        </script>`)
+         .replace(settings, `settings: ${JSON.stringify(experienceSettings)}`)
+         .replace(content, `fetch("data:application/ply;base64,${encodeBase64(plyBuffers)}")`);
+ 
+diff --git a/src/ui/bottom-toolbar.ts b/src/ui/bottom-toolbar.ts
+index 67eb118..6c32a49 100644
+--- a/src/ui/bottom-toolbar.ts
++++ b/src/ui/bottom-toolbar.ts
+@@ -2,20 +2,19 @@ import { Button, Element, Container } from '@playcanvas/pcui';
+ 
+ import { Events } from '../events';
+ import { localize } from './localization';
+-import redoSvg from './svg/redo.svg';
+-import brushSvg from './svg/select-brush.svg';
+-import lassoSvg from './svg/select-lasso.svg';
+-import pickerSvg from './svg/select-picker.svg';
+-import polygonSvg from './svg/select-poly.svg';
+-import sphereSvg from './svg/select-sphere.svg';
+-import boxSvg from './svg/show-hide-splats.svg';
+-import undoSvg from './svg/undo.svg';
++import redoSvg from './svg/redo.svg?raw';
++import brushSvg from './svg/select-brush.svg?raw';
++import lassoSvg from './svg/select-lasso.svg?raw';
++import pickerSvg from './svg/select-picker.svg?raw';
++import polygonSvg from './svg/select-poly.svg?raw';
++import sphereSvg from './svg/select-sphere.svg?raw';
++import boxSvg from './svg/show-hide-splats.svg?raw';
++import undoSvg from './svg/undo.svg?raw';
+ import { Tooltips } from './tooltips';
+-// import cropSvg from './svg/crop.svg';
++// import cropSvg from './svg/crop.svg?raw';
+ 
+ const createSvg = (svgString: string) => {
+-    const decodedStr = decodeURIComponent(svgString.substring('data:image/svg+xml,'.length));
+-    return new DOMParser().parseFromString(decodedStr, 'image/svg+xml').documentElement;
++    return new DOMParser().parseFromString(svgString, 'image/svg+xml').documentElement;
+ };
+ 
+ class BottomToolbar extends Container {
+diff --git a/src/ui/editor.ts b/src/ui/editor.ts
+index 3173f7f..ae9d70f 100644
+--- a/src/ui/editor.ts
++++ b/src/ui/editor.ts
+@@ -10,10 +10,8 @@ import { ImageSettingsDialog } from './image-settings-dialog';
+ import { localize, localizeInit } from './localization';
+ import { Menu } from './menu';
+ import { ModeToggle } from './mode-toggle';
+-import logo from './playcanvas-logo.png';
+ import { Popup, ShowOptions } from './popup';
+ import { Progress } from './progress';
+-import { PublishSettingsDialog } from './publish-settings-dialog';
+ import { RightToolbar } from './right-toolbar';
+ import { ScenePanel } from './scene-panel';
+ import { ShortcutsPopup } from './shortcuts-popup';
+@@ -23,7 +21,6 @@ import { Tooltips } from './tooltips';
+ import { VideoSettingsDialog } from './video-settings-dialog';
+ import { ViewCube } from './view-cube';
+ import { ViewPanel } from './view-panel';
+-import { version } from '../../package.json';
+ 
+ class EditorUI {
+     appContainer: Container;
+@@ -33,15 +30,9 @@ class EditorUI {
+     canvas: HTMLCanvasElement;
+     popup: Popup;
+ 
+-    constructor(events: Events, remoteStorageMode: boolean) {
++    constructor(events: Events) {
+         localizeInit();
+ 
+-        // favicon
+-        const link = document.createElement('link');
+-        link.rel = 'icon';
+-        link.href = logo;
+-        document.head.appendChild(link);
+-
+         // app
+         const appContainer = new Container({
+             id: 'app-container'
+@@ -69,7 +60,7 @@ class EditorUI {
+         // app label
+         const appLabel = new Label({
+             id: 'app-label',
+-            text: `SUPERSPLAT v${version}`
++            text: 'OpenKrea'
+         });
+ 
+         // cursor label
+@@ -165,9 +156,6 @@ class EditorUI {
+         // export popup
+         const exportPopup = new ExportPopup(events);
+ 
+-        // publish settings
+-        const publishSettingsDialog = new PublishSettingsDialog(events);
+-
+         // image settings
+         const imageSettingsDialog = new ImageSettingsDialog(events);
+ 
+@@ -176,7 +164,6 @@ class EditorUI {
+ 
+         topContainer.append(popup);
+         topContainer.append(exportPopup);
+-        topContainer.append(publishSettingsDialog);
+         topContainer.append(imageSettingsDialog);
+         topContainer.append(videoSettingsDialog);
+ 
+@@ -203,27 +190,6 @@ class EditorUI {
+             return exportPopup.show(exportType, splatNames, showFilenameEdit);
+         });
+ 
+-        events.function('show.publishSettingsDialog', async () => {
+-            // show popup if user isn't logged in
+-            const canPublish = await events.invoke('publish.enabled');
+-            if (!canPublish) {
+-                await events.invoke('showPopup', {
+-                    type: 'error',
+-                    header: localize('popup.error'),
+-                    message: localize('publish.please-log-in')
+-                });
+-                return false;
+-            }
+-
+-            // get user publish settings
+-            const publishSettings = await publishSettingsDialog.show();
+-
+-            // do publish
+-            if (publishSettings) {
+-                await events.invoke('scene.publish', publishSettings);
+-            }
+-        });
+-
+         events.function('show.imageSettingsDialog', async () => {
+             const imageSettings = await imageSettingsDialog.show();
+ 
+@@ -240,14 +206,6 @@ class EditorUI {
+             }
+         });
+ 
+-        events.function('show.about', () => {
+-            return this.popup.show({
+-                type: 'info',
+-                header: 'About',
+-                message: `SUPERSPLAT v${version}`
+-            });
+-        });
+-
+         events.function('showPopup', (options: ShowOptions) => {
+             return this.popup.show(options);
+         });
+diff --git a/src/ui/export-popup.ts b/src/ui/export-popup.ts
+index a1fa569..7873898 100644
+--- a/src/ui/export-popup.ts
++++ b/src/ui/export-popup.ts
+@@ -5,12 +5,11 @@ import { localize } from './localization';
+ import { Events } from '../events';
+ import { ExportType, SceneExportOptions } from '../file-handler';
+ import { AnimTrack, ExperienceSettings } from '../splat-serialize';
+-import sceneExport from './svg/export.svg';
++import sceneExport from './svg/export.svg?raw';
+ 
+ const createSvg = (svgString: string, args = {}) => {
+-    const decodedStr = decodeURIComponent(svgString.substring('data:image/svg+xml,'.length));
+     return new Element({
+-        dom: new DOMParser().parseFromString(decodedStr, 'image/svg+xml').documentElement,
++        dom: new DOMParser().parseFromString(svgString, 'image/svg+xml').documentElement,
+         ...args
+     });
+ };
+diff --git a/src/ui/image-settings-dialog.ts b/src/ui/image-settings-dialog.ts
+index 7632982..ac076de 100644
+--- a/src/ui/image-settings-dialog.ts
++++ b/src/ui/image-settings-dialog.ts
+@@ -3,12 +3,11 @@ import { BooleanInput, Button, Container, Element, Label, NumericInput, SelectIn
+ import { Events } from '../events';
+ import { ImageSettings } from '../render';
+ import { localize } from './localization';
+-import sceneExport from './svg/export.svg';
++import sceneExport from './svg/export.svg?raw';
+ 
+ const createSvg = (svgString: string, args = {}) => {
+-    const decodedStr = decodeURIComponent(svgString.substring('data:image/svg+xml,'.length));
+     return new Element({
+-        dom: new DOMParser().parseFromString(decodedStr, 'image/svg+xml').documentElement,
++        dom: new DOMParser().parseFromString(svgString, 'image/svg+xml').documentElement,
+         ...args
+     });
+ };
+diff --git a/src/ui/menu.ts b/src/ui/menu.ts
+index e65fffa..422cc55 100644
+--- a/src/ui/menu.ts
++++ b/src/ui/menu.ts
+@@ -3,28 +3,25 @@ import { Container, Element, Label } from '@playcanvas/pcui';
+ import { Events } from '../events';
+ import { localize } from './localization';
+ import { MenuPanel } from './menu-panel';
+-import arrowSvg from './svg/arrow.svg';
+-import collapseSvg from './svg/collapse.svg';
+-import selectDelete from './svg/delete.svg';
+-import sceneExport from './svg/export.svg';
+-import sceneImport from './svg/import.svg';
+-import sceneNew from './svg/new.svg';
+-import sceneOpen from './svg/open.svg';
+-import logoSvg from './svg/playcanvas-logo.svg';
+-import scenePublish from './svg/publish.svg';
+-import sceneSave from './svg/save.svg';
+-import selectAll from './svg/select-all.svg';
+-import selectDuplicate from './svg/select-duplicate.svg';
+-import selectInverse from './svg/select-inverse.svg';
+-import selectLock from './svg/select-lock.svg';
+-import selectNone from './svg/select-none.svg';
+-import selectSeparate from './svg/select-separate.svg';
+-import selectUnlock from './svg/select-unlock.svg';
++import arrowSvg from './svg/arrow.svg?raw';
++import collapseSvg from './svg/collapse.svg?raw';
++import selectDelete from './svg/delete.svg?raw';
++import sceneExport from './svg/export.svg?raw';
++import sceneImport from './svg/import.svg?raw';
++import sceneNew from './svg/new.svg?raw';
++import sceneOpen from './svg/open.svg?raw';
++import sceneSave from './svg/save.svg?raw';
++import selectAll from './svg/select-all.svg?raw';
++import selectDuplicate from './svg/select-duplicate.svg?raw';
++import selectInverse from './svg/select-inverse.svg?raw';
++import selectLock from './svg/select-lock.svg?raw';
++import selectNone from './svg/select-none.svg?raw';
++import selectSeparate from './svg/select-separate.svg?raw';
++import selectUnlock from './svg/select-unlock.svg?raw';
+ 
+ const createSvg = (svgString: string) => {
+-    const decodedStr = decodeURIComponent(svgString.substring('data:image/svg+xml,'.length));
+     return new Element({
+-        dom: new DOMParser().parseFromString(decodedStr, 'image/svg+xml').documentElement
++        dom: new DOMParser().parseFromString(svgString, 'image/svg+xml').documentElement
+     });
+ };
+ 
+@@ -45,17 +42,6 @@ class Menu extends Container {
+             event.stopPropagation();
+         });
+ 
+-        const iconDom = document.createElement('img');
+-        iconDom.src = logoSvg;
+-        iconDom.setAttribute('id', 'app-icon');
+-        iconDom.addEventListener('pointerdown', (event) => {
+-            window.open('https://playcanvas.com', '_blank').focus();
+-        });
+-
+-        const icon = new Element({
+-            dom: iconDom
+-        });
+-
+         const scene = new Label({
+             text: localize('file'),
+             class: 'menu-option'
+@@ -105,7 +91,6 @@ class Menu extends Container {
+         buttonsContainer.append(collapse);
+         buttonsContainer.append(arrow);
+ 
+-        menubar.append(icon);
+         menubar.append(buttonsContainer);
+ 
+         const exportMenuPanel = new MenuPanel([{
+@@ -162,11 +147,6 @@ class Menu extends Container {
+             text: localize('file.export'),
+             icon: createSvg(sceneExport),
+             subMenu: exportMenuPanel
+-        }, {
+-            text: localize('file.publish'),
+-            icon: createSvg(scenePublish),
+-            isEnabled: () => !events.invoke('scene.empty'),
+-            onSelect: async () => await events.invoke('show.publishSettingsDialog')
+         }]);
+ 
+         const selectionMenuPanel = new MenuPanel([{
+@@ -234,40 +214,6 @@ class Menu extends Container {
+             text: localize('help.shortcuts'),
+             icon: 'E136',
+             onSelect: () => events.fire('show.shortcuts')
+-        }, {
+-            text: localize('help.user-guide'),
+-            icon: 'E232',
+-            onSelect: () => window.open('https://developer.playcanvas.com/user-manual/gaussian-splatting/editing/supersplat/', '_blank').focus()
+-        }, {
+-            text: localize('help.log-issue'),
+-            icon: 'E336',
+-            onSelect: () => window.open('https://github.com/playcanvas/supersplat/issues', '_blank').focus()
+-        }, {
+-            text: localize('help.github-repo'),
+-            icon: 'E259',
+-            onSelect: () => window.open('https://github.com/playcanvas/supersplat', '_blank').focus()
+-        }, {
+-            // separator
+-        }, {
+-            text: localize('help.basics-video'),
+-            icon: 'E261',
+-            onSelect: () => window.open('https://youtu.be/MwzaEM2I55I', '_blank').focus()
+-        }, {
+-            // separator
+-        }, {
+-            text: localize('help.discord'),
+-            icon: 'E233',
+-            onSelect: () => window.open('https://discord.gg/T3pnhRTTAY', '_blank').focus()
+-        }, {
+-            text: localize('help.forum'),
+-            icon: 'E432',
+-            onSelect: () => window.open('https://forum.playcanvas.com', '_blank').focus()
+-        }, {
+-            // separator
+-        }, {
+-            text: localize('help.about'),
+-            icon: 'E138',
+-            onSelect: () => events.invoke('show.about')
+         }]);
+ 
+         this.append(menubar);
+diff --git a/src/ui/mode-toggle.ts b/src/ui/mode-toggle.ts
+index 381cd3b..d5d22c8 100644
+--- a/src/ui/mode-toggle.ts
++++ b/src/ui/mode-toggle.ts
+@@ -2,13 +2,12 @@ import { Container, Element, Label } from '@playcanvas/pcui';
+ 
+ import { Events } from '../events';
+ import { localize } from './localization';
+-import centersSvg from './svg/centers.svg';
+-import ringsSvg from './svg/rings.svg';
++import centersSvg from './svg/centers.svg?raw';
++import ringsSvg from './svg/rings.svg?raw';
+ import { Tooltips } from './tooltips';
+ 
+ const createSvg = (svgString: string) => {
+-    const decodedStr = decodeURIComponent(svgString.substring('data:image/svg+xml,'.length));
+-    return new DOMParser().parseFromString(decodedStr, 'image/svg+xml').documentElement;
++    return new DOMParser().parseFromString(svgString, 'image/svg+xml').documentElement;
+ };
+ 
+ class ModeToggle extends Container {
+diff --git a/src/ui/right-toolbar.ts b/src/ui/right-toolbar.ts
+index b86ef0a..f1526fa 100644
+--- a/src/ui/right-toolbar.ts
++++ b/src/ui/right-toolbar.ts
+@@ -2,17 +2,16 @@ import { Button, Container, Element, Label } from '@playcanvas/pcui';
+ 
+ import { Events } from '../events';
+ import { localize } from './localization';
+-import cameraFrameSelectionSvg from './svg/camera-frame-selection.svg';
+-import cameraResetSvg from './svg/camera-reset.svg';
+-import centersSvg from './svg/centers.svg';
+-import colorPanelSvg from './svg/color-panel.svg';
+-import ringsSvg from './svg/rings.svg';
+-import showHideSplatsSvg from './svg/show-hide-splats.svg';
++import cameraFrameSelectionSvg from './svg/camera-frame-selection.svg?raw';
++import cameraResetSvg from './svg/camera-reset.svg?raw';
++import centersSvg from './svg/centers.svg?raw';
++import colorPanelSvg from './svg/color-panel.svg?raw';
++import ringsSvg from './svg/rings.svg?raw';
++import showHideSplatsSvg from './svg/show-hide-splats.svg?raw';
+ import { Tooltips } from './tooltips';
+ 
+ const createSvg = (svgString: string) => {
+-    const decodedStr = decodeURIComponent(svgString.substring('data:image/svg+xml,'.length));
+-    return new DOMParser().parseFromString(decodedStr, 'image/svg+xml').documentElement;
++    return new DOMParser().parseFromString(svgString, 'image/svg+xml').documentElement;
+ };
+ 
+ class RightToolbar extends Container {
+diff --git a/src/ui/scene-panel.ts b/src/ui/scene-panel.ts
+index 4610afd..877e375 100644
+--- a/src/ui/scene-panel.ts
++++ b/src/ui/scene-panel.ts
+@@ -3,14 +3,13 @@ import { Container, Element, Label } from '@playcanvas/pcui';
+ import { Events } from '../events';
+ import { localize } from './localization';
+ import { SplatList } from './splat-list';
+-import sceneImportSvg from './svg/import.svg';
+-import sceneNewSvg from './svg/new.svg';
++import sceneImportSvg from './svg/import.svg?raw';
++import sceneNewSvg from './svg/new.svg?raw';
+ import { Tooltips } from './tooltips';
+ import { Transform } from './transform';
+ 
+ const createSvg = (svgString: string) => {
+-    const decodedStr = decodeURIComponent(svgString.substring('data:image/svg+xml,'.length));
+-    return new DOMParser().parseFromString(decodedStr, 'image/svg+xml').documentElement;
++    return new DOMParser().parseFromString(svgString, 'image/svg+xml').documentElement;
+ };
+ 
+ class ScenePanel extends Container {
+diff --git a/src/ui/scss/colors.scss b/src/ui/scss/colors.scss
+index acbd98c..6904e48 100644
+--- a/src/ui/scss/colors.scss
++++ b/src/ui/scss/colors.scss
+@@ -10,13 +10,13 @@ $error: theme.$error;
+ $clr-default: #b3aaac;
+ $clr-disabled: #7c7678;
+ $clr-active: white;
+-$clr-hilight: #f60;
+-$clr-icon-hilight: #FFAF50;
++$clr-hilight: #85a6ff;
++$clr-icon-hilight: #9bb8ff;
+ 
+ $bcg-lighter: #444;
+ $bcg-light: #555;
+-$bcg-primary: theme.$bcg-primary;
+-$bcg-dark: theme.$bcg-dark;
++$bcg-primary: #252526;
++$bcg-dark: #19191a;
+ $bcg-darker: theme.$bcg-darker;
+ $bcg-darkest: #181818;
+ 
+diff --git a/src/ui/scss/style.scss b/src/ui/scss/style.scss
+index edaf409..f82d137 100644
+--- a/src/ui/scss/style.scss
++++ b/src/ui/scss/style.scss
+@@ -76,7 +76,7 @@ body {
+ 
+ #coord-space-toggle.active {
+     background-color: $bcg-dark !important;
+-    color: #f60;
++    color: #85a6ff;
+ }
+ 
+ #file-selector {
+@@ -225,7 +225,7 @@ body {
+     background: #5b7073;
+ }
+ ::-webkit-scrollbar-thumb:hover {
+-    background: #f60;
++    background: #85a6ff;
+ }
+ ::-webkit-scrollbar-corner {
+     background: #2c393c;
+diff --git a/src/ui/splat-list.ts b/src/ui/splat-list.ts
+index e9ad8ec..0e7476f 100644
+--- a/src/ui/splat-list.ts
++++ b/src/ui/splat-list.ts
+@@ -3,13 +3,12 @@ import { Container, Label, Element as PcuiElement } from '@playcanvas/pcui';
+ import { Element, ElementType } from '../element';
+ import { Events } from '../events';
+ import { Splat } from '../splat';
+-import deleteSvg from './svg/delete.svg';
+-import hiddenSvg from './svg/hidden.svg';
+-import shownSvg from './svg/shown.svg';
++import deleteSvg from './svg/delete.svg?raw';
++import hiddenSvg from './svg/hidden.svg?raw';
++import shownSvg from './svg/shown.svg?raw';
+ 
+ const createSvg = (svgString: string) => {
+-    const decodedStr = decodeURIComponent(svgString.substring('data:image/svg+xml,'.length));
+-    return new DOMParser().parseFromString(decodedStr, 'image/svg+xml').documentElement;
++    return new DOMParser().parseFromString(svgString, 'image/svg+xml').documentElement;
+ };
+ 
+ class SplatItem extends Container {
+diff --git a/src/ui/video-settings-dialog.ts b/src/ui/video-settings-dialog.ts
+index fe5901f..ee3b9d9 100644
+--- a/src/ui/video-settings-dialog.ts
++++ b/src/ui/video-settings-dialog.ts
+@@ -3,12 +3,11 @@ import { BooleanInput, Button, Container, Element, Label, SelectInput } from '@p
+ import { Events } from '../events';
+ import { VideoSettings } from '../render';
+ import { localize } from './localization';
+-import sceneExport from './svg/export.svg';
++import sceneExport from './svg/export.svg?raw';
+ 
+ const createSvg = (svgString: string, args = {}) => {
+-    const decodedStr = decodeURIComponent(svgString.substring('data:image/svg+xml,'.length));
+     return new Element({
+-        dom: new DOMParser().parseFromString(decodedStr, 'image/svg+xml').documentElement,
++        dom: new DOMParser().parseFromString(svgString, 'image/svg+xml').documentElement,
+         ...args
+     });
+ };

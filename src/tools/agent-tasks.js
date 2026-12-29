@@ -12,21 +12,12 @@ export async function schedulePanel({ runner, store, change, host, element, inpu
   const request = (operation, props) => runner.agent({ schedule: true, box: store.data.box, operation, ...props }, signal)
   const form = card(host)
   const list = element(host, 'div')
-  let nextCheck = Infinity, revision = 0, changing = false
-  async function refresh(operation = 'list', props) {
-    if (changing) throw Error('Wait for the current schedule change to finish.')
-    changing = operation !== 'list'
-    const version = ++revision
-    const { jobs } = await request(operation, props).finally(() => {
-      if (version === revision) changing = false
-    })
-    if (signal.aborted || revision !== version) return
-    nextCheck = Infinity
+  async function refresh() {
+    const { jobs } = await request('list')
+    if (signal.aborted) return
     list.replaceChildren()
-    if (!jobs.length) element(list, 'small', 'No scheduled drafts for this browser on the paired computer.')
+    if (!jobs.length) element(list, 'small', 'No scheduled drafts in this browser.')
     for (const { id, task, due, last, remaining, result, state, error } of jobs) {
-      if (state === 'Writing') nextCheck = 0
-      else if (due) nextCheck = Math.min(nextCheck, due)
       const group = card(list)
       element(group, 'b', task.name + ' · ' + state)
       element(group, 'small', task.model + ' · ' + remaining + ' of ' + task.runs + ' actions left')
@@ -36,43 +27,32 @@ export async function schedulePanel({ runner, store, change, host, element, inpu
       const details = element(group, 'details')
       element(details, 'summary', 'Approved instructions')
       element(details, 'p', task.prompt)
-      if (result) {
-        element(group, 'small', 'Last successful draft')
-        element(group, 'p', result)
-      }
+      if (result) element(group, 'p', result)
       const tools = line(group)
       if (result) {
         button(tools, 'Use draft', () => put(result))
         button(tools, 'Download TXT', () => save(new Blob([result], { type: 'text/plain' }), 'draft.txt'))
       }
       if (due || state === 'Writing') button(tools, 'Stop task', async () => {
-        await refresh('stop', { id })
+        await request('stop', { id })
+        await refresh()
       })
-      if (state === 'Failed' || state === 'Stopped') button(tools, 'Reuse instructions', () => {
+      if (state === 'Failed' || state === 'Stopped') button(tools, 'Edit and retry', () => {
         const edit = form.querySelector('textarea')
         if (!edit) throw Error('Connect Ollama and reopen Routines.')
-        if (task.prompt.length > edit.maxLength)
-          throw Error('Copy a shorter request from Approved instructions. The limit is ' + edit.maxLength + ' characters.')
-        edit.value = task.prompt
+        edit.value = task.prompt.slice(0, edit.maxLength)
         edit.focus()
-        say('The previous instructions include their original context. Check the wording, model and time, then review a new schedule.')
       })
       button(tools, 'Delete task', async () => {
         if (!confirm('Stop and remove this task and its stored draft?')) return
-        await refresh('remove', { id })
+        await request('remove', { id })
+        await refresh()
       })
     }
   }
-  button(host, 'Refresh tasks', () => refresh())
+  button(host, 'Refresh tasks', refresh)
   await refresh()
   if (signal.aborted) return
-  const timer = setInterval(protect(async () => {
-    if (changing || document.hidden || Date.now() < nextCheck) return
-    nextCheck = Infinity
-    try { await refresh() }
-    catch { say('Could not update the task list. Check the local app and select Refresh tasks.') }
-  }), 4000)
-  signal.addEventListener('abort', () => clearInterval(timer), { once: true })
   let models
   try { models = (await runner.agent({}, signal)).models }
   catch (e) { if (!signal.aborted) say(e.message); return }
@@ -100,7 +80,6 @@ export async function schedulePanel({ runner, store, change, host, element, inpu
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
   element(form, 'small', 'Time zone · ' + timezone + '. Only the most recent successful draft is kept. Your selected context will be shown before it is saved on this computer.')
   button(form, 'Review schedule', async () => {
-    if (changing) throw Error('Wait for the current schedule change to finish.')
     if (!name.value.trim() || !text.value.trim()) throw Error('Enter a name and request.')
     const scope = briefFor(store.data, text.value, teamProject())
     if (scope.team) throw Error('Detach the team project before scheduling a private draft.')
@@ -124,7 +103,15 @@ export async function schedulePanel({ runner, store, change, host, element, inpu
       permission(data, 'schedule')
       reserve(data, scope, task.runs)
     })
-    await refresh('create', { task, approved: true })
+    await request('create', { task, approved: true })
+    await refresh()
     say('Scheduled. Keep the local app open.')
   }, true)
+  let updating = false
+  const timer = setInterval(protect(async () => {
+    if (updating || document.hidden || !list.textContent.includes('Writing')) return
+    updating = true
+    try { await refresh() } finally { updating = false }
+  }), 4000)
+  signal.addEventListener('abort', () => clearInterval(timer), { once: true })
 }

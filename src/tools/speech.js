@@ -5,14 +5,14 @@ export function speech(ctx) {
   if (ctx.params.get('provider') === 'fal') {
     media(ctx)
     const script = ctx.screen.querySelector('textarea')
-    const length = document.createElement('output')
-    const update = () => {
-      const count = Array.from(script.value.trim()).length
-      length.textContent = count + ' characters · Check the fal rate before confirming this paid request.'
+    const estimate = document.createElement('output')
+    const price = () => {
+      const count = script.value.trim().length
+      estimate.textContent = count + ' characters · estimated $' + (count * 0.02 / 1000).toFixed(5) + ' at $0.02 per 1,000 characters. Check current fal prices before submitting.'
     }
-    script.after(length)
-    script.addEventListener('input', update)
-    update()
+    script.after(estimate)
+    script.addEventListener('input', price)
+    price()
     const back = document.createElement('a')
     back.href = '#speech'
     back.textContent = '← Use free speech on this device'

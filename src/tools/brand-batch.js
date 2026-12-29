@@ -1,7 +1,7 @@
 import { zipSync } from 'fflate'
 import { writeLocal } from '../local/writer/client.js'
 import { hostedImages, hostedLabel } from './hosted-images.js'
-import { adJobs, claimsFor, examplePhoto, placements } from './brand-catalog.js'
+import { adJobs, claimsFor, placements } from './brand-catalog.js'
 import { AD_LAYOUTS, renderCreative, asPNG, exportName } from './brand-render.js'
 
 // Keep store data, working notes and product pictures away from paid text-only APIs.
@@ -74,7 +74,7 @@ export async function makeBatch({ state, kit, signal, runner, progress }) {
       const blob = await asPNG(canvas)
       signal.throwIfAborted()
       results.push({
-        blob, product: item.name, id: item.id, ratio, claim: item.claim, example: examplePhoto(item.image),
+        blob, product: item.name, id: item.id, ratio, claim: item.claim,
         file: exportName(kit.brand, item.name, ratio, i + 1),
       })
     } finally {

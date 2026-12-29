@@ -120,19 +120,8 @@ export async function developer({ root, api, me, signal, go }) {
       el('p', 'Keep it in your password manager. It is shown only once.'),
       value,
       button('Copy key', async () => {
-        try {
-          await navigator.clipboard.writeText(value.value)
-          message.textContent = 'Copied. Keep this key private.'
-        } catch {
-          message.textContent = 'Clipboard access is unavailable. Copy the key from the field and save it privately.'
-          // The task keeps the form inert until this handler returns.
-          requestAnimationFrame(() => {
-            if (value.isConnected) {
-              value.focus()
-              value.select()
-            }
-          })
-        }
+        await navigator.clipboard.writeText(value.value)
+        message.textContent = 'Copied. Keep this key private.'
       }),
       button('I saved it', hide),
     )

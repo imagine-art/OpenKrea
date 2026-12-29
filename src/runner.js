@@ -555,6 +555,10 @@ export function setupEngine({ $, flatten, toast, decode, showResult, changeEngin
       return request('media', data)
     }
   }
+  redraw.training = (input, signal) => {
+    if (!token) throw Error('Connect your local runner to train on this computer.')
+    return request('local-training', input, signal)
+  }
   redraw.canConnect = () => !!boot && origin === boot.origin && token === boot.token
   redraw.connection = (input, signal) => {
     if (!redraw.canConnect()) throw Error('Reopen the local desktop app.')
@@ -568,7 +572,6 @@ export function setupEngine({ $, flatten, toast, decode, showResult, changeEngin
       : { action: 'inspect' }, signal)
   }
   redraw.media = (input, signal) => request('media', input, signal)
-  redraw.mediaSession = () => ({ send: redraw.graphSession(), pricing: status?.mediaPricing === true })
   redraw.agent = (input, signal) => request('agent', input, signal)
   $('settings').addEventListener('close', () => {
     if ($('settings').open) return

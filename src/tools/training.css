@@ -42,15 +42,19 @@
 .trainingEditor small, .trainingVersion small { color: #bcbcc5; line-height: 1.5; }
 .trainingEditor details > label { margin-top: 12px; gap: 8px; }
 .trainingEditor summary { cursor: pointer; }
-.trainingVersion video { width: 100%; }
-.trainingVersion h3 { margin: 0; }
+.trainingVersion :is(video,img,progress) { width: 100%; }
+.trainingVersion h3 { margin: 0; overflow-wrap: anywhere; }
 .trainingVersion output { overflow-wrap: anywhere; }
-.trainingVideoPrompt, #videoTrainingOptions {
+.trainingVideoPrompt, #videoTrainingOptions, #localTrainingOptions, #localTrainingSetup, .trainingLocalJobs {
   display: grid;
   gap: 14px;
+  min-width: 0;
 }
-.trainingVideoPrompt label, #videoTrainingOptions label {
+#localTrainingSetup { padding: 16px; background: #151517; border-radius: 14px; }
+.trainingLocalJobs:empty { display: none; }
+.trainingVideoPrompt label, #videoTrainingOptions label, #localTrainingOptions label {
   justify-content: space-between;
   gap: 8px;
 }
-.trainingVideoPrompt[hidden], #videoTrainingOptions[hidden] { display: none; }
+.trainingVideoPrompt[hidden], #videoTrainingOptions[hidden], #localTrainingOptions[hidden],
+#localTrainingSetup[hidden], #localTrainingSetup button[hidden] { display: none; }

@@ -22,7 +22,6 @@ export const properties = {
 export const ranges = ['16:9', '9:16', '1:1']
 export const types = ['Text', 'Photo', 'Circle', 'Bar']
 export const motionFormat = 'openkrea-motion/1'
-export const maxPhotoLength = 4000000
 export const recipes = ['High country', 'Studio drop', 'Orbit']
 const key = (t, x = 50, y = 50, scale = 100, angle = 0, alpha = 100, ease = 'Smooth') => ({
   t,
@@ -183,7 +182,7 @@ export function parseMotion(data) {
       require(
         typeof l.src === 'string' &&
           (photos.includes(l.src) ||
-            (l.src.length < maxPhotoLength &&
+            (l.src.length < 4000000 &&
               /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/]+=*$/i.test(l.src))),
       )
       item.src = l.src

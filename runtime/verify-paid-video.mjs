@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import media from './adapters/media.mjs'
+import { runMedia } from './adapters/media.mjs'
 import { inspectTracks } from '../src/tools/transfer-tracks.js'
 import { measurePlayback } from '../tests/video-playback.mjs'
 
@@ -15,7 +15,9 @@ assert(process.env.OPENKREA_PAID_VIDEO === 'yes' && approval === '--consent-and-
   'Owner only. Review the six charges, confirm all participant permissions and provide the private input folder.')
 const { FAL_KEY, ...browserEnv } = process.env
 assert(FAL_KEY, 'Set the fal key privately on this machine first.')
+const { createFalClient } = await import('@fal-ai/client')
 const { chromium } = await import('playwright')
+const client = createFalClient({ credentials: FAL_KEY, retry: { maxRetries: 0 } })
 const folder = join(dir, 'video-check')
 await mkdir(folder, { recursive: true, mode: 0o700 })
 const source = await readFile(join(dir, 'source.mp4'))
@@ -41,11 +43,11 @@ async function job(name, body) {
     assert(requestId, 'Unknown submission outcome. Check the fal queue before retrying ' + name + '.')
   } else {
     await writeFile(record, '', { flag: 'wx', mode: 0o600 })
-    const handle = await media.run({ ...body, action: 'submit', confirmed: true }, { FAL_KEY })
+    const handle = await runMedia({ ...body, action: 'submit', confirmed: true }, client)
     requestId = handle.requestId
     await writeFile(record, requestId)
   }
-  const call = action => media.run({ kind, requestId, action }, { FAL_KEY })
+  const call = action => runMedia({ kind, requestId, action }, client)
   if (name === 'cancel') {
     if (existsSync(record + '.sent')) return
     const response = await call('cancel')

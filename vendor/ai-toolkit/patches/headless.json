@@ -1,0 +1,12 @@
+{
+  "manager/env.py": [
+    "    ffmpeg.ensure_ffmpeg(detection, dry_run=dry_run, spec=spec)",
+    "    nodejs.ensure_node(detection, dry_run=dry_run)",
+    "    nodejs.ensure_ui_deps(dry_run=dry_run)"
+  ],
+  "requirements_base.txt": [
+    "mutagen==1.47.0",
+    "python-slugify",
+    "gradio"
+  ]
+}

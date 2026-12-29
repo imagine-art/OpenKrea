@@ -56,3 +56,14 @@ export function promptWithStyle(text, style) {
   if (full.length > 2000) throw Error('Shorten the prompt to leave room for the style.')
   return full
 }
+
+// Leave Konva and the paid queue out of the ordinary Image and Edit paths.
+export async function openImageGuides(ctx, options) {
+  try {
+    const { imageGuides } = await import('./image-conditioning.js')
+    await ctx.filesReady
+    if (!ctx.signal.aborted && !ctx.screen.querySelector('.imageGuides')) imageGuides(ctx, options)
+  } catch (error) {
+    if (!ctx.signal.aborted) ctx.toast(error.message)
+  }
+}

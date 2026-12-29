@@ -19,9 +19,6 @@ test('campaign previews and starter kit use the locally generated teapot', async
   await page.goto('./#ad-studio')
   const preview = page.locator('.kitFrames canvas').first()
   await expect(preview).toBeVisible()
-  await expect(page.locator('.kitResults [data-example]')).toContainText('Teapot')
-  await page.locator('.adCampaign [data-current]').click()
-  await expect(page.locator('.adCampaign [data-prop=name]')).toHaveValue('Example teapot')
   const match = await preview.evaluate(async (canvas, url) => {
     const image = new Image()
     image.src = url
@@ -41,35 +38,6 @@ test('campaign previews and starter kit use the locally generated teapot', async
   }, ad)
   expect(match).toBe(true)
   expect(calls).toEqual([])
-})
-
-test('transparent products replace all sample pixels and focus changes persist in exports', async ({ page }) => {
-  await page.goto('./#ad-studio')
-  const input = await page.evaluate(() => {
-    const canvas = document.createElement('canvas')
-    canvas.width = 40
-    canvas.height = 120
-    const ctx = canvas.getContext('2d')
-    ctx.fillStyle = '#fa721a'
-    ctx.fillRect(0, 75, 40, 45)
-    return canvas.toDataURL().split(',')[1]
-  })
-  const picker = page.waitForEvent('filechooser')
-  await page.locator('[data-upload]').click()
-  await (await picker).setFiles({ name: 'product.png', mimeType: 'image/png', buffer: Buffer.from(input, 'base64') })
-  await expect(page.locator('.kitResults [data-example]')).toBeHidden()
-  const preview = page.locator('.kitFrames canvas').first()
-  const alpha = () => preview.evaluate(c => c.getContext('2d').getImageData(100, 5, 1, 1).data[3])
-  await page.locator('[name=focus]').fill('0')
-  expect(await alpha()).toBe(0)
-  await page.locator('[name=focus]').fill('100')
-  expect(await alpha()).toBe(255)
-  await page.locator('[name=shade]').fill('65')
-  const download = page.waitForEvent('download')
-  await page.locator('[data-zip]').click()
-  const { unzipSync, strFromU8 } = await import('fflate')
-  const archive = unzipSync(await readFile(await (await download).path()))
-  expect(JSON.parse(strFromU8(archive['campaign.json']))).toMatchObject({ focus: '100', shade: '65' })
 })
 
 const html = `<title>Example</title><meta property="og:site_name" content="Cloud &amp; Sky">

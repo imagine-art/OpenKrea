@@ -1,39 +1,4 @@
 import { surface } from './references.js'
-import { restoreImage } from './enhance-history.js'
-
-// A mask may move from the canvas to the queue and back through several
-// revisions. Encode or decode each unique layer once, one at a time.
-export async function mapRegionLayers({ states, index }, convert) {
-  const layers = new Map()
-  async function layer(source) {
-    if (!source) return null
-    if (!layers.has(source)) layers.set(source, await convert(source))
-    return layers.get(source)
-  }
-  const result = []
-  for (const { versions, queue, selected, ...fields } of states) {
-    const state = { ...fields, selected: await layer(selected), versions: [], queue: [] }
-    for (const { name, canvas } of versions)
-      state.versions.push({ name, canvas: await layer(canvas) })
-    for (const entry of queue)
-      state.queue.push({ ...entry, selected: await layer(entry.selected) })
-    result.push(state)
-  }
-  return { states: result, index }
-}
-
-export function regionPng(canvas) {
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => blob ? resolve(blob) : reject(Error('Could not save this picture.'))),
-  )
-}
-
-export async function regionCanvas(blob) {
-  const image = await restoreImage(blob)
-  const canvas = surface(image.width, image.height)
-  canvas.getContext('2d').drawImage(image, 0, 0)
-  return canvas
-}
 
 // Interpolate across masked runs horizontally and vertically. Shorter spans get
 // more weight so the nearest intact edges dominate. Works best on plain areas.
@@ -73,8 +38,6 @@ export function interpolate(data, mask, w, h) {
 }
 
 export function changeRegion(original, mask, effect, amount, color, generated) {
-  if (effect === 'AI redraw' && !generated)
-    throw Error('The model returned no picture. Retry the selection.')
   const { width: w, height: h } = original
   const layer = surface(w, h)
   const ctx = layer.getContext('2d')
@@ -97,11 +60,11 @@ export function changeRegion(original, mask, effect, amount, color, generated) {
     ctx.fillStyle = color
     ctx.fillRect(0, 0, w, h)
     ctx.globalAlpha = 1
-  } else if (effect === 'Blur' || effect === 'Monochrome') {
+  } else {
     ctx.filter = effect === 'Blur' ? 'blur(' + amount / 4 + 'px)' : 'grayscale(' + amount + '%)'
     ctx.drawImage(original, 0, 0)
     ctx.filter = 'none'
-  } else throw Error('Choose a supported effect.')
+  }
   ctx.globalCompositeOperation = 'destination-in'
   ctx.drawImage(mask, 0, 0)
   const result = surface(w, h)

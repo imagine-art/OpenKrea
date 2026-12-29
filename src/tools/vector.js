@@ -1,14 +1,8 @@
-import { get, keys, set } from 'idb-keyval'
-import { editHistory } from './edit-history.js'
-import { studioShortcuts } from './studio-shortcuts.js'
-import { savePicture } from './file-import.js'
 import { assetEntry } from './asset-entry.js'
 import { loadImage, surface } from './references.js'
 import './vector.css'
 
-const projectKey = 'vector-project-v1'
 const controls = `<div class="vectorOptions">
-  <div class="row"><button id="vectorUndo" disabled>Undo</button><button id="vectorRedo" disabled>Redo</button></div>
   <label>Style<select id="traceMode">
     <option value="color">Color</option><option value="smooth">Smooth curves</option>
     <option value="ink">Black and white</option>
@@ -22,22 +16,19 @@ const controls = `<div class="vectorOptions">
   <label>PNG size<select id="rasterScale"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
   <button id="vectorRaster" disabled>Save PNG to Files</button>
   <button id="vectorEdit" disabled>Open PNG in Edit</button>
-  <button id="vectorSave" disabled>Save project</button>
-  <button id="vectorOpen" hidden>Reopen saved project</button>
 </div>`
 
 export async function vector(ctx) {
-  const { screen, $, src, flatten, save, signal, go, openAsset, upload, assets, id, toast } =
+  const { screen, $, src, flatten, save, signal, keep, go, openAsset, upload, assets, id, toast } =
     ctx
   if (signal.aborted) return
-  const project = ctx.routeData?.project
-  const original = project?.source || src || flatten().toDataURL()
+  const original = src || flatten().toDataURL()
   let image
   try {
     image = await loadImage(original)
   } catch {
     if (!signal.aborted) toast('Could not open this image. Choose another one.')
-    if (project || src) return vector({ ...ctx, src: undefined, routeData: undefined })
+    if (src) return vector({ ...ctx, src: undefined })
     return
   }
   if (signal.aborted) return
@@ -51,7 +42,7 @@ export async function vector(ctx) {
   const preview = new Image()
   preview.id = 'svgPreview'
   preview.alt = 'Vector preview'
-  if (src || project?.editing) {
+  if (src) {
     screen.innerHTML = `<div class="editDesk vectorDesk"><div class="meshWindow"></div>
     <div class="properties"><h2>Vectorize</h2><div class="row"><button id="vecUpload">Upload</button><button id="vecPick">Select asset</button></div>
     <button id="vecCompare" aria-pressed="false">Show original</button>${controls}</div></div>`
@@ -68,7 +59,6 @@ export async function vector(ctx) {
     }
     $('vecUpload').onclick = () => upload(choose)
     $('vecPick').onclick = () => assets(choose)
-    if (project?.compare) $('vecCompare').click()
   } else {
     assetEntry(ctx, {
       title: 'Image to SVG',
@@ -83,25 +73,11 @@ export async function vector(ctx) {
     })
     screen.querySelector('.assetEntry').classList.add('vectorEntry')
   }
-  const divider = screen.querySelector('.entryDemo input')
-  if (divider && project) {
-    divider.value = project.compare
-    divider.oninput()
-  }
-  const history = editHistory(16)
-  const undo = $('vectorUndo'), redo = $('vectorRedo'), store = $('vectorSave'), open = $('vectorOpen')
-  const fields = [...screen.querySelectorAll('.vectorOptions input, .vectorOptions select')]
-  const values = () => Object.fromEntries(fields.map(el =>
-    [el.id, el.type === 'checkbox' ? el.checked : el.value],
-  ))
-  if (project) history.resume(project.history)
-  else history.push({ fields: values() })
-  let file, url, worker, saving = false
+  let file, url, worker
   function release() {
     worker?.terminate()
     worker = undefined
-    if (url) URL.revokeObjectURL(url)
-    url = file = undefined
+    URL.revokeObjectURL(url)
   }
   signal.addEventListener('abort', release, { once: true })
   const info = $('vectorInfo'),
@@ -110,16 +86,8 @@ export async function vector(ctx) {
     edit = $('vectorEdit')
   function enable(ready) {
     download.disabled = raster.disabled = edit.disabled = !ready
-    store.disabled = !ready || saving
   }
   function trace() {
-    const state = history.current()
-    for (const el of fields) {
-      if (el.type === 'checkbox') el.checked = state.fields[el.id]
-      else el.value = state.fields[el.id]
-    }
-    undo.disabled = !history.hasUndo()
-    redo.disabled = !history.hasRedo()
     release()
     enable(false)
     info.textContent = 'Tracing…'
@@ -127,54 +95,31 @@ export async function vector(ctx) {
     const ink = mode === 'ink'
     $('colors').parentElement.hidden = ink
     $('inkThreshold').parentElement.hidden = $('clearPaper').parentElement.hidden = !ink
-    const active = () => !signal.aborted && state === history.current()
+    const job = new Worker(new URL('./vector-trace.js', import.meta.url), { type: 'module' })
+    worker = job
     const fail = () => {
-      if (!active()) return
+      if (job !== worker) return
       release()
       preview.removeAttribute('src')
       info.textContent = 'Could not trace this image. Try fewer colors or a simpler picture.'
     }
-    async function display() {
-      file = state.svg
-      const current = URL.createObjectURL(file)
-      url = current
+    job.onerror = fail
+    job.onmessage = async ({ data: svg }) => {
+      if (job !== worker) return
+      job.terminate()
+      if (!svg) return fail()
+      file = new Blob([svg], { type: 'image/svg+xml' })
+      url = URL.createObjectURL(file)
       preview.src = url
       try {
         await preview.decode()
       } catch {
-        if (current === url) fail()
-        return
+        return fail()
       }
-      if (!active() || current !== url) return
-      info.textContent = state.paths + ' paths · ' + Math.ceil(file.size / 1024) + ' KB'
-      enable(true)
-    }
-    // Reuse the exact paths, even if the quantizer would pick another palette.
-    if (state.svg) return display()
-    let job
-    try {
-      job = new Worker(new URL('./vector-trace.js', import.meta.url), { type: 'module' })
-    } catch {
-      info.textContent = 'Tracing could not start. Reload the tool or try another browser.'
-      preview.removeAttribute('src')
-      return
-    }
-    worker = job
-    job.onerror = job.onmessageerror = () => { if (job === worker) fail() }
-    job.onmessage = ({ data: svg }) => {
       if (job !== worker) return
-      job.terminate()
-      worker = undefined
-      if (!svg) return fail()
-      const paths = (svg.match(/<path\b/g) || []).length
-      if (!paths) {
-        fail()
-        info.textContent = 'No shapes found. Increase detail, adjust the ink threshold or choose another picture.'
-        return
-      }
-      state.svg = new Blob([svg], { type: 'image/svg+xml' })
-      state.paths = paths
-      display()
+      info.textContent =
+        (svg.match(/<path/g) || []).length + ' paths · ' + Math.ceil(file.size / 1024) + ' KB'
+      enable(true)
     }
     const pixels = painter.getImageData(0, 0, canvas.width, canvas.height)
     job.postMessage(
@@ -189,51 +134,8 @@ export async function vector(ctx) {
       [pixels.data.buffer],
     )
   }
-  for (const el of fields) el.onchange = () => {
-    const previous = el.id === 'rasterScale' ? history.current() : {}
-    history.push({ ...previous, fields: values() })
-    trace()
-  }
-  undo.onclick = () => {
-    history.undo()
-    trace()
-  }
-  redo.onclick = () => {
-    history.redo()
-    trace()
-  }
-  studioShortcuts({ signal, undo, redo, save: store })
-  keys(ctx.db).then(saved => {
-    if (saved.includes(projectKey) && !signal.aborted) open.hidden = false
-  }).catch(() => {
-    if (!signal.aborted) toast('Saved projects are unavailable. You can still download your SVG.')
-  })
-  store.onclick = async () => {
-    saving = store.disabled = true
-    try {
-      await set(projectKey, {
-        source: original,
-        editing: !divider,
-        compare: divider ? divider.value : preview.hidden,
-        history: history.snapshot(),
-      }, ctx.db)
-      if (!signal.aborted) {
-        open.hidden = false
-        toast('Vector project saved in this browser.')
-      }
-    } catch {
-      if (!signal.aborted) toast('Could not save the project. Download the SVG or free browser storage.')
-    } finally {
-      saving = false
-      store.disabled = download.disabled
-    }
-  }
-  open.onclick = async () => {
-    const saved = await get(projectKey, ctx.db).catch(() => null)
-    if (signal.aborted) return
-    if (!saved) return toast('This project is missing. Choose the original picture again.')
-    ctx.openTool(id, { project: saved })
-  }
+  for (const name of ['colors', 'detail', 'traceMode', 'inkThreshold', 'clearPaper'])
+    $(name).onchange = trace
   download.onclick = () => save(file, 'trace.svg')
   function png() {
     const scale = +$('rasterScale').value
@@ -241,17 +143,9 @@ export async function vector(ctx) {
     out.getContext('2d').drawImage(preview, 0, 0, out.width, out.height)
     return out.toDataURL()
   }
-  raster.onclick = async () => {
-    const saved = url
-    raster.disabled = true
-    try {
-      await savePicture(ctx, png(), 'Vector preview')
-      if (!signal.aborted && saved === url) go('files')
-    } catch (error) {
-      if (!signal.aborted) toast(error.message)
-    } finally {
-      if (saved === url) raster.disabled = false
-    }
+  raster.onclick = () => {
+    keep(png(), 'Vector preview')
+    go('files')
   }
   edit.onclick = () => openAsset('edit', png())
   trace()

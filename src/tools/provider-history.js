@@ -39,20 +39,12 @@ export function providerHistory(ctx, { clip, transfer, heading, dataURL, list })
     const label = row.firstChild
     const note = row.querySelector('small')
     const controls = row.lastChild
-    if (entry.review) {
-      const reviewed = document.createElement('small')
-      reviewed.textContent = entry.review
-      label.after(reviewed)
-    }
     if (prepend) tasks.prepend(row)
     else tasks.append(row)
     let timer, busy, localURL
     const persist = async changes => {
       entry = { ...entry, ...changes }
-      await update(key, (items = []) => {
-        if (!items.some(item => item.requestId === entry.requestId)) throw Error('Missing job history.')
-        return items.map(item => item.requestId === entry.requestId ? entry : item)
-      }, db)
+      await update(key, items => items.map(item => item.requestId === entry.requestId ? entry : item), db)
     }
     function title() {
       const position = entry.status === 'IN_QUEUE' && Number.isInteger(entry.position)
@@ -63,7 +55,7 @@ export function providerHistory(ctx, { clip, transfer, heading, dataURL, list })
       controls.append(button('Remove from history', async () => {
         if (!confirm('Remove this job and its browser copy? Files you saved separately will stay.')) return
         try {
-          await update(key, (items = []) => items.filter(item => item.requestId !== entry.requestId), db)
+          await update(key, items => items.filter(item => item.requestId !== entry.requestId), db)
           if (localURL) {
             URL.revokeObjectURL(localURL)
             urls.delete(localURL)
@@ -86,27 +78,6 @@ export function providerHistory(ctx, { clip, transfer, heading, dataURL, list })
       }
       controls.append(button('Download ' + name.split('.').pop().toUpperCase(), () => save(blob, name)))
       if (clip) controls.append(button('Edit video', () => openVideo(blob)))
-      if (id === 'mesh') controls.append(button('Preview in 3D', async event => {
-        const control = event.currentTarget
-        control.disabled = true
-        try {
-          const { previewMesh } = await import('./provider-mesh.js')
-          await previewMesh(blob, ctx)
-        } catch {
-          if (!signal.aborted) toast('Could not preview this model. Download the GLB to open it in a 3D viewer.')
-        } finally {
-          control.disabled = false
-        }
-      }))
-      if (id === 'speech') controls.append(button('Edit audio', () => openTool('audio', { audio: blob })))
-      if (id === 'remove') controls.append(button('Edit cutout', async () => {
-        try {
-          const source = await dataURL(blob)
-          if (!signal.aborted) ctx.openAsset('edit', source)
-        } catch {
-          toast('Download the PNG, then open it in Edit.')
-        }
-      }))
       controls.append(button('Save to Files', async event => {
         const control = event.currentTarget
         control.disabled = true
@@ -145,7 +116,7 @@ export function providerHistory(ctx, { clip, transfer, heading, dataURL, list })
       if (busy || signal.aborted) return
       busy = true
       note.textContent = 'Downloading and checking the result…'
-      controls.querySelectorAll('[data-retry]').forEach(el => el.remove())
+      row.querySelector('[data-retry]')?.remove()
       try {
         const blob = await downloadResult(id, entry.url, signal)
         signal.throwIfAborted()
@@ -157,11 +128,10 @@ export function providerHistory(ctx, { clip, transfer, heading, dataURL, list })
         }
       } catch {
         if (signal.aborted) return
-        note.textContent = 'Could not save a readable copy. Retry the download or refresh the link from the same job.'
+        note.textContent = 'Could not save a readable copy. Retry the download or open the result at fal.'
         const retry = button('Retry download', retrieve)
-        const refresh = button('Refresh link', () => check('status'))
-        retry.dataset.retry = refresh.dataset.retry = ''
-        controls.append(retry, refresh)
+        retry.dataset.retry = ''
+        controls.append(retry)
         if (!controls.querySelector('[data-remove]')) {
           remove()
           controls.lastChild.dataset.remove = ''
@@ -178,7 +148,6 @@ export function providerHistory(ctx, { clip, transfer, heading, dataURL, list })
     function result() {
       title()
       controls.replaceChildren()
-      row.querySelector('video, audio, img')?.remove()
       const link = document.createElement('a')
       link.href = entry.url
       link.target = '_blank'
@@ -237,11 +206,7 @@ export function providerHistory(ctx, { clip, transfer, heading, dataURL, list })
       try {
         const changes = await runner.media({ kind: entry.kind || id, requestId: entry.requestId, action },
           action === 'status' ? signal : undefined)
-        try {
-          await persist({ ...changes, url: changes.url })
-        } catch {
-          toast('Could not save the latest status. Keep this fal request ID. ' + entry.requestId)
-        }
+        await persist(changes)
       } catch (error) {
         note.textContent = error.message + ' Check the existing job again before sending another request.'
         return

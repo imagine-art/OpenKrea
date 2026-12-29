@@ -145,13 +145,8 @@ export function voicePane(ctx, host, tabs, edit, mix) {
     state.speed = speed.value
     state.voice = voice.value
     $('speedNote').textContent = Number(speed.value).toFixed(2) + '×'
-    const mode = $('voiceMode').value
-    output.querySelector('[data-earlier]').hidden = !take || (
-      take.text === script.value.trim() && take.speaker === voice.value && take.pace === +speed.value &&
-      mode === (take.direction?.mode || 'single') &&
-      (mode === 'single' || take.direction.other === $('secondVoice').value) &&
-      (mode !== 'design' || take.direction.percent === +$('voiceWeight').value)
-    )
+    output.querySelector('[data-earlier]').hidden = !take ||
+      (take.text === script.value.trim() && take.speaker === voice.value && take.pace === +speed.value)
   }
   const design = voiceDesign(ctx, form, update, (message) => { status.textContent = message })
   function release() {
@@ -190,9 +185,8 @@ export function voicePane(ctx, host, tabs, edit, mix) {
       await saveRecording(ctx, captured, 'Speech-' + Date.now() + '.wav')
       if (!signal.aborted && audio === captured) status.textContent = 'Saved in Files.'
     } catch {
-      if (signal.aborted) return
-      $('keepSpeech').disabled = false
-      toast('Could not save in Files. Check browser storage or download your speech.')
+      if (!signal.aborted) $('keepSpeech').disabled = false
+      toast('Storage full. Download your speech instead.')
     }
   }
   player.onplay = () => { pauseSample(); original.pause() }
@@ -261,7 +255,7 @@ export function voicePane(ctx, host, tabs, edit, mix) {
       }
       $('voiceResultTitle').textContent = compare ? 'Designed voice' : direction ? 'Dialogue' : 'Speech'
       audio = next
-      take = { text, speaker, pace, direction }
+      take = { text, speaker, pace }
       update()
       url = URL.createObjectURL(audio)
       player.src = url

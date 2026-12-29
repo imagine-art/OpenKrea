@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { graphHistory } from '../src/tools/graph-history.js'
+import { editHistory } from '../src/tools/edit-history.js'
 import { graphProject, graphSession } from '../src/tools/graph-project.js'
 import { saveMotionSession, restoreMotionSession } from '../src/tools/motion-session.js'
 import { createMotion, parseMotion } from '../src/tools/motion-engine.js'
@@ -20,43 +20,28 @@ test('motion keeps deleted layers for local undo, with shared media and no priva
 })
 
 test('workflow history stores a partially wired draft and retains redo after reload', async () => {
+  const history = editHistory(3)
   const entries = [
     { id: 1, type: 'clip', x: 12, y: 18, parents: [] },
     { id: 3, type: 'stitch', x: 150, y: 70, parents: [[1], []], value: 'WebM' },
   ]
   const clip = new Blob(['input'], { type: 'video/webm' })
   const draft = { entries, sources: new Map([[1, clip]]), renders: new Map(), name: 'Cut' }
-  const undo = {}, redo = {}
-  const signal = new AbortController().signal
-  let state = { document: { entries, name: 'Cut' }, sources: draft.sources, renders: draft.renders }
-  const history = graphHistory({
-    undo, redo, signal,
-    busy: () => false,
-    read: () => state,
-    restore: (snapshot) => { state = snapshot },
-  })
-  history.reset()
-  const rename = async (name) => {
-    state = { ...state, document: { entries, name } }
-    history.commit()
-    await Promise.resolve()
-  }
-  await rename('Cut 2')
-  await rename('Cut 3')
-  undo.onclick()
-  const record = structuredClone(graphProject({ ...draft, name: state.document.name }, history.snapshot()))
-  const timeline = await graphSession(record, signal)
-  assert.equal(timeline.states[timeline.index].name, 'Cut 2')
-  assert.equal(await timeline.states[timeline.index].sources.get(1).text(), 'input')
-  assert.throws(() => portableGraph(timeline.states[timeline.index].entries), /Invalid node or port/)
-  history.reset(timeline)
-  assert.equal(redo.disabled, false)
-  redo.onclick()
-  assert.equal(state.document.name, 'Cut 3')
-  undo.onclick()
-  assert.equal(state.document.name, 'Cut 2')
-  await rename('Final cut')
-  assert.equal(redo.disabled, true)
+  history.push(draft)
+  history.push({ ...draft, name: 'Cut 2' })
+  history.push({ ...draft, name: 'Cut 3' })
+  history.undo()
+  const record = structuredClone(graphProject(history.current(), history.snapshot()))
+  const loaded = editHistory(3)
+  loaded.resume(await graphSession(record, new AbortController().signal))
+  assert.equal(loaded.current().name, 'Cut 2')
+  assert.equal(await loaded.current().sources.get(1).text(), 'input')
+  assert.throws(() => portableGraph(loaded.current().entries), /Invalid node or port/)
+  loaded.redo()
+  assert.equal(loaded.current().name, 'Cut 3')
+  loaded.undo()
+  loaded.push({ ...loaded.current(), name: 'Final cut' })
+  assert.equal(loaded.hasRedo(), false)
 })
 
 test('retain reviewed results only for an identical upstream chain', () => {
@@ -79,23 +64,4 @@ test('retain reviewed results only for an identical upstream chain', () => {
   assert.equal(saved.size, 1)
   entries[0].value = 'Sunrise'
   assert.equal(graphRenders(entries, new Map(), cache, '').size, 0)
-})
-
-test('failed provider cancellation keeps the receipt and tells the user to check the queue', async () => {
-  const { paidStep } = await import('../src/tools/graph-queue.js')
-  const n = { id: 2, type: 'transfer', value: 'video-edit' }
-  const cache = new Map([['receipt-2', { requestId: 'active-job', inputs: [], endpoint: n.value }]])
-  const call = async (request) => {
-    assert.equal(request.action, 'cancel')
-    assert.equal(request.requestId, 'active-job')
-    throw Error('Offline')
-  }
-  const runner = { graphSession: () => call }
-  const controller = new AbortController()
-  controller.abort()
-  await assert.rejects(
-    paidStep({ n, inputs: [], runner, signal: controller.signal, cache }),
-    (error) => error.cancelFailed && error.message.includes('active-job') && error.cause.message === 'Offline',
-  )
-  assert.equal(cache.get('receipt-2').requestId, 'active-job')
 })

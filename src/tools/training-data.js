@@ -2,9 +2,12 @@
 // and paired by stem, even when two camera rolls use the same filenames.
 import { Zip, ZipPassThrough, strToU8 } from 'fflate'
 
+export const localTrainer = (model) => model === 'zimage' || model === 'wan'
+export const videoTrainer = (model) => model === 'ltx' || model === 'wan'
 export const freshSet = (model = 'flux') => ({
   model,
   ...(model === 'ltx' && { rank: 32, learningRate: 0.0002, ratio: '16:9', resolution: 'medium' }),
+  ...(localTrainer(model) && { rank: 16, learningRate: 0.0001, batch: 1 }),
   title: 'My style',
   trigger: 'MY_STYLE',
   steps: 500,
@@ -13,8 +16,11 @@ export const freshSet = (model = 'flux') => ({
 
 export function validateSet(project, partial = false) {
   const { model, title, trigger, steps, items } = project
-  if (!['flux', 'ltx'].includes(model)) throw Error('Choose the image or video trainer.')
-  const video = model === 'ltx'
+  if (!localTrainer(model) && !['flux', 'ltx'].includes(model)) throw Error('Choose the image or video trainer.')
+  const video = videoTrainer(model)
+  if (localTrainer(model) && (![8, 16, 32].includes(project.rank) ||
+    ![0.00005, 0.0001, 0.0002].includes(project.learningRate) ||
+    ![1, 2, 4].includes(project.batch))) throw Error('Check the advanced settings for local training.')
   if (!partial && (!title.trim() || !/^[a-zA-Z0-9_]{2,32}$/.test(trigger)))
     throw Error('Give the style a name and use 2–32 letters, numbers or underscores for the trigger.')
   if (!(video ? [500, 1000, 1500, 2000] : [500, 1000, 1500]).includes(steps)) throw Error('Choose a training length.')

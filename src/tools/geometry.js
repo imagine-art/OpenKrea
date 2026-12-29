@@ -1,8 +1,6 @@
-import * as THREE from 'three'
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { Upload } from 'lucide'
 import { entryNav } from './asset-entry.js'
-import { meshEditor, shapeControls, surfaceControls } from './mesh-editor.js'
+import { openMeshStudio, shapeControls, surfaceControls } from './mesh-studio.js'
 import './geometry.css'
 
 export function geometry({
@@ -16,9 +14,7 @@ export function geometry({
   place,
   upload,
   flatten,
-  allFiles,
-  filesReady,
-  storeFiles,
+  keep,
   signal,
   save,
   toast,
@@ -54,104 +50,29 @@ export function geometry({
       </div>
     </div>
     <section class="reliefControls">
-      <div><h2>Shape the surface</h2>
+      <div><h2 id="shapeTitle">Shape the surface</h2>
+        <div><button id="meshImport">Open a GLB model</button>
+          <input type="file" id="meshFile" accept=".glb,model/gltf-binary" hidden>
+          <button id="meshSplat">Edit a 3D scan</button></div>
+        <p id="meshFormats">Open a model with embedded textures or edit a Gaussian splat scan. Both stay on this device.</p>
         ${shapeControls}
-        <label>Depth<input id="depth" type="range" min="-100" max="100" value="45"></label>
-        <label>Material<select id="material"><option>Textured</option><option>Clay</option><option>Wireframe</option></select></label>
+        <label data-photo>Depth<input id="depth" type="range" min="-100" max="100" value="45"></label>
+        <label data-photo>Material<select id="material"><option>Textured</option><option>Clay</option><option>Wireframe</option></select></label>
         ${surfaceControls}
-        <div><button id="meshRotate" aria-pressed="false">Rotate view</button><button id="resetView">Reset view</button><button id="meshStill">Save view to Files</button><button id="meshPng">Download view as PNG</button><button id="meshLive">Send to Realtime</button></div>
+        <div><button id="meshRotate" data-photo aria-pressed="false">Rotate view</button><button id="resetView">Reset view</button><button id="meshStill">Save view to Files</button><button id="meshPng">Download view as PNG</button><button id="meshLive">Send to Realtime</button></div>
       </div>
       <div><h2>Export <span id="meshMode">3D relief</span></h2>
-        <p>GLB saves the material or wireframe. FBX saves a solid surface. Both include the camera. STL, PLY and OBJ save the shape only. Rotate model changes the shape’s orientation. Rotate view moves the camera.</p>
+        <p id="meshExportHint">Choose GLB for a textured model with material settings, or STL, PLY and OBJ for geometry. Wireframe saves edges in GLB. Rotate model changes the shape’s orientation. GLB also saves the camera view.</p>
         <div>${['GLB', 'OBJ', 'FBX', 'PLY', 'STL'].map((f) => '<button disabled id="' + f.toLowerCase() + '" data-export-mesh="' + f + '">Download ' + f + '</button>').join('')}</div>
         <p id="meshInfo" role="status"></p>
-        <button id="trellis">Create a full mesh with TRELLIS · Paid ↗</button>
+        <a class="meshCredits" href="./mesh-notices.txt" target="_blank" rel="noopener">3D software credits</a>
+        <button id="trellis" data-photo>Create a full mesh with TRELLIS · Paid ↗</button>
       </div>
     </section>
   </div>`
   entryNav(screen.querySelector('.meshEntry'), ico)
-  const holder = $('meshStage')
-  const scene = new THREE.Scene()
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 100)
-  camera.name = 'Relief view'
-  scene.background = new THREE.Color(0xeeeef1)
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xb9cafa, 1.8))
-  const key = new THREE.DirectionalLight(0xfffaf5, 2.1)
-  key.position.set(-1, 3, 2)
-  scene.add(key)
-  let renderer, controls
-  const range = $('meshCompare')
-  const original = $('meshBefore')
-  const demo = holder.parentElement
-  function redraw() {
-    renderer?.render(scene, camera)
-  }
-  try {
-    renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true })
-    renderer.setPixelRatio(Math.min(2, devicePixelRatio))
-    holder.append(renderer.domElement)
-    controls = new OrbitControls(camera, renderer.domElement)
-    controls.minDistance = 1
-    controls.maxDistance = 12
-    controls.addEventListener('change', redraw)
-  } catch {
-    controls?.dispose()
-    controls = undefined
-    renderer?.dispose()
-    renderer = undefined
-    holder.replaceChildren()
-    $('meshLive').disabled =
-      $('meshPng').disabled =
-      $('meshStill').disabled =
-      $('resetView').disabled =
-      $('meshRotate').disabled =
-      range.disabled =
-        true
-    $('meshHint').textContent =
-      'This browser cannot show the 3D preview. You can still export the surface from the source image.'
-    $('meshHandle').hidden = true
-    demo.classList.add('flat')
-  }
-  function compare() {
-    original.style.clipPath = 'inset(0 ' + (100 - range.value) + '% 0 0)'
-    demo.style.setProperty('--divider', range.value + '%')
-  }
-  range.oninput = compare
-  function orbit(enabled) {
-    if (!controls) return
-    demo.classList.toggle('rotating', enabled)
-    controls.enabled = enabled
-    $('meshRotate').setAttribute('aria-pressed', enabled)
-    $('meshHandle').textContent = enabled ? 'Compare' : $('meshMode').textContent + ' ↻'
-    $('meshRotate').textContent = enabled ? 'Compare original' : 'Rotate view'
-    $('meshHint').textContent = enabled
-      ? 'Drag the surface to rotate. Scroll or pinch to zoom.'
-      : meshPage
-        ? 'This preview runs locally. TRELLIS uses only the front image and requires confirmation.'
-        : 'Use the slider to compare. A prompt opens Image. After generating, choose 3D in Files.'
-  }
-  compare()
-  orbit(false)
-  const observer = new ResizeObserver(() => {
-    if (!renderer || !holder.clientHeight) return
-    camera.aspect = holder.clientWidth / holder.clientHeight
-    camera.updateProjectionMatrix()
-    renderer.setSize(holder.clientWidth, holder.clientHeight, false)
-    redraw()
-  })
-  observer.observe(holder)
-  signal.addEventListener(
-    'abort',
-    () => {
-      observer.disconnect()
-      controls?.dispose()
-      renderer?.dispose()
-    },
-    { once: true },
-  )
-  return meshEditor({
-    $, screen, db, params, signal, camera, controls, scene, renderer, redraw, orbit, compare,
-    assets, upload, save, allFiles, filesReady, storeFiles, go, place, toast, openAsset, sendPrompt,
+  return openMeshStudio({
+    $, screen, db, params, signal, assets, upload, save, keep, go, place, toast, openAsset, sendPrompt,
     src: { front: src || flatten().toDataURL(), picked: !!src, paid: meshPage },
   })
 }

@@ -52,31 +52,12 @@ export async function exportRelief(image, format, depth = 45, mode = 'Textured')
   }
 }
 
-export async function exportMesh(mesh, format, camera) {
+export async function exportMesh(mesh, format) {
   switch (format) {
     case 'GLB': {
       const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js')
-      // A triangle index cannot be read in pairs. Emit real edges for a
-      // wireframe export, including the model's proportions and rotation.
-      let lines
-      try {
-        if (mesh.material.wireframe) {
-          lines = new THREE.LineSegments(
-            new THREE.WireframeGeometry(mesh.geometry),
-            new THREE.LineBasicMaterial({ color: mesh.material.color }),
-          )
-          lines.name = mesh.name
-          lines.position.copy(mesh.position)
-          lines.quaternion.copy(mesh.quaternion)
-          lines.scale.copy(mesh.scale)
-        }
-        const scene = camera ? [lines || mesh, camera] : lines || mesh
-        const bytes = await new GLTFExporter().parseAsync(scene, { binary: true })
-        return new Blob([bytes], { type: 'model/gltf-binary' })
-      } finally {
-        lines?.geometry.dispose()
-        lines?.material.dispose()
-      }
+      const bytes = await new GLTFExporter().parseAsync(mesh, { binary: true })
+      return new Blob([bytes], { type: 'model/gltf-binary' })
     }
     case 'STL': {
       const { STLExporter } = await import('three/addons/exporters/STLExporter.js')
@@ -94,16 +75,8 @@ export async function exportMesh(mesh, format, camera) {
     }
     case 'FBX': {
       const { FBXExporter } = await import('@comfyorg/fbx-exporter-three')
-      const surface = mesh.clone()
-      surface.material = mesh.material.clone()
-      surface.material.wireframe = false
-      try {
-        const scene = camera ? new THREE.Scene().add(surface, camera) : surface
-        const bytes = await new FBXExporter().parseAsync(scene)
-        return new Blob([bytes], { type: 'model/fbx' })
-      } finally {
-        surface.material.dispose()
-      }
+      const bytes = await new FBXExporter().parseAsync(mesh)
+      return new Blob([bytes], { type: 'model/fbx' })
     }
     default:
       throw Error('Choose a mesh format.')

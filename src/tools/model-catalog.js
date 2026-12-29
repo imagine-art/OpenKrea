@@ -14,16 +14,15 @@ const profiles = {
   imagineart: ['Illustration', 'Provider default size', 'Provider queue'],
   film: ['Silent clip', '480p–720p · 3–10 s', 'Provider queue'],
   animate: ['Image animation', '580p or 720p · 3–10 s', 'Provider queue'],
-  video: ['Optional soundtrack on compatible setups', 'Up to 512 px · 3–5 s', 'Local rendering'],
+  video: ['Silent clip', 'Up to 512 px · 3–5 s', 'Local rendering'],
   lipsync: ['Speech alignment', 'Source clip · 11 MB combined', 'Provider queue'],
-  recast: ['One to four pictures · optional original sound', '720–2160 px · 3–10 s', 'Provider queue'],
-  'motion-transfer': ['Character picture and motion clip', '11 MB combined', 'Provider queue'],
+  recast: ['Keep sound', '720–2160 px · 3–10 s', 'Provider queue'],
   speech: ['English speech', 'Audio file', 'Provider queue'],
   'speech-local': ['English speech', '24 kHz WAV', 'In browser'],
   remove: ['Transparent cutout', 'Source up to 11 MB', 'Provider queue'],
   enhancer: ['2× detail', 'Up to 4096 px', 'In browser'],
   mesh: ['3D reconstruction', 'Source up to 11 MB', 'Provider queue'],
-  style: ['Trained style', 'Adjust style strength', 'Provider queue'],
+  style: ['Trained style', 'Choose output shape', 'Provider queue'],
 }
 
 export function modelDescription(id) {
@@ -48,7 +47,7 @@ export function modelIndex(catalog) {
     const local = host === 'ComfyUI' || host === 'Browser'
     const id = localModels.find(m => m.file === file)?.id ||
       (route === 'speech' && local ? 'speech-local' : route === 'image' ? engine : route)
-    const kind = ['film', 'animate', 'recast', 'motion-transfer', 'lipsync', 'video'].includes(route)
+    const kind = ['film', 'animate', 'recast', 'lipsync', 'video'].includes(route)
       ? 'video' : ['mesh', 'speech'].includes(route) ? route : 'image'
     const info = modelDescription(id)
     return { name, host, caption, kind, local, info, entry }

@@ -64,15 +64,15 @@ export function audio(ctx) {
     editor.effects(id === 'effects')
     if (id !== 'voice') $('.soundSpace').scrollIntoView({ block: 'start' })
   }
-  function addMix(blob, label = 'Voice selection') {
+  function addMix(blob) {
     show('mix')
-    mixer.attach(blob, label)
+    mixer.attach(blob, 'Voice selection')
   }
   const editor = audioEditor(
     ctx,
     edit,
     (_, effects = selected === 'effects') => show(effects ? 'effects' : 'edit'),
-    (blob) => addMix(blob, 'Audio selection'),
+    addMix,
   )
   const pauseVoice = voicePane(ctx, voice, tabs, (blob) => editor.load(blob), addMix)
   if (routeData?.audio instanceof Blob) editor.load(routeData.audio)

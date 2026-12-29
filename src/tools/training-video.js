@@ -98,7 +98,9 @@ export function videoPrompt(job, submit, connected, guard) {
     if (!confirm('Send “' + prompt + '” to fal with your trained LTX 2.3 style at strength ' + scale +
         ' for a ' + ratio + ' video of ' + (frames - 1) / 24 + ' seconds? This is one paid request. Check fal for the current cost.')) return
     const request = { trainer, ratio, scale, frames, prompt }
-    await submit({ ...request, kind: 'style-video' }, { ...request, title: job.title, trigger: job.trigger })
+    await submit({ ...request, kind: 'style-video' }, {
+      ...request, title: job.title, trigger: job.trigger, version: job.version,
+    })
   })
   return panel
 }
