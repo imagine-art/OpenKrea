@@ -13,14 +13,14 @@ for (const width of [390, 1440]) {
       if (tool === 'lipsync') {
         await page.locator('[data-example]').first().click()
         await expect(form.locator('#faceAudio')).toBeVisible()
-        await field('sync').selectOption('remap')
+        await field('syncMode').selectOption('remap')
         await field('lipModel').selectOption('lipsync-2-pro')
       } else if (tool === 'recast') {
         await form.locator('[data-add]').click()
-        await field('portrait1').setInputFiles('public/photos/1470770841072-f978cf4d019e.jpg')
-        await field('target1').fill('Speaker on the right')
-        await field('keepAudio').uncheck()
-        await field('portraitRights1').check()
+        await field('portrait').nth(1).setInputFiles('public/photos/1470770841072-f978cf4d019e.jpg')
+        await field('target').nth(1).fill('Speaker on the right')
+        await field('keepSound').uncheck()
+        await field('portraitRights').nth(1).check()
       } else {
         await form.locator('[data-example]').click()
         await field('shape').selectOption('portrait_4_3')
@@ -34,14 +34,14 @@ for (const width of [390, 1440]) {
       await expect(page.locator('[data-note]')).toContainText('reopened')
       if (tool !== 'style') await expect(field('rights')).not.toBeChecked()
       if (tool === 'lipsync') {
-        await expect(field('sync')).toHaveValue('remap')
+        await expect(field('syncMode')).toHaveValue('remap')
         await expect(field('lipModel')).toHaveValue('lipsync-2-pro')
         await expect(form.locator('#faceAudio')).toBeVisible()
       } else if (tool === 'recast') {
-        await expect(field('target1')).toHaveValue('Speaker on the right')
-        await expect(field('portraitRights1')).not.toBeChecked()
-        await expect(field('keepAudio')).not.toBeChecked()
-        await expect(form.locator('[data-source=portrait1] img')).toBeVisible()
+        await expect(field('target').nth(1)).toHaveValue('Speaker on the right')
+        await expect(field('portraitRights').nth(1)).not.toBeChecked()
+        await expect(field('keepSound')).not.toBeChecked()
+        await expect(form.locator('[data-source=portrait] img').nth(1)).toBeVisible()
       } else {
         await expect(field('scale')).toHaveValue('68')
         await expect(field('description')).toHaveValue(/porcelain/)

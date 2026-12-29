@@ -109,7 +109,8 @@ for (const width of [390, 1440]) {
     expect(await form.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
     page.once('dialog', dialog => dialog.dismiss())
     await form.locator('[type=submit]').click()
-    await expect(form.locator('[type=submit]')).toBeEnabled()
+    // The review opens once the files are read. Let it finish before asking again.
+    await expect(page.locator('[data-note]')).toContainText('Cancelled before sending.')
     expect(calls).toEqual([])
     page.once('dialog', dialog => dialog.accept())
     await form.locator('[type=submit]').click()
