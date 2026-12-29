@@ -35,11 +35,11 @@ Photographer names and individual model, property and trademark releases are abs
 - The [square mark](brand/mark.svg), [raster icon](brand/mark.png) and outlined wordmarks for [dark](brand/logo-on-dark.svg) and [light](brand/logo-on-light.svg) backgrounds are OpenKrea brand assets. The browser tab, studio and documentation use these files.
 - [Inter](https://github.com/rsms/inter) is bundled through Fontsource under SIL OFL 1.1. [Lucide](https://github.com/lucide-icons/lucide) supplies interface symbols under ISC, including [Feather](https://github.com/feathericons/feather) derivatives under MIT. [Notices](../public/third-party-notices.txt) include the license texts.
 
-## Outputs saved on this Mac
+## Sample outputs
 
-The project supplies these samples under [Apache-2.0](../LICENSE) where it holds rights. The receipts include the source prompts or inputs and output SHA-256 hashes. The screen links show OpenKrea during the runs.
+The project supplies these samples under [Apache-2.0](../LICENSE) where it holds rights. Each receipt includes the prompt or input and the SHA-256 hash of the output.
 
-| File | How it was made | Evidence |
+| File | How it was made | Details |
 |---|---|---|
 | [Teapot, 768 × 768](runs/image/output.png) | Text-only [Z-Image Turbo](https://huggingface.co/Comfy-Org/Z-Image-Turbo), Apache-2.0, seed 735104. The model rendered a white pot despite the request for cobalt. | [Receipt](runs/image/receipt.json) · [History](runs/image/screen.png) |
 | [Potion bottle, 16 × 16](runs/sprite/output.png) | [AnticPan mini-pixel-art](https://huggingface.co/AnticPan/mini-pixel-art/tree/bd954d7888f863e37a6af8846bb523bf6aec214f), MIT, seed 42. | [Receipt](runs/sprite/receipt.json) · [Image](runs/sprite/screen.png) |
@@ -51,7 +51,7 @@ The WAV is the only recorded sound in the repository. The app includes no pre-re
 
 ## Promotional artwork
 
-Three older promotions had no documented image source. The [offline layout script](brand/build.mjs) replaces them with compositions made entirely from the listed local assets, the OpenKrea wordmark and Inter. The [brand kit](brand/README.md) explains how to rebuild them.
+The banners and previews use OpenKrea screenshots, local artwork, the wordmark and Inter. The [brand kit](brand/README.md) describes the source files and [layout script](brand/build.mjs).
 
 | File | Source |
 |---|---|
@@ -62,19 +62,21 @@ Three older promotions had no documented image source. The [offline layout scrip
 
 ## Interface captures
 
-All screen images here record OpenKrea. Their source is the local interface with the drawings, gallery photos, model outputs and library artwork listed above. The [browser review](browser-review.md) describes earlier captures. They may show controls or labels that have since changed.
+These images show OpenKrea with the drawings, photos and model outputs credited above. Your screen may differ depending on your project, installed models and version.
 
-### Launcher and brand checks
+### Setup and brand import
 
-| Check | Source and files |
+| View | Source and files |
 |---|---|
-| Local setup | OpenKrea launcher on this Mac, [desktop](runs/setup/setup-1440.png) and [phone](runs/setup/setup-390.png) widths |
+| Local setup | OpenKrea launcher at [desktop](runs/setup/setup-1440.png) and [phone](runs/setup/setup-390.png) widths |
 | Video readiness | Local model inspection, [desktop](runs/local-video/inspect-1440.png) and [phone](runs/local-video/inspect-390.png) widths |
 | Website import | [Import screen](runs/brand/website.png) reading [OpenKrea's own site](https://imagine-art.github.io/OpenKrea/) and raster mark, documented by the [receipt](runs/brand/receipt.json) |
 
 ### Static screen guide
 
-The [capture report](local-screen-check.md) maps each state to an OpenKrea route. The [guide builder](build-screen-guide.mjs) publishes only the preview pairs in the [manifest](screens/guide-data.js) when the guide is included.
+Browse the desktop and phone previews below. In a local copy of this repository, open [the interactive guide](screens/guide.html) in your browser. Search by route and use the arrow keys to switch views. **Copy route** gives you the part of the address beginning with `#`. Paste it after the studio URL to open that view.
+
+The [gallery builder](build-screen-guide.mjs) and [screen capture script](check-screens.mjs) use the table below. After editing the route table, run `node docs/build-screen-guide.mjs` from the project root to refresh the [manifest](screens/guide-data.js). To include the guide under `screen-guide/` on a static site, run `node docs/build-screen-guide.mjs --site` after `npm run build`.
 
 | Route | 1440 px | 390 px |
 |---|---|---|
@@ -117,9 +119,9 @@ The [capture report](local-screen-check.md) maps each state to an OpenKrea route
 | `#style` | [Desktop](screens/preview/style-1440.jpg) | [Phone](screens/preview/style-390.jpg) |
 | `#agent` | [Desktop](screens/preview/agent-1440.jpg) | [Phone](screens/preview/agent-390.jpg) |
 
-### Additional review captures
+### More screen examples
 
-These screen pairs are saved separately from the guide manifest.
+These previews show an open project in each video editor.
 
 | View | 1440 px | 390 px |
 |---|---|---|
@@ -127,7 +129,7 @@ These screen pairs are saved separately from the guide manifest.
 | video-editor-open | [Desktop](screens/preview/video-editor-open-1440.jpg) | [Phone](screens/preview/video-editor-open-390.jpg) |
 | video-enhancer-open | [Desktop](screens/preview/video-enhancer-open-1440.jpg) | [Phone](screens/preview/video-enhancer-open-390.jpg) |
 
-Earlier local screen checks recorded these individual views.
+Other views of individual tools are available here.
 
 - [3d](screens/3d.jpg) · [ad-studio](screens/ad-studio.jpg) · [ads](screens/ads.jpg) · [agent](screens/agent.jpg)
 - [animate](screens/animate.jpg) · [apps](screens/apps.jpg) · [audio](screens/audio.jpg) · [edit](screens/edit.jpg)

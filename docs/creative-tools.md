@@ -1,5 +1,7 @@
 # OpenKrea creative tools
 
+[Manual](README.md) · [Individual tool guides](tools/README.md) · [Examples](../examples/README.md)
+
 Use **More** or search by tool name. The [screen registry](../src/tools/index.js) selects each view by hash. The [tool contract](tool-modules.md) describes replacements. The lockfiles pin upstream packages. [Third-party notices](../public/third-party-notices.txt) include licenses and the local model attribution.
 
 ## On this device
@@ -20,7 +22,7 @@ Open **3D relief**, upload a PNG, JPEG or WebP, or choose a picture from Files. 
 
 The geometry contains 32,768 triangles sampled from brightness. It is an open surface, so it needs a back and sides before a watertight print. Thin details can disappear at the 129 × 129 sample grid. **Save view to Files** captures the current camera view as a PNG when WebGL is available. Without WebGL, the original picture and file exports remain available.
 
-Choose GLB to keep the texture, or use the binary [FBX exporter](https://github.com/Comfy-Org/fbx-exporter-three). STL, PLY and OBJ here carry geometry. Wireframe is a display setting. You can also connect an image to **+ Media → 3D relief** in a workflow and choose a file format there. [Browser checks](../tests/relief.spec.js) read back all five meshes and verify the triangle count, depth and shape.
+Choose GLB to keep the texture, or use the binary [FBX exporter](https://github.com/Comfy-Org/fbx-exporter-three). STL, PLY and OBJ here carry geometry. Wireframe is a display setting. You can also connect an image to **+ Media → 3D relief** in a workflow and choose a file format there.
 
 A text description opens Image as a draft. After generating, go to Files and select **3D** on the picture. **TRELLIS** is a separate paid service for reconstructing a full mesh from a picture. Open **Image to 3D** and choose a picture to compare the local relief. **Review TRELLIS · Paid** opens the form with your picture. **Compare local relief** takes it back. Only confirming the paid request sends the picture. Use **Review recent TRELLIS jobs** on the mesh page to check a saved request ID or open its result.
 
@@ -44,9 +46,9 @@ The [worker](../src/local/subject-worker.js) runs ONNX Runtime Web on the CPU. I
 
 On the workflow canvas, **Media → Find subject** has a trim control. Positive values tighten the boundary. Negative values retain more of the edge. The model waits for **Run graph** or **Run app**.
 
-A [local browser run](runs/subject/receipt.json) used the default canvas drawing. It took 1.358 seconds from the click through selection. The [1024 × 1024 output](runs/subject/output.png) shows the model kept some light background between the flower stems and along the outline. Use the wand on the gaps to remove them. Undo, redo, saving, reloading Files and downloading all passed. Run `node tests/local-subject.mjs` to check the saved evidence, or append `--capture` after a build with the local model available to repeat this offline edit.
+In the [Poppies example](runs/subject/output.png), a little light background remains between the stems. Select those gaps with the wand to make them transparent.
 
-For a model-free workflow, choose **Media → Cutout**, connect an image and adjust tolerance. The card uses the same edge selection and produces a transparent image. See the [browser checks](../tests/cutout.spec.js) for a workflow that also exports from a standalone app.
+For a model-free workflow, choose **Media → Cutout**, connect an image and adjust tolerance. The card uses the same edge selection and produces a transparent image.
 
 ## Organize a workflow
 
@@ -71,11 +73,11 @@ Click **Sort apps** to cycle through creation date, name and version. Open **Run
 
 ## Choosing a model or creative brief
 
-In **Image**, open **Choose model**. **Use the best model for my computer** checks for [Z-Image Turbo](https://huggingface.co/Comfy-Org/Z-Image-Turbo). The local app selects this free model when it is installed and fits the computer. Otherwise it can offer a 12.2 GB download. Choose **Download** to start and leave the app open for verification. The web studio starts with free browser filters for drawing and preview. These do not generate images from a prompt. **Open Colab options** starts the notebook handoff. **Get the local app** opens [the release downloads](https://github.com/imagine-art/OpenKrea/releases/latest). [See startup instructions](../README.md#use-your-own-gpu).
+In **Image**, open **Choose model**. **Use the best model for my computer** checks for [Z-Image Turbo](https://huggingface.co/Comfy-Org/Z-Image-Turbo). The local app selects this free model when it is installed and fits the computer. Otherwise it can offer a 12.2 GB download. Choose **Download** to start and leave the app open for verification. The web studio starts with free browser filters for drawing and preview. These do not generate images from a prompt. **Open Colab options** starts the notebook handoff. **Get the local app** opens [the release downloads](https://github.com/imagine-art/OpenKrea/releases/latest). [Connect ComfyUI](local-models.md#connect-comfyui).
 
 Select **Choose a model** to pick a specific image model. **Check again** refreshes the local app after starting ComfyUI. For the restricted manual choices SDXL Base and Stable Diffusion 1.5, **Review download** shows the size and terms. Choosing a different model clears consent. Downloading a checkpoint and sending a paid generation both require explicit approval. **Advanced** holds the manual pairing controls, device information, checkpoint files and provider details.
 
-For a paid provider, the [private launcher](../README.md#generate-from-text-with-your-own-api-key) is available from current source. Some earlier ZIPs contain only the standard launcher. When you open **Choose a model** from a connected private launcher, the selected service appears with its review and cost warning. Selecting the model only changes the draft. Keep credentials out of the browser.
+For a paid provider, [connect your key](api-keys.md) through the launcher or the standalone runner. Open **Choose a model** and review the selected service and cost warning. Selecting a model only changes the draft. Keep credentials out of the browser.
 
 Open **Home** and filter the 16 model choices by name, use or provider. Cards lead to the matching setup panel or tool. SDXL and Stable Diffusion 1.5 select the requested checkpoint when it is installed. Check the displayed selection before applying it. A card never starts a download or a provider job. The pictures are bundled examples. In **Video**, the model button offers local camera motion, local Wan and four paid video forms. All paid submissions require review.
 
@@ -87,9 +89,9 @@ Open **Agent**, choose a template or type a request. From **Image**, open the sl
 
 Use **+** for a picture or a draft length. The small English writer sees image dimensions as a framing hint and a sampled color palette. It cannot identify objects. Check the output for invented details. **Use in Image** sends the last reply and attached reference into the composer. Review the draft there. A separate click is needed to generate. **Use in Video** sends the text to the video form.
 
-The microphone button asks before starting browser dictation. Your browser may send audio to its own recognition service. Decline and type instead to keep the brief local. A physical microphone and speech service were not used in the browser tests.
+The microphone button asks before starting browser dictation. Your browser may send audio to its own recognition service. Decline and type instead to keep the brief local.
 
-**New chat** starts an independent thread. The sidebar lists saved conversations. **Clear chat** deletes the current thread from browser storage. Uploaded originals also appear in Files. SmolLM2 sees up to 15 recent messages with a short history capped at 2,200 characters and a 6,000-byte total input budget. The [worker](../src/local/writer/worker.js) uses the SHA-checked browser distribution of [Transformers.js 4.3.2](https://github.com/huggingface/transformers.js), the existing ONNX Runtime Web and the model’s Apache-2.0 export. [Browser tests](../tests/local-writer.spec.js) simulate responses, verify cancellation and send invalid model bytes to the actual worker. Live inference remains unverified.
+**New chat** starts an independent thread. The sidebar lists saved conversations. **Clear chat** deletes the current thread from browser storage. Uploaded originals also appear in Files. SmolLM2 sees up to 15 recent messages with a short history capped at 2,200 characters and a 6,000-byte total input budget. The [worker](../src/local/writer/worker.js) uses the SHA-checked browser distribution of [Transformers.js 4.3.2](https://github.com/huggingface/transformers.js), the existing ONNX Runtime Web and the model’s Apache-2.0 export.
 
 ## Motion Studio
 
@@ -104,7 +106,7 @@ Open **Motion → Open Motion Studio** or the [direct link](https://imagine-art.
 
 Limits are eight layers, 24 keys per layer, 24 undo snapshots and 16 MB per imported or exported project. Uploaded images are sampled to at most 1,440 px on their long edge. The ZIP supports up to 30 distinct times and 100 MB of PNGs. Video exports run at 24 fps. WebCodecs support for H.264, VP9, AAC and Opus varies by browser and hardware. The editor animates flat layers. It has no physics simulation, rigging, generative interpolation, Claude integration, shared template service or server render queue.
 
-The [engine](../src/tools/motion-engine.js) uses [Tween.js](https://github.com/tweenjs/tween.js) for position and appearance between keys. [The export module](../src/tools/media-export.js) writes video and [fflate](https://github.com/101arrowz/fflate) packages PNGs locally. See [module replacement](tool-modules.md#motion-studio) and [production browser tests](../tests/motion-studio.spec.js).
+The [engine](../src/tools/motion-engine.js) uses [Tween.js](https://github.com/tweenjs/tween.js) for position and appearance between keys. [The export module](../src/tools/media-export.js) writes video and [fflate](https://github.com/101arrowz/fflate) packages PNGs locally. See [module replacement](tool-modules.md#motion-studio).
 
 ### Motion templates and assistant handoff
 
@@ -112,7 +114,7 @@ In **Motion**, move the pointer over a template to scrub a preview. Choose the t
 
 **Edit with another assistant** prepares an editable JSON file for a tool of your choice. Enter the change you want and choose **Download handoff**. Review the file before sharing it. It contains the project name, visible layer text, timing, colors, keyframes and your request. Photo and audio data stay local. Ask your assistant for the revised JSON. Open **Review edited file**, inspect the proposed titles and duration, then **Apply edits**. Undo restores the previous version.
 
-An edited file cannot supply images, links as picture sources, audio or scripts. It reuses your current photos in layer order. New photo slots use a bundled example. A project with audio must keep its current duration. The local interchange has no account, hosted library or automatic assistant connection. The [browser checks](../tests/motion-studio.spec.js) verify the handoff and [audio checks](../tests/motion-audio.spec.js) confirm the original track stays local.
+An edited file cannot supply images, links as picture sources, audio or scripts. It reuses your current photos in layer order. New photo slots use a bundled example. A project with audio must keep its current duration. The local interchange has no account, hosted library or automatic assistant connection.
 
 ### Recording and syncing audio
 
@@ -121,7 +123,7 @@ An edited file cannot supply images, links as picture sources, audio or scripts.
 3. Click the waveform to seek and choose **Play** to check sound against the animation. **Mix WAV** exports the timed audio alone. Video export defaults to **Include audio** for an attached track. WebM uses Opus and MP4 uses AAC. If a browser lacks the selected encoder, switch format or explicitly uncheck **Include audio**. The project retains the original track.
 4. The editor uses one mono or stereo PCM track at 48 kHz. Projects without sound remain compatible. Audio stays on this device. JSON contains the full attached recording, even for a muted video. To share a project without it, use **Remove audio** before exporting JSON.
 
-[WaveSurfer.js](https://github.com/katspaugh/wavesurfer.js) displays the mix. Web Audio drives live playback. WebCodecs encodes the track as Opus or AAC. [Audio browser tests](../tests/motion-audio.spec.js) decode both video formats and check timing, gain, project recovery and microphone cleanup. Multi-track mixing and voice generation are separate capabilities.
+[WaveSurfer.js](https://github.com/katspaugh/wavesurfer.js) displays the mix. Web Audio drives live playback. WebCodecs encodes the track as Opus or AAC.
 
 ## Local video
 
@@ -131,7 +133,7 @@ An edited file cannot supply images, links as picture sources, audio or scripts.
 4. **Generate** submits a silent clip to the local service. **Stop** targets that clip. Reopen the panel in the same tab and launcher session to resume checking a job after a reload. The tab remembers only the active job identifier across reloads. Save completed clips in **Files** before leaving the session.
 5. Preview the result, download the MP4, choose **Save to Files** or open **Edit video**. The separate **Paid Wan draft** button opens a hosted form with its own review.
 
-The [desktop](runs/local-video/inspect-1440.png) and [phone](runs/local-video/inspect-390.png) checks used the actual launcher and no download. Run `node tests/local-video.mjs --inspect` after building to repeat the check. [Browser tests](../tests/local-video.spec.js) use simulated runner responses and a browser-encoded MP4 to exercise the controls. A real Wan render is pending installation of the weights. With an installed model, `node tests/local-video.mjs --capture` runs the live prompt and records its output. The check samples decoded frames, verifies motion and compares the original MP4 with both the downloaded clip and the copy reopened from Files.
+Compare the setup on [desktop](runs/local-video/inspect-1440.png) and [phone](runs/local-video/inspect-390.png). For model files, hardware requirements and the optional compact pack, see [Wan setup](../runtime/workflows/VIDEO.md).
 
 **Text to video** starts with the local model. **Paid Wan draft** copies your current text into a separate review form and shows recent fal jobs. **Local video draft** brings the edited text back without sending it. A model chosen explicitly in the paid catalog opens its own form.
 
@@ -149,7 +151,7 @@ Open **Image to video** to compare a still with a browser camera move. Drop a pi
 2. Add, upload, duplicate, replace or reorder up to 16 pictures. A shot lasts 1–10 seconds. Choose a camera preset, or adjust **Start** and **End** zoom and crop position. Pan controls move only when the image extends past the crop. Add an optional caption. A cut, half-second wipe or dissolve leads into the next shot.
 3. Play or scrub the preview. Choose 16:9, 9:16 or 1:1 and a short edge of 360, 720 or 1080 px. **Save project** stores one editable project in this browser. Saving again replaces that project. **Continue draft** resumes edits within the current tab. **Open saved project** restores persisted shots after a reload.
 4. Open **Sound** to add up to two tracks on [desktop](screens/preview/sequence-1440.jpg) or [phone](screens/preview/sequence-390.jpg). Each accepts up to 45 seconds and 40 MB. **Record** requests microphone access for a take of up to 30 seconds. Adjust the start, end, offset in the sequence and volume separately. Audio beyond the last frame is cut. Lower both volumes if you hear distortion. Click the waveform to seek. **Download mix WAV** saves both tracks together. **Save project** includes the recordings.
-5. **Render video** encodes up to 90 seconds at 24 fps using browser WebCodecs. Choose WebM or MP4 according to codec availability. **Include audio in video** controls playback and the video soundtrack. Uncheck it for a silent export. Cancel, download, save to Files or open the result in Video Editor. The [two-track test](../tests/sequence-audio.spec.js) checks the mixed WAV, playback clock, saved project, decoded levels after a cut and color adjustment, and explicit silent export.
+5. **Render video** encodes up to 90 seconds at 24 fps using browser WebCodecs. Choose WebM or MP4 according to codec availability. **Include audio in video** controls playback and the video soundtrack. Uncheck it for a silent export. Cancel, download, save to Files or open the result in Video Editor.
 6. For a generative alternative, **Draft AI video** opens one selected picture in the Wan form with the caption, camera preset, aspect ratio and nearest supported duration. Review these before any paid request. Custom coordinates, transitions and other shots stay in the browser. Local playback moves a crop across still images. It cannot generate subject motion or continue motion from a clip.
 
 ## Edit and compare video frames
@@ -160,7 +162,7 @@ Open **Video Editor** or **Video Enhancer**. Drag a clip onto the page or choose
 2. **Video Enhancer → Frame filters** offers softening, sharpening and grain. These are local frame filters. **Apply filters** bypasses all three when unchecked. Playback can slow down on large frames.
 3. Choose **Compare** and drag the divider. The left side shows the original within your chosen crop. The right side includes the edits. **Save frame**, **Edit frame** and **Start sequence** take the whole edited frame, without the divider. Exported video always uses the full edits.
 4. **Undo** and **Redo** cover up to 50 changes for the current clip. **Reset** returns to the starting settings. **Save draft** keeps one project per tool in your browser, including the original clip, current position and settings. **Open saved draft** restores it after reload. Replacing a saved draft from another clip asks for confirmation. Deleting the draft leaves previously saved renders in Files.
-5. Choose **Render video**, then download or save to Files. The [browser tests](../tests/movie-projects.spec.js) reopen a draft at both viewport sizes, compare pixel values and verify the saved render remains available after deleting its draft. Export codec support depends on the browser.
+5. Choose **Render video**, then download or save to Files. Export codec support depends on the browser.
 
 ## Creative detail enhancement
 
@@ -176,7 +178,7 @@ Open **Files** and choose **Upload**, **Upload folder** or drag files into the l
 - Check individual items or press Cmd/Ctrl + A inside Files for up to 200 visible items. **Move**, **Share** and **Move to Trash** act on the selection. Open Trash to restore an item. Permanent deletion needs a second confirmation. Rendered clips have a separate video shelf with its own restore controls.
 - **Share** opens the operating system share sheet when available. Other browsers download a ZIP containing the selected original file bytes. Any metadata embedded in the original files remains intact. **Export selection ZIP** includes an additional `index.json` with names, tags, folders and saved generation settings. It uses checked items or the current filtered set when none are checked. The ZIP limit is 75 MB.
 
-[Files checks](../tests/files.spec.js) cover both widths, restoring interrupted imports, missing attachments, metadata handling, folder moves and reversible deletion. There is no cloud synchronization. Export a copy before clearing site data.
+Your files stay in this browser. Export a copy before clearing site data or changing devices.
 
 ## Node Editor
 
@@ -202,7 +204,7 @@ Choose **Edit in Graph** to carry your input and up to 22 filters into a connect
 2. Name the project, choose **Save graph** and reopen it in **Projects**. Press **Run graph**. The first step uses the browser model [Mini Pixel Art](https://huggingface.co/AnticPan/mini-pixel-art) under MIT. It may load 36 MB the first time. It reads the first 12 English words. Use a short description of one object.
 3. The graph scales the 16 × 16 output to its square 1024 × 1024 workspace with sharp edges. The next step increases saturation. **Save image** on the output keeps that processed canvas in Files. Use **Image → Choose model → Mini Pixel Art** for the original 16 × 16 PNG.
 
-Run `node tests/local-sprite.mjs` and `node tests/local-sprite.mjs --workflow` to verify both saved outputs. For a fresh run, build the app and add `--capture` to each command separately. This check expects the local launcher to find the pinned model, palette and vocabulary under the shared model directory. It blocks external downloads. See the [worker](../src/local/pixel/worker.js) for file sizes and checksums, and the [model notice](../public/licenses/mini-pixel-art-notice.txt) for provenance.
+Open a [16 × 16 bottle](runs/sprite/output.png) or a [1024 × 1024 apple](runs/workflow/output.png) to see the difference in export size. The [worker](../src/local/pixel/worker.js) lists file sizes and checksums. See the [model notice](../public/licenses/mini-pixel-art-notice.txt) for credits.
 
 ### Run a starter app
 
@@ -220,7 +222,7 @@ In **Node Editor**, start a blank graph. Select a card’s arrow to see steps th
 4. Select WebM or MP4 on **Set soundtrack**. It replaces existing audio, cuts long tracks and pads short ones with silence. Attach **Video output**. Add **Audio output** to the sound branch for a separate WAV.
 5. Choose **Run graph**, then preview, download, save to Files or open the output in the matching editor. Encoding depends on browser codecs. Try desktop Chrome and WebM if MP4 fails.
 
-**Save graph** keeps uploaded inputs in this browser. **Save as app** and **Export app** include prompts and settings but exclude uploaded image, video and sound bytes. Anyone using the app supplies fresh media. [Browser checks](../tests/graph-media.spec.js) decode the exported sound and exercise stopping and resuming a simulated Wan request.
+**Save graph** keeps uploaded inputs in this browser. **Save as app** and **Export app** include prompts and settings but exclude uploaded image, video and sound bytes. Anyone using the app supplies fresh media.
 
 ## Combine text and image layers
 
@@ -228,11 +230,9 @@ Choose **+ Media** in a workflow or use the arrow on a card to connect a matchin
 
 - **Split text** extracts a nonempty line or the first or last sentence from a **Text** card. Connect the same text to multiple split cards for separate results. **Join text** combines two inputs in order with a space, comma, dash or new line.
 - **Text output** lets you inspect the result as plain text, download a TXT file or transfer it to the Image prompt. You still decide when to generate. The app form exposes these controls even when imported without a custom form.
-- **Local writer** turns text into a short English draft with SmolLM2. Review the text before allowing a run. First use can fetch 367 MB of verified model files. The browser tests use a simulated writer to exercise approval, cancellation, retry and app export. A live writer result on this Mac is still unverified.
+- **Local writer** turns text into a short English draft with SmolLM2. Review the text before allowing a run. First use can fetch 367 MB of verified model files.
 - **Image mask** takes an image first and a mask second. White or black can control which pixels survive, or you can keep or remove the area covered by the second picture’s alpha channel. A mask is resized to the base image. Choose **Alpha keeps** to use a local subject selection.
 - **Overlay** draws its second input on top of the first. Fit uses the largest size that fits the picture, Center uses half that size and the four corner settings use 30%. Transparent parts show the underlying image.
-
-[Text and mask checks](../tests/graph-layers.spec.js) compare individual pixels and verify the exact exported text. [Writer checks](../tests/local-writer.spec.js) block external calls.
 
 ## Edit clips in a workflow
 
@@ -243,7 +243,7 @@ Choose **+ Media** on the workflow canvas. Connect a clip from **Video input**, 
 - **Extract frame** takes a still at the start, 25%, 50%, 75% or the end. Connect it to **Image output**, **Cutout** or another image step.
 - **Video output** previews, downloads or saves the result in Files. Both editing cards re-encode at 24 fps up to 1280 px on the long side and preserve mono or stereo sound where the browser can decode it. Silent clips remain silent. Use WebM if your browser cannot write an MP4 with sound.
 
-A saved project keeps the private recordings in this browser. An exported app includes the wiring, trim range and controls. It asks for fresh recordings. The [workflow tests](../tests/graph-video.spec.js) measure sound and silence on either side of a cut, check the decoded frames and compare the downloaded PNG with the app output.
+A saved project keeps the private recordings in this browser. An exported app includes the wiring, trim range and controls. It asks for fresh recordings.
 
 ## Track and resume a workflow
 
@@ -255,7 +255,7 @@ If one branch fails in a local run, separate branches can still finish. Their nu
 
 ## Hosted images in workflows
 
-1. Configure your own [provider keys on the local runner](../README.md#generate-from-text-with-your-own-api-key). For a single fal image, open **Node Editor → Templates → Hosted print**. For two independent outputs, choose **Provider comparison**. The comparison starts with Replicate and ImagineArt. Look for the **Paid images** label.
+1. Configure your own [provider keys on the local runner](api-keys.md). For a single fal image, open **Node Editor → Templates → Hosted print**. For two independent outputs, choose **Provider comparison**. The comparison starts with Replicate and ImagineArt. Look for the **Paid images** label.
 2. Choose **Prompts** to edit all generation settings, including on phones. Each **Hosted image** node accepts a text prompt up to 1,200 characters. Choose FLUX.1 Schnell on fal or Replicate, or ImagineArt 1.5. You can connect the result to filters, blending, a local **AI redraw** or any number of image outputs. For a mixed workflow, select a local ComfyUI checkpoint in Engines.
 3. Choose **Run graph**. If setup opens, pair your runner, apply the settings and run again. The studio checks the graph, image inputs and available providers before asking you to pay. The runner reports configured providers. Only a real submission can verify key validity and provider availability.
 4. Read the model, provider, request number and prompt in each review. **Send paid request** approves one image. The exact fee is unknown. Only the prompt is sent to the provider. Cancel or press Escape to stop before sending that request. Previous approvals still apply to jobs already submitted.
@@ -263,7 +263,7 @@ If one branch fails in a local run, separate branches can still finish. Their nu
 6. An unchanged provider and prompt reuse the last image for that node while the graph or app stays open. Changing a filter costs no additional request. **New image on next run** clears that node’s cache and requires another review when you run. Reopening the graph or switching app versions also clears the cache.
 7. **Save as app** creates a local version. In **Apps**, edit prompts and providers for one run, choose **Run app**, then save, enhance or use its outputs in Image. The exported JSON includes saved prompts and provider identifiers. It excludes input images, cached results, credentials and previous approvals. Review prompt text before sharing.
 
-The [browser tests](../tests/hosted-nodes.spec.js) use simulated runner responses. These nodes support the three listed text-to-image adapters. Paid image references, custom model URLs, per-provider price estimates and automatic retries are unavailable.
+These nodes support the three listed text-to-image adapters. Paid image references, custom model URLs, per-provider price estimates and automatic retries are unavailable.
 
 ## Local generation in workflows
 
@@ -272,7 +272,7 @@ The [browser tests](../tests/hosted-nodes.spec.js) use simulated runner response
 3. Change a downstream filter to reuse cached generated pixels. A changed source, seed, prompt, strength or checkpoint requires another run. The graph workspace uses square 1024 px images. Local inference uses the selected checkpoint budget of 512 or 1024 px. Saving and reopening a project preserves image inputs and settings. Generated pixels must be saved separately via **Save image**.
 4. Choose **Save as app**. In Apps, select fresh input pictures and optionally edit prompts and seeds for a single run. Choose **Run app**, then **Save to Files**, **Enhance** or **Use in Image**. Exported app JSON includes prompts and parameters. Review these before sharing. It excludes image inputs, provider credentials and checkpoint files.
 
-Only the two Run actions can initiate generation. Imports, wiring, project saves and app versioning stay local to the browser. Leaving the tool prevents subsequent nodes from running. An already submitted ComfyUI job may finish and retain files. Hosted publication, shared projects, custom endpoints, variable graph dimensions and video pipelines remain open. [Workflow tests](../tests/workflows.spec.js) use simulated runner responses.
+Only the two Run actions can initiate generation. Imports, wiring, project saves and app versioning stay local to the browser. Leaving the tool prevents subsequent nodes from running. An already submitted ComfyUI job may finish and retain files.
 
 ## Website and HTML brand import
 
@@ -283,7 +283,7 @@ Only the two Run actions can initiate generation. Imports, wiring, project saves
 5. If a logo, icon or social preview is available, inspect the candidate. **Fetch this logo** separately contacts the displayed address, which may belong to a different site. CORS and a 4 MB limit apply. **Use embedded logo** works offline. PNG, JPEG and WebP images are re-encoded as PNG with a maximum edge of 1024 pixels. For local relative paths without a site address or unavailable images, use **Upload logo** instead.
 6. Choose **Apply to campaign** to review your editable draft. **Save brand kit** persists the logo, palette, font, text, colors and notes in this browser. The website field records the site origin. Review the description, audience, voice and approved claims yourself. These notes stay out of the single image editor and the campaign ZIP. Choose **Campaign** to see the previews or **Brand details** to return. The product photo is separate. **Single image editor** transfers the current product, brand and copy to `#ads`. Use **Save all to Files** or **Download campaign ZIP** for the three campaign formats.
 
-On 29 December 2026, a clean Chrome session imported [OpenKrea’s own page](https://imagine-art.github.io/OpenKrea/), requested its logo separately, saved the brand kit and reloaded it. The [review screen](runs/brand/website.png) and [receipt](runs/brand/receipt.json) record the result. The [browser check](../tests/brand-live.mjs) compares the received logo bytes with the checked-in mark. Run `npm run build && node tests/brand-live.mjs --capture` to repeat both network requests, or omit `--capture` to verify the evidence offline.
+See a [brand kit imported from the OpenKrea website](runs/brand/website.png).
 
 ## Realtime inputs and output
 
@@ -294,8 +294,6 @@ On 29 December 2026, a clean Chrome session imported [OpenKrea’s own page](htt
 **Preview only** hides the input and drawing tools. Choose 1:1, 3:2 or 2:3 for the output. The live image uses a center crop. Captured frames start with a 640 × 640 center crop of the camera or shared display. Use **Save to Files**, **Enhance** or PNG export for a still. The output aspect follows the actual preview. Local ComfyUI rounds its dimensions to multiples of eight. Exporting at a larger size resizes an existing generated or captured image.
 
 With paired ComfyUI, **Text only** omits the image and redraw strength. **New seed** changes the seed for the next render. For camera or shared screen input, **Generate** sends one current frame and the prompt to local ComfyUI. **Auto redraw** requests a new frame about 650 ms after the previous job ends. This produces individual images at a rate limited by the GPU. It does not generate continuous video. A source change disables Auto redraw. Stopping, leaving Realtime or changing engines ends capture. ComfyUI may retain input and output files even after stopping. OpenKrea saves live capture results to Files only when requested. Paid image providers remain text-only and require per-request confirmation.
-
-The [Realtime tests](../tests/realtime.spec.js) use synthetic streams and simulated GPU responses, including source switching, repeated frame submission, export dimensions and a mobile preview. Physical captures, real GPU latency and continuous video generation remain unverified.
 
 ## Image creation and retouching
 
@@ -336,9 +334,7 @@ Choose **Add selection to list** to queue up to six edits, each with a separate 
 
 ### Interactive Colab handoff
 
-Choose **Image → Colab** to download the [notebook](../runtime/Studio-Colab.ipynb) and export a single `openkrea-image/1` JSON job. It may contain a sensitive PNG reference. Step 3 optionally imports the prompt, dimensions, seed and reference for Z-Image Turbo or the optional restricted SDXL Base 1.0. The notebook uses its own workflow and rejects incompatible models, oversize jobs and invalid settings. It cannot reproduce identical local pixels because the sampler and model settings differ. Download the result in Colab and use **Import result to Files** in the same dialog. Search for **Colab** in Files and open the result to see its import path and decoded dimensions. This records how you brought the file into OpenKrea. It cannot verify the generating model or associate the pixels with the exported prompt. No automatic transfers, tunneling or background polling occur. Run `python3 tests/colab_test.py` for offline validation of both graph branches with stubbed ComfyUI.
-
-The [browser tests](../tests/images.spec.js) cover reference blending, local batch settings, cancellation on navigation, provider confirmation, protected pixels, notebook transfers and the mobile gallery. The local redraw tests use simulated model replies and [runner graph checks](../runtime/tests/masked-edit.test.mjs). Live masked output quality and Colab availability remain unverified.
+Choose **Image → Colab** to download the [notebook](../runtime/Studio-Colab.ipynb) and export a single `openkrea-image/1` JSON job. It may contain a sensitive PNG reference. Step 3 optionally imports the prompt, dimensions, seed and reference for Z-Image Turbo or the optional restricted SDXL Base 1.0. The notebook uses its own workflow and rejects incompatible models, oversize jobs and invalid settings. It cannot reproduce identical local pixels because the sampler and model settings differ. Download the result in Colab and use **Import result to Files** in the same dialog. Search for **Colab** in Files and open the result to see its import path and decoded dimensions. This records how you brought the file into OpenKrea. It cannot verify the generating model or associate the pixels with the exported prompt. No automatic transfers, tunneling or background polling occur. Follow the [Colab walkthrough](local-models.md#use-a-private-colab-notebook) for setup.
 
 ## Projects and media
 
@@ -361,8 +357,6 @@ Start the local app, or install dependencies with `npm ci --prefix runtime` and 
 
 - **Video Lipsync** (`#lipsync`) sends an authorized clip and speech track to [Sync Lipsync v2](https://fal.ai/models/fal-ai/sync-lipsync/v2/api). **Video Recast** (`#recast`) uses [Kling O1 video editing](https://fal.ai/models/fal-ai/kling-video/o1/video-to-video/edit/api) with one reference portrait, a target description and optional extra directions. Choose an MP4 or MOV of 3–10 seconds at 720–2160 pixels per side for Recast. Both forms limit combined uploads to 11 MB and require permission plus a separate charge confirmation. Changing a file resets permission.
 
-Run `npm test`, `node --test tests/tool-modules.unit.mjs` and `npm test --prefix runtime`. Browser checks exercise local renderers, real file formats, synthetic capture and mocked hosted requests. No live provider, physical camera or GPU service is required.
-
 ## Free English speech
 
 Open [Audio](screens/preview/audio-390.jpg) or [Text to speech](screens/preview/speech-1440.jpg). Both links share the local script in this tab. **Use script** copies one example and its voice into the composer. The play icon generates that example locally and keeps your current draft and output. A preview may start a download. Press the square on the card to stop.
@@ -375,12 +369,8 @@ Enter up to 1,200 English characters, choose one of four voices and set the pace
 - **Effects** keeps the same recording and selection. Try echo, a small radio sound, a low-pass filter or rumble reduction. The browser processes up to three minutes at once. Returning to **Trim audio** bypasses the effect. Preview, export, save to Files or add this selection to a mix.
 - **Mix** combines two recordings on a timeline of 1–90 seconds. Upload each track, request a microphone take or use **Add to mix** from the voice result or editor. Adjust trim, offset and gain on each track and play them together. The mix is temporary. Save the WAV to Files or download before closing the tab.
 
-[Browser tests](../tests/audio-room.spec.js) compare WAV exports before and after effects, check two display sizes, test stopping a sample and save a take to Files. They substitute a recording for the speech worker. The previous real Kokoro run is documented below.
-
 The [Kokoro ONNX model](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) and English pronunciation dictionary use pinned files. A complete first load is about 124 MB including the bundled ONNX runtime. A local app with the model, dictionary and Heart voice installed reuses them. Otherwise the worker downloads needed files when you generate. It verifies SHA-256 before use. Your text stays in the browser. Pronunciations of uncommon names and abbreviations can vary. The separate **Use fal · Paid** form begins with its own script and requests confirmation before uploading.
 
-### Verified local speech run
+### Speech example
 
-Before the combined Audio view, the local launcher generated [this recording](runs/speech/output.wav) from Audio → Text to speech using Heart. Chrome played the entire 6.335-second clip, downloaded the 24 kHz mono WAV and reopened it in Audio with the same duration. [View the player](runs/speech/screen.png) or [inspect the timing and checksum](runs/speech/receipt.json).
-
-The pinned Q8 ONNX model uses 32-bit floating-point arithmetic. The earlier mixed-precision model produced invalid samples during testing. The worker rejects invalid or silent samples before writing a WAV. Run `node tests/local-speech.mjs` to check the saved output. A fresh check with `--capture` requires a production build and the shared dictionary, Heart style and Q8 model. It blocks external downloads.
+Listen to the [Heart voice sample](runs/speech/output.wav) or [read the script](runs/speech/receipt.json). The worker rejects silent or invalid audio before writing the WAV.

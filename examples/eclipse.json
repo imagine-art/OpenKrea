@@ -1,0 +1,88 @@
+{
+  "format": "openkrea-motion/1",
+  "name": "Eclipse",
+  "seconds": 6,
+  "ratio": "1:1",
+  "edge": 1080,
+  "background": "#111439",
+  "layers": [
+    {
+      "type": "Circle",
+      "color": "#262255",
+      "text": "",
+      "keys": [
+        { "t": 0, "x": 50, "y": 39, "scale": 275, "angle": 0, "alpha": 100, "ease": "Smooth" },
+        { "t": 500, "x": 50, "y": 39, "scale": 322, "angle": 0, "alpha": 100, "ease": "Smooth" },
+        { "t": 1000, "x": 50, "y": 39, "scale": 275, "angle": 0, "alpha": 100, "ease": "Smooth" }
+      ]
+    },
+    {
+      "type": "Circle",
+      "color": "#563fad",
+      "text": "",
+      "keys": [
+        { "t": 0, "x": 50, "y": 39, "scale": 232, "angle": 0, "alpha": 100, "ease": "Smooth" },
+        { "t": 500, "x": 50, "y": 39, "scale": 260, "angle": 0, "alpha": 100, "ease": "Smooth" },
+        { "t": 1000, "x": 50, "y": 39, "scale": 232, "angle": 0, "alpha": 100, "ease": "Smooth" }
+      ]
+    },
+    {
+      "type": "Circle",
+      "color": "#ff7355",
+      "text": "",
+      "keys": [
+        { "t": 0, "x": 50, "y": 39, "scale": 196, "angle": 0, "alpha": 100, "ease": "Smooth" },
+        { "t": 500, "x": 50, "y": 39, "scale": 205, "angle": 0, "alpha": 100, "ease": "Smooth" },
+        { "t": 1000, "x": 50, "y": 39, "scale": 196, "angle": 0, "alpha": 100, "ease": "Smooth" }
+      ]
+    },
+    {
+      "type": "Circle",
+      "color": "#ffde84",
+      "text": "",
+      "keys": [
+        { "t": 0, "x": 50, "y": 39, "scale": 178, "angle": 0, "alpha": 100, "ease": "Smooth" }
+      ]
+    },
+    {
+      "type": "Circle",
+      "color": "#111439",
+      "text": "",
+      "keys": [
+        { "t": 0, "x": 58, "y": 34, "scale": 163, "angle": 0, "alpha": 100, "ease": "Smooth" },
+        { "t": 500, "x": 50, "y": 39, "scale": 165, "angle": 0, "alpha": 100, "ease": "Smooth" },
+        { "t": 1000, "x": 58, "y": 34, "scale": 163, "angle": 0, "alpha": 100, "ease": "Smooth" }
+      ]
+    },
+    {
+      "type": "Circle",
+      "color": "#ffde84",
+      "text": "",
+      "keys": [
+        { "t": 0, "x": 27, "y": 15, "scale": 21, "angle": 0, "alpha": 100, "ease": "Smooth" },
+        { "t": 500, "x": 23, "y": 11, "scale": 10, "angle": 0, "alpha": 100, "ease": "Smooth" },
+        { "t": 1000, "x": 27, "y": 15, "scale": 21, "angle": 0, "alpha": 100, "ease": "Smooth" }
+      ]
+    },
+    {
+      "type": "Circle",
+      "color": "#ff7355",
+      "text": "",
+      "keys": [
+        { "t": 0, "x": 73, "y": 63, "scale": 12, "angle": 0, "alpha": 100, "ease": "Smooth" },
+        { "t": 500, "x": 77, "y": 67, "scale": 18, "angle": 0, "alpha": 100, "ease": "Smooth" },
+        { "t": 1000, "x": 73, "y": 63, "scale": 12, "angle": 0, "alpha": 100, "ease": "Smooth" }
+      ]
+    },
+    {
+      "type": "Text",
+      "color": "#fff7e7",
+      "text": "ECLIPSE",
+      "keys": [
+        { "t": 0, "x": 50, "y": 84, "scale": 113, "angle": 0, "alpha": 100, "ease": "Smooth" },
+        { "t": 500, "x": 50, "y": 86, "scale": 95, "angle": 0, "alpha": 100, "ease": "Smooth" },
+        { "t": 1000, "x": 50, "y": 84, "scale": 113, "angle": 0, "alpha": 100, "ease": "Smooth" }
+      ]
+    }
+  ]
+}

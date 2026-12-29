@@ -1,11 +1,11 @@
-// Derive the offline gallery and the optional static build from the same checked table.
+// Build the offline and hosted galleries from the route table in the media credits.
 import { mkdir, readFile, writeFile, copyFile, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const docs = dirname(fileURLToPath(import.meta.url))
 const screens = join(docs, 'screens')
-const md = await readFile(join(docs, 'local-screen-check.md'), 'utf8')
+const md = await readFile(join(docs, 'media-sources.md'), 'utf8')
 const rows = []
 const paths = new Set()
 const photos = []
@@ -13,8 +13,14 @@ for (const line of md.split('\n')) {
   if (!line.startsWith('| `#')) continue
   const route = line.split('`')[1]
   const images = Array.from(line.matchAll(/\(screens\/preview\/([a-zA-Z0-9._-]+\.jpg)\)/g), (m) => m[1])
-  if (!route || paths.has(route) || images.length !== 2 || !line.trim().endsWith('Rendered |'))
-    throw Error('Check the route, screenshot names and status in ' + line)
+  if (
+    !route ||
+    paths.has(route) ||
+    images.length !== 2 ||
+    !images[0].endsWith('-1440.jpg') ||
+    !images[1].endsWith('-390.jpg')
+  )
+    throw Error('Expected a unique route followed by desktop and phone previews in ' + line)
   paths.add(route)
   for (const name of images) {
     if (!(await stat(join(screens, 'preview', name))).isFile()) throw Error('Missing screenshot ' + name)

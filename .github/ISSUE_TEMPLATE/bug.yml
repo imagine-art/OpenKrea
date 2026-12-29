@@ -1,0 +1,51 @@
+name: Report a bug
+description: Tell us how to reproduce a problem in OpenKrea.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Search existing issues](https://github.com/imagine-art/OpenKrea/issues) first. For a suspected vulnerability, [report it privately](https://github.com/imagine-art/OpenKrea/security/advisories/new).
+        This form is public. Remove secrets, pairing tokens, private prompts and personal media.
+  - type: dropdown
+    id: edition
+    attributes:
+      label: How did you open OpenKrea?
+      options:
+        - Public website
+        - Downloaded studio
+        - Source checkout
+        - Self-hosted site
+        - Other or unsure
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include your operating system, browser and release tag or commit if known.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start with the tool you opened. Use sample media where possible.
+      placeholder: |
+        1. Open Realtime and start a blank canvas.
+        2. Draw a line.
+        3. Choose…
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What happened and what did you expect?
+      description: Include the exact error message or a redacted screenshot if useful.
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model or service involved
+      description: For local models, include the model name, GPU and available memory if known.

@@ -1,4 +1,4 @@
-// Run after the production build. Read the screen map without overwriting reviewed evidence.
+// Capture the routes in the media credits without changing the gallery.
 import { createServer } from 'node:http'
 import { readFileSync, realpathSync, mkdtempSync, statSync, createReadStream } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 const { chromium } = createRequire(import.meta.url)('playwright-core')
 const root = realpathSync(fileURLToPath(new URL('../dist', import.meta.url)))
 const output = mkdtempSync(join(tmpdir(), 'OpenKrea-screens-'))
-const rows = readFileSync(new URL('local-screen-check.md', import.meta.url), 'utf8')
+const rows = readFileSync(new URL('media-sources.md', import.meta.url), 'utf8')
 const inventory = [...rows.matchAll(/^\| `(#[^`]+|#)` \|/gm)].map((m) => m[1])
 const routes = process.argv.length > 2 ? process.argv.slice(2) : inventory
 if (!routes.length || routes.some((route) => !inventory.includes(route)))

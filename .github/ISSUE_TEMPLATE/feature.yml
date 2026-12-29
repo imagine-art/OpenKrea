@@ -1,0 +1,27 @@
+name: Suggest a feature
+description: Describe a workflow that OpenKrea could make easier.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [existing requests](https://github.com/imagine-art/OpenKrea/issues) before posting. For a specific model, use the [model request form](https://github.com/imagine-art/OpenKrea/issues/new?template=model.yml).
+  - type: textarea
+    id: task
+    attributes:
+      label: What are you trying to make?
+      description: Name the tool or workflow and describe where you get stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What would a good result look like?
+      description: Give one concrete example of the steps and the output you would expect.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: How do you handle this today?
+      description: Share any workarounds or alternatives you have tried. Leave out private projects and credentials.

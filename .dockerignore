@@ -1,0 +1,22 @@
+# Send only the browser build inputs to Docker.
+**
+!package.json
+!package-lock.json
+!index.html
+!LICENSE
+!src/**
+!public/**
+
+# Assets and shared modules imported from outside src.
+!docs/brand/mark.png
+!docs/brand/logo-on-dark.svg
+!docs/runs/*/output.*
+!runtime/Studio-Colab.ipynb
+!runtime/adapters/*.mjs
+!runtime/connections/catalog.mjs
+!hosts/*/*
+
+**/node_modules
+**/.env*
+**/*.local
+**/.DS_Store

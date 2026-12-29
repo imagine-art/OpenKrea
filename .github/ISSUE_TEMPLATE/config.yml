@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/imagine-art/OpenKrea/security/advisories/new
+    about: Send sensitive details to the maintainers through GitHub.
+  - name: Get help using OpenKrea
+    url: https://github.com/imagine-art/OpenKrea/blob/main/SUPPORT.md
+    about: Find the manual, troubleshooting steps and community chat.
+  - name: Ask the community
+    url: https://discord.gg/ETFn9MzWvG
+    about: Ask about tools, workflows and model setup on Discord.

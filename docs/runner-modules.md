@@ -19,7 +19,7 @@ The [server](../runtime/server.mjs) authenticates `GET /status` and the POST rou
 - `POST /local-video` calls [the Wan workflow](../runtime/workflows/wan.mjs) for `inspect`, `install`, `submit`, `status` and `cancel`. Read installation progress from `GET /status`.
 - `POST /start-comfy` accepts an empty JSON object only from the paired launcher's own browser origin. Offer this action when status reports `desktop: "start"`. The [desktop helper](../runtime/desktop.mjs) checks availability again before opening ComfyUI Desktop.
 
-The [source launcher](../README.md#start-drawing) opens the studio on `http://127.0.0.1:4932` by default and pairs it automatically with a runner on a dynamically assigned loopback port. For manual pairing, `npm run runner` starts a standalone listener on port 8789 and prints a temporary token. Only one process can use that port at a time.
+The [source launcher](getting-started.md#run-from-source) opens the studio on `http://127.0.0.1:4932` by default and pairs it automatically with a runner on a dynamically assigned loopback port. For manual pairing, `npm run runner` starts a standalone listener on port 8789 and prints a temporary token. Only one process can use that port at a time.
 
 The image adapters use milliseconds for `pause`. Hosted adapters get an authenticated `api(path, body?)` function that accepts paths on one provider origin. Omitting the body performs a GET. The runner fetches the resulting image without API credentials and checks its host, MIME type and size. The installer verifies bytes and SHA-256 before publishing a file. The browser keeps the same paired routes and provider IDs.
 
