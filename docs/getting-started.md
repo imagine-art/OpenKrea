@@ -22,7 +22,7 @@
 
 Realtime remembers **one current canvas** in this browser. Look for **Saved locally**. Download the JSON before starting another drawing, clearing site data or changing devices. To include a generated preview in that project, choose **Use on canvas** first. This adds the result as a movable image layer.
 
-Work is tied to your browser profile and the exact site address, including its port. The public studio, a development copy and the local launcher have separate storage. OpenKrea does not sync Files across them.
+Work is tied to your browser profile and the exact site address, including its port. The public studio, a development copy and the local launcher have separate storage. OpenKrea does not sync Files across them. To move everything, use [a studio backup](tools/files.md#take-your-work-with-you).
 
 ## Try another tool
 
