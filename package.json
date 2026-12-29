@@ -27,7 +27,7 @@
     "@odysseyml/odyssey": "1.4.0",
     "@playcanvas/pcui": "5.2.0",
     "@playcanvas/supersplat-viewer": "1.3.0",
-    "@tensorflow/tfjs": "4.11.0",
+    "@tensorflow/tfjs": "4.22.0",
     "@tweenjs/tween.js": "25.0.0",
     "@upscalerjs/default-model": "1.0.0",
     "@viselect/vanilla": "3.10.1",
