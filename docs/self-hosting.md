@@ -40,7 +40,7 @@ The build includes the downloadable Colab notebook and browser upscaler. Some [b
 2. Open **Actions → Check browser studio and publish on request**. Choose **Run workflow** on the branch you want to publish.
 3. When publication finishes, open the deployment URL. The optional [screen guide](media-sources.md#static-screen-guide) is under `screen-guide/`.
 
-The [Pages workflow](../.github/workflows/pages.yml) runs browser checks on pull requests. A manual dispatch builds the site, adds the guide and publishes `dist/` after the checks pass.
+Pull requests run the [studio checks](../.github/workflows/check.yml) and the [detailed browser tests](../.github/workflows/browser-tests.yml). A manual run of the [Pages workflow](../.github/workflows/pages.yml) builds the site, adds the guide and publishes `dist/` after the checks pass.
 
 ## Runner settings
 

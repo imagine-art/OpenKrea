@@ -3,6 +3,8 @@ name: Check OpenKrea
 on:
   push:
     branches: [next]
+  pull_request:
+  workflow_call:
 
 permissions:
   contents: read
