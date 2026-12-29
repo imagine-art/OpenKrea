@@ -1,5 +1,6 @@
-import { get, set } from 'idb-keyval'
+import { get, update } from 'idb-keyval'
 import { batchButton } from './image-actions.js'
+import { mergeRecords } from './shared-records.js'
 
 const key = 'image-sessions-v1'
 const initial = () => ({
@@ -7,6 +8,19 @@ const initial = () => ({
   sessions: [{ id: 'default', name: 'My images' }],
   hidden: [],
 })
+
+// Apply what this tab changed since it last saw the stored sessions, so that the
+// sessions, names and removed rows of another tab stay.
+export function mergeSessions(stored, before, after) {
+  const removed = new Set(stored.hidden)
+  for (const id of after.hidden) if (!before.hidden.includes(id)) removed.add(id)
+  for (const id of before.hidden) if (!after.hidden.includes(id)) removed.delete(id)
+  return {
+    current: after.current,
+    sessions: mergeRecords(stored.sessions, before.sessions, after.sessions),
+    hidden: [...removed],
+  }
+}
 
 // Sessions are references to Files. Removing a prompt row never removes the
 // image bytes or makes the pictures disappear from other tools.
@@ -21,11 +35,15 @@ export function imageSessions({ $, db, listFiles, signal, toast, cards, save }, 
     <label><input id="showRemoved" type="checkbox">Removed rows</label>`
   const picker = menu.querySelector('select')
   let index = initial()
+  let seen = initial()
   const hidden = $('showRemoved')
   const ready = get(key, db)
     .then((saved) => {
       if (signal.aborted) return
-      if (saved) index = saved
+      if (saved) {
+        index = saved
+        seen = structuredClone(saved)
+      }
       draw()
       menu.inert = false
     })
@@ -40,7 +58,10 @@ export function imageSessions({ $, db, listFiles, signal, toast, cards, save }, 
     menu.inert = grid.inert = true
     menu.setAttribute('aria-busy', 'true')
     try {
-      await set(key, index, db)
+      let merged
+      await update(key, (stored = initial()) => (merged = mergeSessions(stored, seen, index)), db)
+      index = merged
+      seen = structuredClone(merged)
     } catch {
       toast('Could not save session details. Free browser storage.')
     } finally {

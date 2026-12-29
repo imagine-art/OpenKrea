@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { sharedRecords } from '../src/tools/shared-records.js'
 import { revisions } from '../src/tools/board-revisions.js'
+import { mergeSessions } from '../src/tools/image-sessions.js'
 
 // A small store with one transaction at a time, which commits every write or none.
 function storage() {
@@ -147,4 +148,23 @@ test('a copied community board joins the boards of other tabs in one transaction
   assert.deepEqual(names(other.rows), ['Copied', 'Harbor'])
   access.abort()
   for (const { records } of [files, other]) records.stop()
+})
+
+test('image sessions keep what another tab added, renamed, removed or restored', () => {
+  const before = { current: 'a', sessions: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], hidden: ['old', 'mine'] }
+  const stored = {
+    current: 'c',
+    sessions: [{ id: 'c', name: 'C' }, { id: 'a', name: 'Renamed' }, { id: 'b', name: 'B' }],
+    hidden: ['mine', 'theirs'],
+  }
+  const after = {
+    current: 'd',
+    sessions: [{ id: 'd', name: 'D' }, { id: 'a', name: 'A' }, { id: 'b', name: 'Better' }],
+    hidden: ['old', 'new'],
+  }
+  assert.deepEqual(mergeSessions(stored, before, after), {
+    current: 'd',
+    sessions: [{ id: 'd', name: 'D' }, { id: 'c', name: 'C' }, { id: 'a', name: 'Renamed' }, { id: 'b', name: 'Better' }],
+    hidden: ['theirs', 'new'],
+  })
 })

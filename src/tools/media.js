@@ -13,7 +13,7 @@ import {
 } from 'lucide'
 import { chatInputs } from './agent-inputs.js'
 import { draftText, writerId, writerLabel, writerApproval } from '../local/writer/draft.js'
-import { del, get, set } from 'idb-keyval'
+import { del, get } from 'idb-keyval'
 import { concepts, categories } from './discover.js'
 import { photos, teapot } from '../photos.js'
 import { providerHistory } from './provider-history.js'
@@ -22,6 +22,7 @@ import { rateLabel } from './hosted-images.js'
 import { transferFields, bindTransfer } from './video-transfer.js'
 import { mountPaidDirection } from './video-direction.js'
 import { imagineChoice } from './video-provider.js'
+import { mergeRecords, reuseRecords, sharedRecords } from './shared-records.js'
 
 const modes = {
   'motion-transfer': ['Motion transfer', 'Kling 2.6 Pro · Motion control', 5],
@@ -356,19 +357,38 @@ export async function agent({
   const inputs = chatInputs({ $, brief, assets, upload, signal, toast, state })
   brief.value = state.draft = routeData?.brief ?? state.draft ?? ''
   brief.oninput = () => (state.draft = brief.value)
-  const [records, legacy] = await Promise.all([get('agent-chats-v2', db), get('conversation', db)])
+  let threads = []
+  let current
+  let history = []
+  let follow = () => {}
+  // The last chat used comes first. Chats saved before they had a time keep their order.
+  const recent = (rows) => rows.toSorted((a, b) => (b.updated || 0) - (a.updated || 0))
+  const chats = sharedRecords('agent-chats-v2', db, (rows, _remote, before) => {
+    threads = recent(reuseRecords(threads, mergeRecords(rows, before, threads)))
+    const shown = current
+    if (shown) {
+      // Another tab may have continued the open chat, or cleared it.
+      current = threads.find((t) => t.id === shown.id)
+      state.id = current?.id ?? null
+      history = current?.messages || []
+    }
+    follow(current !== shown)
+  })
+  signal.addEventListener('abort', chats.stop, { once: true })
+  const [legacy] = await Promise.all([get('conversation', db), chats.load()])
   if (signal.aborted) return
-  const threads = records || (legacy?.length ? [{ id: crypto.randomUUID(), messages: legacy }] : [])
+  // Two tabs that open the old conversation give it the same id, so it is kept once.
+  if (!threads.length && legacy?.length) threads = [{ id: 'conversation', messages: legacy }]
   async function saveChats() {
-    await set('agent-chats-v2', threads, db)
+    await chats.save(threads, [], recent)
     if (legacy) await del('conversation', db)
   }
-  let current =
+  current =
     routeData?.brief || state.id === null
       ? undefined
       : threads.find((t) => t.id === state.id) || threads[0]
   state.id = current?.id ?? null
-  let history = current?.messages || []
+  history = current?.messages || []
   function showTemplates(category = 'All') {
     const grid = screen.querySelector('.templateGrid')
     grid.replaceChildren()
@@ -501,7 +521,7 @@ export async function agent({
   $('agentImage').onclick = () =>
     sendPrompt(history.at(-1).content.slice(0, 2000), history.at(-2)?.photo?.image)
   $('resetDialog').onclick = async () => {
-    if (current) threads.splice(threads.indexOf(current), 1)
+    threads = threads.filter((item) => item !== current)
     switchChat()
     await saveChats().catch(() => toast('Could not remove the stored chat.'))
   }
@@ -511,6 +531,13 @@ export async function agent({
     if (signal.aborted) return
     live.hidden = !message
     live.textContent = message
+  }
+  follow = (changed) => {
+    if (signal.aborted) return
+    if (!changed) return navigation()
+    draw()
+    // The buttons of a finished chat stay off while this tab waits for a reply.
+    if (active) $('agentFilm').disabled = $('agentImage').disabled = true
   }
   $('agentModel').onchange = () => {
     say('')
@@ -577,10 +604,10 @@ export async function agent({
       history = [...history, user, { role: 'assistant', content: text }]
       state.draft = brief.value = ''
       inputs.clear()
-      if (current) threads.splice(threads.indexOf(current), 1)
-      current = { id: current?.id || crypto.randomUUID(), messages: history }
+      const rest = threads.filter((item) => item !== current)
+      current = { id: current?.id || crypto.randomUUID(), messages: history, updated: Date.now() }
       state.id = current.id
-      threads.unshift(current)
+      threads = [current, ...rest]
       draw()
       say('')
       brief.scrollIntoView({ block: 'nearest' })
