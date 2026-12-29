@@ -17,3 +17,7 @@ To start fresh, choose **Create sequence** and pick a starting image. A sequence
 For motion within the scene, see [Animate a photo](animate.md). **Draft AI video** opens a separate paid form for the selected shot.
 
 [Open Video](https://imagine-art.github.io/OpenKrea/#video) · [All tools](README.md)
+
+### Fit a sequence to a target duration
+
+In the sequence editor, open **Fit sequence duration**, enter a total length in whole seconds, and apply. The editor preserves relative shot lengths as closely as the one-to-ten-second limits allow, keeps camera paths and media, and respects the 90-second render limit. Use Undo to restore the previous timings.
