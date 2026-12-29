@@ -18,7 +18,7 @@
     "@benev/slate": "0.1.0-x.14",
     "@comfyorg/fbx-exporter-three": "1.0.2",
     "@floating-ui/dom": "1.6.12",
-    "@fontsource-variable/inter": "5.2.8",
+    "@fontsource-variable/inter": "6.0.0",
     "@google/model-viewer": "4.4.0",
     "@huggingface/transformers": "4.3.2",
     "@jsquash/avif": "2.1.1",
