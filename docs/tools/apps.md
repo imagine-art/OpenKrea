@@ -18,4 +18,17 @@ Each version has its own **Run history**. It records the outcome, timing and out
 
 **Export app** downloads an `openkrea-app/1` JSON file. Open it elsewhere with **Import app** and supply fresh media. Exported settings include text, prompts and hidden defaults. Review them before sharing. Hidden outputs still run, including any [paid steps](../api-keys.md), which require confirmation.
 
+## Run an app over a folder of photos
+
+An exported app can also run on your computer, over as many pictures as you like, with no server, model or provider key. It needs Node.js 22.23 or newer and a copy of this repository.
+
+```sh
+npm ci --prefix workspace --ignore-scripts
+npm run batch --prefix workspace -- examples/lake-postcard.json photos --out postcards
+```
+
+Pictures and `--out` are relative to the folder where you run the command. Add `--list` to see the settings, `--set 3.value="HELLO"` to change one, `--use 2=logo.png` to keep one picture on a second image input, and `--input 1` to say which input takes each photo.
+
+Batch runs image inputs, print and adjustment filters, blends and captions. Apps with model, video or audio steps are refused before anything runs. Results are 1024 px square PNG files, cropped as in Apps, and existing files are never replaced. Caption fonts come from your computer, so letter edges can differ slightly from the browser.
+
 [Open Apps](https://imagine-art.github.io/OpenKrea/#apps) · [All tools](README.md)
