@@ -12,6 +12,12 @@ Open a JPEG, PNG or WebP up to 25 MB to use **Edit image**, **Enhance** or **Mot
 
 ## Take your work with you
 
+To move everything at once, choose **Back up studio → Download backup**. The file holds your Realtime drawing and its undo history, Files with folders and Trash, saved projects and workflows, and layered documents. It does not hold provider keys or sign-ins. It does hold your pictures and prompts, so treat it as private.
+
+On the other browser or computer, open **Files → Back up studio → Restore from a backup**. The whole file is checked before anything is written. Restoring adds missing items and never replaces or removes what is already there; tick **Replace the Realtime drawing** if you want the drawing from the backup. Only restore backups that you made.
+
+The same panel shows how much browser storage is in use and can ask the browser not to clear it when space runs low.
+
 - **Export selection ZIP** includes an `index.json` with metadata such as tags and prompts. Without a selection, it exports the filtered file list. Split exports larger than 75 MB into smaller groups.
 - **Share** opens the device share sheet when supported. The fallback ZIP leaves out the index.
 - Download clips in the separate **Videos** section individually. **Edit** opens a saved clip in [Video Editor](video-editor.md).
