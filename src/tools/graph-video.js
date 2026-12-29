@@ -33,7 +33,6 @@ function joinSound(parts, total) {
   })
   for (const { audio, offset } of parts) {
     if (!audio) continue
-    if (audio.numberOfChannels > 2) throw Error('Use mono or stereo sound for a workflow clip.')
     for (let channel = 0; channel < 2; channel++) {
       const data = audio.getChannelData(Math.min(channel, audio.numberOfChannels - 1))
       joined.copyToChannel(data, channel, Math.round(offset * rate))

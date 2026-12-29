@@ -1,8 +1,8 @@
+import { stereo } from './surround.js'
+
 export function wav(buffer, start, end, gain, fade) {
   const rate = buffer.sampleRate
-  const inputs = Array.from({ length: Math.min(2, buffer.numberOfChannels) }, (_, i) =>
-    buffer.getChannelData(i),
-  )
+  const inputs = stereo(buffer)
   const channels = inputs.length
   const first = Math.round(start * rate)
   const frames = Math.min(buffer.length, Math.round(end * rate)) - first

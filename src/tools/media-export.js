@@ -61,7 +61,7 @@ export async function encodeFrames({ canvas, total, format, signal, progress, dr
       (webm ? 'Opus' : 'AAC') +
         ' audio encoding is unavailable. Choose ' +
         (webm ? 'MP4' : 'WebM') +
-        ' or uncheck Include audio.',
+        ' or export without sound.',
     )
   }
   const target = new ArrayBufferTarget()
