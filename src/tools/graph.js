@@ -21,6 +21,7 @@ import {
   readPrompt,
   renderGraph,
   graphRenders,
+  graphIssue,
   portableGraph,
   processNode,
   releaseKey,
@@ -747,7 +748,8 @@ export async function graph({
       const project = projectRecord(true)
       await update(projectsKey, (rows = []) => [project, ...rows.filter((p) => p.id !== project.id)], db)
       await set('graph-v1', { lastProject: project.id }, db)
-      toast('Graph saved in this browser.')
+      const issue = graphIssue(project.entries)
+      toast(issue ? 'Graph saved as a draft. ' + issue : 'Graph saved in this browser.')
     } catch (e) {
       note(e.name === 'QuotaExceededError' ? 'Storage full. Download a project file instead.' : e.message)
     } finally {

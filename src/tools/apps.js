@@ -19,6 +19,7 @@ import {
   isOutput,
   needsComfy,
   portableGraph,
+  graphIssue,
   projectsKey,
   releaseKey,
 } from './pipeline.js'
@@ -339,6 +340,7 @@ export async function projectTabs(ctx, host) {
       el.querySelector('small').textContent =
         row.entries.length +
         ' nodes' +
+        (projects && graphIssue(row.entries) ? ' · Draft' : '') +
         (row.version && !row.starter ? ' · v' + row.version : '') +
         (scope(row) === 'Paid media' ? ' · Paid media' : '') +
         (scope(row) === 'Browser effects' ? ' · On device' : '') +

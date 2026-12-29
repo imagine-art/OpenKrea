@@ -237,9 +237,21 @@ export function portableGraph(nodes) {
   return entries
 }
 
+// Why a saved draft cannot run yet, or nothing for a complete graph.
+export function graphIssue(nodes) {
+  try {
+    portableGraph(nodes)
+  } catch (error) {
+    return error.message
+  }
+}
+
 function portableNodes(nodes) {
   const ids = new Set()
   return nodes.map((n) => {
+    const loose = Array.isArray(n.parents) ? n.parents.findIndex((p) => Array.isArray(p) && !p.length) : -1
+    if (loose >= 0 && Object.hasOwn(modules, n.type) && Number.isSafeInteger(n.id))
+      throw Error('Invalid node or port: ' + n.type + ' #' + n.id + ' needs one wire on input ' + (loose + 1) + '.')
     if (
       !Number.isSafeInteger(n.id) ||
       n.id <= 0 ||
