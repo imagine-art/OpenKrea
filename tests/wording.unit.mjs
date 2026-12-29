@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
 import test from 'node:test'
@@ -11,7 +12,7 @@ const text = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 const normalize = value => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
 test('every tool has a short introduction and a concrete starting point', () => {
-  assert.deepEqual(Object.keys(toolStarts).sort(), Object.keys(builtinTools).filter(id => id !== 'home').sort())
+  assert.deepEqual(Object.keys(toolStarts).sort(), [...Object.keys(builtinTools).filter(id => id !== 'home'), 'app'].sort())
   for (const [id, [line, example, selector]] of Object.entries(toolStarts)) {
     assert.ok(line.length < 48 && line.endsWith('.'), id)
     assert.ok(example.length > 24 && selector, id)
@@ -20,7 +21,7 @@ test('every tool has a short introduction and a concrete starting point', () => 
 
 test('every offline guide item has its current name and a pair of distinct local pictures', async () => {
   const rows = globalThis.screenGuide
-  const screens = await text('docs/local-screen-check.md')
+  const screens = await text('docs/media-sources.md')
   const inventory = [...screens.matchAll(/^\| `(#[^`]*)` \|/gm)].map(m => m[1])
   assert.deepEqual(rows.map(row => row[1]), inventory)
   const seen = new Set()
@@ -43,12 +44,9 @@ test('every offline guide item has its current name and a pair of distinct local
 
 test('headings, prompts, templates and controls avoid distinctive retained public wording', async () => {
   // Only compare retained public labels. Ignore common short actions and route lists.
-  const inventory = await text('docs/public-screen-inventory.md')
-  const publicLabels = new Set(
-    [...inventory.matchAll(/^(?:\| H[1-6] \| ([^|]+) \||- \[ \] ([^\[\n]+)$)/gm)]
-      .map(match => normalize(match[1] || match[2]))
-      .filter(label => label.length >= 12),
-  )
+  // Preserve the normalized label set without publishing the retired site inventory.
+  const publicLabels = new Set((await text('tests/wording.sha256')).trim().split('\n'))
+  const digest = value => createHash('sha256').update(value).digest('hex')
   assert.ok(publicLabels.size >= 30)
   const local = [
     ...Object.values(builtinTools).map(tool => tool.label),
@@ -72,6 +70,6 @@ test('headings, prompts, templates and controls avoid distinctive retained publi
     // Read static markup from the tools without evaluating template expressions.
     for (const match of source.matchAll(/(?:'|`)(<[^'`]+>)(?:'|`)/g)) collect(parseFragment(match[1]))
   }
-  const overlaps = new Set(local.map(normalize).filter(label => publicLabels.has(label)))
+  const overlaps = new Set(local.map(normalize).filter(label => publicLabels.has(digest(label))))
   assert.deepEqual([...overlaps], [])
 })
