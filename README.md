@@ -50,6 +50,8 @@ npm run dev
 
 Open the address printed in your terminal. For **Docker**, run `docker compose up --build` from the repository root and open `http://127.0.0.1:8080/`. Both serve the browser studio. See [self-hosting](docs/self-hosting.md) to connect a runner.
 
+Prefer a small canvas to build on? Try [Sketch](apps/sketch/README.md), a separate app where the preview follows every stroke.
+
 ## What runs where
 
 | Task | In the browser | With a local model | With a provider key |

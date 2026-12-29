@@ -1,11 +1,13 @@
 name: Check browser studio and publish on request
 on:
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   check:
+    uses: ./.github/workflows/check.yml
+  build:
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -15,15 +17,12 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps chromium
-      - run: npm test
+      - run: npm run build
       - run: node docs/build-screen-guide.mjs --site
       - uses: actions/upload-pages-artifact@v4
-        if: github.event_name == 'workflow_dispatch'
         with: { path: dist }
   publish:
-    needs: check
-    if: github.event_name == 'workflow_dispatch'
+    needs: build
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
     environment:
