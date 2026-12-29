@@ -281,18 +281,34 @@ export async function openMeshStudio({
     $('meshRedo').disabled = !history.hasRedo()
   }
 
+  // An empty line keeps its height. Otherwise leaving a field moves the button
+  // that is being pressed, and the click is lost.
+  function savedNote(message) {
+    if (message) $('meshSaved').hidden = false
+    $('meshSaved').textContent = message || '\u00a0'
+  }
+
   function remember(next) {
     doc = next
     history.push(doc)
-    $('meshSaved').hidden = true
+    savedNote()
     buttons()
+  }
+
+  // Turning the model is its own step, even when the next edit or an undo
+  // comes before the camera has settled.
+  function keepView() {
+    if (!cameraTimer) return
+    clearTimeout(cameraTimer)
+    cameraTimer = 0
+    remember({ ...doc, camera: camera() })
   }
 
   function moved(event) {
     if (event.detail.source !== 'user-interaction' || event.target !== viewer || host.inert) return
     clearTimeout(cameraTimer)
     cameraTimer = setTimeout(() => {
-      if (!signal.aborted && !host.inert) remember(snapshot())
+      if (!signal.aborted && !host.inert) keepView()
     }, 200)
   }
 
@@ -301,6 +317,7 @@ export async function openMeshStudio({
   async function show(next, record = true) {
     if (signal.aborted) return false
     clearTimeout(cameraTimer)
+    cameraTimer = 0
     host.inert = true
     let replacement, candidate
     try {
@@ -405,7 +422,10 @@ export async function openMeshStudio({
   if (!layerId) await show(defaults)
   if (signal.aborted || !doc) return
 
-  const edit = (patch) => show({ ...snapshot(), ...patch })
+  const edit = (patch) => {
+    keepView()
+    return show({ ...snapshot(), ...patch })
+  }
   const front = (source) => edit({
     ...(doc.glb ? { ...defaults, camera: null, orbiting: false } : {}),
     glb: null, parts: null, part: 0, front: source, picked: true, right: null, top: null, solid: false,
@@ -419,22 +439,23 @@ export async function openMeshStudio({
   const saveProject = $('meshSave')
   studioShortcuts({ signal, undo, redo, save: saveProject })
   async function travel(action, reverse) {
+    keepView()
     history[action]()
     if (!await show(history.current(), false)) history[reverse]()
     if (signal.aborted) return
-    $('meshSaved').hidden = true
+    savedNote()
     buttons()
   }
   undo.onclick = () => travel('undo', 'redo')
   redo.onclick = () => travel('redo', 'undo')
   saveProject.onclick = async () => {
-    clearTimeout(cameraTimer)
+    keepView()
     host.inert = true
     try {
       await set(projectKey, { ...project(), layerId }, db)
       if (!signal.aborted) {
-        $('meshOpen').hidden = $('meshSaved').hidden = false
-        $('meshSaved').textContent = 'Edits saved in this browser.'
+        $('meshOpen').hidden = false
+        savedNote('Edits saved in this browser.')
         info.textContent = 'Project saved in this browser.'
       }
     } catch {
@@ -447,8 +468,7 @@ export async function openMeshStudio({
     host.inert = true
     try {
       if (!await restore(await get(projectKey, db), doc.paid)) return
-      $('meshSaved').hidden = false
-      $('meshSaved').textContent = 'Project and controls restored.'
+      savedNote('Project and controls restored.')
       info.textContent = 'Saved project restored. ' + info.textContent
     } catch {
       if (!signal.aborted) toast('Could not read the project. Open the source pictures again.')
@@ -525,12 +545,20 @@ export async function openMeshStudio({
     try {
       // model-viewer pauses offscreen scenes. Bring it back before taking a
       // frame, including when a phone user is at the bottom of the controls.
-      if (!viewer.modelIsVisible) demo.scrollIntoView({ block: 'center', behavior: 'instant' })
-      await viewer.updateComplete
-      viewer[$needsRender]()
-      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
-      signal.throwIfAborted()
-      if (!viewer.modelIsVisible) throw Error('Scroll to the model and try saving the view again.')
+      // Its own visibility flag follows a scroll later, so check the position too.
+      const box = viewer.getBoundingClientRect()
+      if (!viewer.modelIsVisible || box.bottom <= 0 || box.top >= innerHeight)
+        demo.scrollIntoView({ block: 'center', behavior: 'instant' })
+      let drawn = false
+      for (const end = performance.now() + 2000; !drawn && performance.now() < end;) {
+        const visible = viewer.modelIsVisible
+        await viewer.updateComplete
+        viewer[$needsRender]()
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+        signal.throwIfAborted()
+        drawn = visible && viewer.modelIsVisible
+      }
+      if (!drawn) throw Error('Scroll to the model and try saving the view again.')
       const image = viewer.toDataURL('image/png')
       if (action === 'file') {
         await savePicture({ allFiles, filesReady, storeFiles }, image, '3D view')
