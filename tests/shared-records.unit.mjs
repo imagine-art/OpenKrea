@@ -47,6 +47,10 @@ function storage() {
   return { db, data }
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 60))
+// News from another tab can take longer on a busy computer. The checks after this still fail when it never comes.
+async function until(ready) {
+  for (const end = Date.now() + 5000; !ready() && Date.now() < end; ) await settle()
+}
 async function tab(db, key = 'data') {
   const view = { rows: [] }
   view.records = sharedRecords(key, db, (rows, remote) => {
@@ -63,7 +67,7 @@ test('two tabs that save at the same moment keep both new files', async () => {
   const [a, b] = [await tab(db), await tab(db)]
   await Promise.all([a.records.save([{ id: 'a' }]), b.records.save([{ id: 'b' }])])
   assert.deepEqual(data.get('data').map((row) => row.id).sort(), ['a', 'b'])
-  await settle()
+  await until(() => a.rows.length > 1 && b.rows.length > 1)
   for (const { rows } of [a, b]) assert.deepEqual(rows.map((row) => row.id).sort(), ['a', 'b'])
   a.records.stop()
   b.records.stop()
@@ -92,11 +96,11 @@ test('undo in one tab keeps the boards and names that another tab saved', async 
   const second = await revisions(db, options)
   second.boards.unshift({ id: 'b', name: 'Forest', items: [] })
   await second.save('b')
-  await settle()
+  await until(() => first.boards.length > 1)
   assert.deepEqual(names(first.boards), ['Forest', 'Harbor'])
   second.boards.find((board) => board.id === 'a').name = 'Quiet harbor'
   await second.save('b')
-  await settle()
+  await until(() => names(first.boards).includes('Quiet harbor'))
   first.boards.find((board) => board.id === 'a').items = ['one', 'two']
   await first.save('a')
   assert.equal(first.step(true), 'a')
@@ -139,7 +143,7 @@ test('a copied community board joins the boards of other tabs in one transaction
   await files.records.save([{ id: 'photo' }], community.changes('b'))
   assert.deepEqual(names(data.get('moodboards-v1')), ['Copied', 'Harbor'])
   assert.equal(data.get('moodboards-cursor-v1').id, 'b')
-  await settle()
+  await until(() => other.rows.length > 1)
   assert.deepEqual(names(other.rows), ['Copied', 'Harbor'])
   access.abort()
   for (const { records } of [files, other]) records.stop()
