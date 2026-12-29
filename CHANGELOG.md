@@ -9,6 +9,7 @@ Each version links to its release notes, downloads and checksums. For work still
 ### Fixes
 
 - A Realtime tab that is behind no longer writes over a newer drawing saved by another tab. It asks which one to keep.
+- Creating a folder in Files no longer removes folders created in another tab.
 
 ### Studio backup
 

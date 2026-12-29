@@ -402,9 +402,8 @@ export async function library(ctx) {
     const name = folderName(prompt('Folder name. Use a slash for nested folders.') || '')
     if (!name) return
     const path = folderName([folder, name].filter(Boolean).join('/'))
-    const updated = [...new Set([...folders, path])]
-    await set(foldersKey, updated, db)
-    folders = updated
+    // Add to the stored list, which another tab may have added to.
+    await update(foldersKey, (stored = []) => (folders = [...new Set([...stored, ...folders, path])]), db)
     navigate(path)
   })
   $('studioBackup').onclick = safe(async () => {
