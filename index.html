@@ -401,6 +401,12 @@
     </dialog>
     <input id="imageFile" type="file" hidden accept="image/png,image/jpeg,image/webp" />
     <input id="projectFile" type="file" hidden accept=".json" />
+    <div id="canvasConflict" role="alert" hidden>
+      <p>Another tab saved a newer drawing. Changes made here are not saved.</p>
+      <button id="conflictDownload">Download this drawing</button>
+      <button id="conflictLoad">Load the newer drawing</button>
+      <button id="conflictKeep">Replace it with this one</button>
+    </div>
     <div id="toast" role="status" hidden></div>
     <script type="module" src="./src/main.js"></script>
   </body>

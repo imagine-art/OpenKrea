@@ -4,7 +4,7 @@ import './shell.css'
 import './tools/live-video.css'
 import { shell } from './shell.js'
 import Konva from 'konva'
-import { createStore, getMany, setMany } from 'idb-keyval'
+import { createStore } from 'idb-keyval'
 import {
   createIcons,
   FolderOpen,
@@ -32,6 +32,7 @@ import {
 import { examples, looks } from './art.js'
 import { fitFrame, printFrame } from './tools/live-frame.js'
 import { canvasSession, readSession } from './tools/live-project.js'
+import { canvasStore } from './tools/canvas-store.js'
 import { setupEngine } from './runner.js'
 
 const $ = (id) => document.getElementById(id)
@@ -568,9 +569,10 @@ let history = [],
   writes = 0,
   content = 0,
   storedContent = -1,
+  opening = true,
   store
 try {
-  store = createStore('openkrea-studio', 'project')
+  store = canvasStore(createStore('openkrea-studio', 'project'))
 } catch {
   $('saveState').textContent = 'Export to save'
 }
@@ -597,8 +599,14 @@ function saveWorkspace() {
   const version = content
   const entries = [['workspace', workspace]]
   if (storedContent !== version) entries.push(['current', canvasSession(history, cursor)])
-  setMany(entries, store)
-    .then(() => {
+  // Writing back the drawing that just opened is not an edit.
+  store
+    .save(entries, !opening && storedContent !== version)
+    .then((saved) => {
+      if (!saved) {
+        $('canvasConflict').hidden = false
+        return message('Not saved')
+      }
       storedContent = version
       message('Saved locally')
     })
@@ -956,7 +964,7 @@ const notifyEdit = setupEngine({ $, flatten, toast, decode, showResult, changeEn
 refreshIcons()
 async function init() {
   try {
-    const [saved, workspace] = store ? await getMany(['current', 'workspace'], store) : []
+    const [saved, workspace] = store ? await store.load() : []
     if (!saved) return await restore(examples[0])
     const session = readSession(saved)
     history = session.history
@@ -970,4 +978,19 @@ async function init() {
     await restore(examples[0])
   }
 }
-init().then(() => shell({ $, save, toast, flatten, place, resize, runner: notifyEdit }))
+$('conflictLoad').onclick = () => location.reload()
+$('conflictDownload').onclick = () => $('saveProject').click()
+$('conflictKeep').onclick = async () => {
+  try {
+    await store.takeOver()
+  } catch {
+    return toast('Could not save here. Download your drawing before leaving.')
+  }
+  $('canvasConflict').hidden = true
+  storedContent = -1
+  saveWorkspace()
+}
+init().then(() => {
+  opening = false
+  return shell({ $, save, toast, flatten, place, resize, runner: notifyEdit })
+})
