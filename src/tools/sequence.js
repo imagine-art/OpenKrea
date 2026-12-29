@@ -10,6 +10,7 @@ import { annotateFrame } from './sequence-annotate.js'
 import { sceneCamera, pathPanel } from './scene-camera.js'
 import { sceneHistory } from './scene-history.js'
 import { readProject, saveProject } from './saved-projects.js'
+import { fitDuration } from './sequence-retime.js'
 import './sequence.css'
 const project = 'video-sequence-v1'
 const options = (items) => items.map((item) => '<option>' + item + '</option>').join('')
@@ -68,6 +69,7 @@ export async function sequence(context) {
       <div class="seqTransport"><button data-play>Play</button><input aria-label="Sequence time" type="range" min="0" step="0.01"><output></output><button data-still>Save frame</button></div>
       <div class="seqStrip" aria-label="Shots"></div>
       <div class="seqTools"><button data-add>+ Add shot</button><button data-upload>Upload</button><button data-duplicate>Duplicate</button><button data-earlier>Earlier</button><button data-later>Later</button><button data-delete>Remove</button></div>
+      <details class="seqPanel" data-fit><summary>Fit sequence duration</summary><label>Target total (seconds) <input type="number" step="1" aria-label="Target total duration"></label><button data-fit-apply>Apply duration</button><small>Retimes shots proportionally; each shot stays between 1 and 10 seconds. The render limit is 90 seconds. Undo restores the previous timing.</small></details>
       <details class="seqPanel" data-path></details>
       <details class="seqPanel" data-elements></details>
       <details class="seqPanel" data-looks></details>
@@ -263,6 +265,10 @@ export async function sequence(context) {
     selectShot(i)
     const active = strip.children[i]
     strip.scrollLeft = active.offsetLeft - strip.offsetLeft - 10
+    const target = $('[aria-label="Target total duration"]')
+    target.min = shots.length
+    target.max = Math.min(90, shots.length * 10)
+    target.value = Math.min(total(), +target.max)
     for (const key of ['add', 'upload', 'duplicate']) btn(key).disabled = shots.length >= 16
   }
   const name = $('[aria-label="Sequence name"]')
@@ -318,6 +324,20 @@ export async function sequence(context) {
     current().seconds = +btn('time').value
     refresh(selected)
     record()
+  }
+  btn('fit-apply').onclick = () => {
+    if (signal.aborted || job) return
+    const input = $('[aria-label="Target total duration"]')
+    try {
+      const result = fitDuration(shots.map(s => s.seconds), input.valueAsNumber)
+      if (result.every((seconds, i) => seconds === shots[i].seconds)) return note('Sequence already matches that duration.')
+      result.forEach((seconds, i) => { shots[i].seconds = seconds })
+      refresh(selected)
+      record()
+      note('Sequence fitted to ' + total() + ' seconds.')
+    } catch (error) {
+      note(error.message)
+    }
   }
   btn('join').onchange = () => {
     current().transition = btn('join').value
