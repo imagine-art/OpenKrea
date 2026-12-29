@@ -48,7 +48,7 @@ test('surround channels reach the matching side without clipping', () => {
 
 test('Video Editor exports a 5.1 film with its center channel', async ({ page }) => {
   await page.goto('/#video-editor')
-  await page.locator('.movieDesk input[type=file]').setInputFiles(surroundFilm)
+  await page.getByLabel('Choose video').setInputFiles(surroundFilm)
   await expect(page.locator('.movieProps fieldset')).toBeEnabled()
   await page.locator('[name=format]').selectOption('webm')
   await page.locator('[data-export]').click()
