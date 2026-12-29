@@ -91,6 +91,11 @@ test('trim, effect, gain and mix settings survive reopening with byte-identical 
   await expect(mix.locator('.laneEdit').first()).toBeVisible()
   await page.getByLabel('Mix length').fill('2')
   await page.getByLabel('Mix length').press('Tab')
+  const lane = mix.locator('.motionAudio').first()
+  for (const name of ['Audio fade in', 'Audio fade out']) {
+    await lane.getByLabel(name).fill('0.2')
+    await lane.getByLabel(name).press('Tab')
+  }
   const original = await download(page,button(mix,'Download mix WAV'))
   await button(mix,'Save draft').click()
   await expect(mix.locator('[role=status]').first()).toContainText('Saved draft')
@@ -98,6 +103,9 @@ test('trim, effect, gain and mix settings survive reopening with byte-identical 
   await mode(page,'mix').click()
   await button(mix,'Reopen draft').click()
   await expect(page.getByLabel('Mix length')).toHaveValue('2')
+  const reopened = mix.locator('.motionAudio').first()
+  await expect(reopened.getByLabel('Audio fade in')).toHaveValue('0.2')
+  await expect(reopened.getByLabel('Audio fade out')).toHaveValue('0.2')
   expect((await download(page,button(mix,'Download mix WAV'))).equals(original)).toBe(true)
 })
 

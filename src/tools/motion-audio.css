@@ -39,7 +39,7 @@
   }
   & .laneFields {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
     margin-bottom: 8px;
   }
@@ -47,6 +47,9 @@
     display: grid;
     gap: 4px;
     color: #bcbdc6;
+  }
+  & .laneFields label:has(input[type=range]) {
+    order: 1;
   }
   & .laneFields input {
     width: 100%;
@@ -78,6 +81,9 @@
   }
   .motionAudio .laneFields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .motionAudio .laneFields label:has(input[type=range]) {
+    order: 0;
   }
 }
 @media (max-width: 800px) {

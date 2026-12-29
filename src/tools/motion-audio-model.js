@@ -42,7 +42,14 @@ export function parseTrack(track, seconds) {
   assert([start, end, offset, volume].every(Number.isFinite))
   assert(start >= 0 && start < end && end <= duration && end - start >= 0.0099)
   assert(offset >= 0 && offset <= seconds - 0.01 && volume >= 0 && volume <= 200)
-  return { name, src, start, end, offset, volume }
+  const clean = { name, src, start, end, offset, volume }
+  for (const key of ['fadeIn', 'fadeOut']) {
+    const value = track[key]
+    if (value === undefined) continue
+    assert(Number.isFinite(value) && value >= 0 && value <= maxDuration)
+    if (value) clean[key] = value
+  }
+  return clean
 }
 export function unpack(src) {
   const { length, channels } = waveInfo(src)
@@ -65,8 +72,12 @@ export function mixChannel(source, dest, track, clip = true) {
     source.length - first,
     dest.length - start,
   )
+  // Anchor both ramps to the audible section, even when the timeline cuts it short.
+  const attack = Math.round((track.fadeIn || 0) * rate)
+  const release = Math.round((track.fadeOut || 0) * rate)
   for (let i = 0; i < count; i++) {
-    const sample = (source[first + i] * track.volume) / 100
+    const gain = Math.min(1, attack ? i / attack : 1, release ? (count - 1 - i) / release : 1)
+    const sample = (source[first + i] * track.volume * gain) / 100
     dest[start + i] = clip ? Math.max(-1, Math.min(1, sample)) : sample
   }
 }

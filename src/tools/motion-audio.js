@@ -58,6 +58,8 @@ export function audioLane({
       <label>Out (s)<input type="number" step="0.01" min="0.01" aria-label="Audio out"></label>
       <label>Offset (s)<input type="number" step="0.01" min="0" aria-label="Audio offset"></label>
       <label>Volume <span><input type="range" min="0" max="200" aria-label="Audio volume"><output></output></span></label>
+      <label>Fade in (s)<input type="number" step="0.01" min="0" max="${maxDuration}" aria-label="Audio fade in"></label>
+      <label>Fade out (s)<input type="number" step="0.01" min="0" max="${maxDuration}" aria-label="Audio fade out"></label>
     </div>
     <div class="laneToolbar">
       <small></small><button data-audio-wav>Mix WAV</button><button data-remove-audio>Remove audio</button>
@@ -72,7 +74,7 @@ export function audioLane({
     picker = $('[type=file]'),
     panel = $('.laneEdit')
   const fields = [...host.querySelectorAll('.laneFields input')]
-  const [start, end, offset, volume] = fields
+  const [start, end, offset, volume, fadeIn, fadeOut] = fields
   let track,
     seconds,
     buffer,
@@ -128,6 +130,8 @@ export function audioLane({
     end.value = track.end
     offset.value = track.offset
     volume.value = track.volume
+    fadeIn.value = track.fadeIn ?? 0
+    fadeOut.value = track.fadeOut ?? 0
     $('output').textContent = track.volume + '%'
     const used = Math.min(seconds - track.offset, track.end - track.start)
     $('small').textContent =
@@ -139,9 +143,11 @@ export function audioLane({
   }
   function edit(target) {
     const values = fields.map((el) => el.valueAsNumber)
-    const [a, b, o, v] = values
+    const [a, b, o, v, attack, release] = values
     if (
       !values.every(Number.isFinite) ||
+      !fadeIn.checkValidity() ||
+      !fadeOut.checkValidity() ||
       a < 0 ||
       b - a < 0.0099 ||
       b > buffer.duration ||
@@ -153,15 +159,22 @@ export function audioLane({
       start.value = track.start
       end.value = track.end
       offset.value = track.offset
+      fadeIn.value = track.fadeIn ?? 0
+      fadeOut.value = track.fadeOut ?? 0
       return note(
-        'Check the audio range and offset. The selected sound must start inside the ' +
+        'Check the audio range, offset and fades (0–45 s). The selected sound must start inside the ' +
           medium +
           '.',
       )
     }
-    commit({ ...track, start: a, end: b, offset: o, volume: v }, target)
+    const next = { ...track, start: a, end: b, offset: o, volume: v }
+    if (attack) next.fadeIn = attack
+    else delete next.fadeIn
+    if (release) next.fadeOut = release
+    else delete next.fadeOut
+    commit(next, target)
   }
-  for (const input of [start, end, offset]) input.onchange = () => edit()
+  for (const input of [start, end, offset, fadeIn, fadeOut]) input.onchange = () => edit()
   volume.oninput = () => edit(volume)
   $('[data-add-audio]').onclick = () => {
     stop()

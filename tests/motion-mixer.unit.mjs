@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { fixture } from './sound-fixture.mjs'
 import { combineTracks, mixer } from '../src/tools/motion-mixer.js'
 import { parseMotion, createMotion } from '../src/tools/motion-engine.js'
-import { assignTracks, soundtrack, rate } from '../src/tools/motion-audio-model.js'
+import { assignTracks, soundtrack, rate, mixChannel, parseTrack } from '../src/tools/motion-audio-model.js'
 
 // An in-memory PCM sink for checking channel arithmetic without a browser.
 class Samples {
@@ -16,6 +16,30 @@ class Samples {
   getChannelData(index) { return this.data[index] }
 }
 globalThis.AudioBuffer = Samples
+
+test('fades follow the audible samples after trimming, offset and timeline clipping', () => {
+  const source = new Float32Array(10).fill(1)
+  const output = new Float32Array(7)
+  const track = { start: 2 / rate, end: 10 / rate, offset: 2 / rate, volume: 50 }
+  mixChannel(source, output, { ...track, fadeIn: 2 / rate, fadeOut: 2 / rate })
+  assert.deepEqual([...output], [0, 0, 0, 0.25, 0.5, 0.25, 0])
+  mixChannel(source, output, { ...track, fadeIn: 4 / rate, fadeOut: 4 / rate })
+  assert.deepEqual([...output], [0, 0, 0, 0.125, 0.25, 0.125, 0])
+  mixChannel(source, output, track)
+  assert.deepEqual([...output], [0, 0, 0.5, 0.5, 0.5, 0.5, 0.5])
+})
+
+test('motion projects round-trip independent fades and reject invalid durations', async () => {
+  const src = 'data:audio/wav;base64,' + (await fixture()).buffer.toString('base64')
+  const track = { name: 'Room', src, start: 0, end: 1, offset: 0, volume: 100 }
+  const project = createMotion()
+  assignTracks(project, [{ ...track, fadeIn: 0.2 }, { ...track, fadeOut: 0.5 }])
+  assert.deepEqual(parseMotion(JSON.parse(JSON.stringify(project))), project)
+  assert.deepEqual(parseTrack({ ...track, fadeIn: 0 }, 1), track)
+  for (const value of [-1, 46, null, '1', Infinity, NaN]) {
+    assert.throws(() => parseTrack({ ...track, fadeOut: value }, 1), /Invalid audio/)
+  }
+})
 
 test('waveform sum duplicates mono to stereo and clips after summing', () => {
   const mono = new Samples({ numberOfChannels: 1, sampleRate: rate, length: 2 })

@@ -44,6 +44,32 @@ async function set(lane, label, value) {
   await input.press('Tab')
 }
 
+test('track fades survive a reload and shape the downloaded mix', async ({ page: p }) => {
+  await start(p)
+  const lane = p.locator('.seqSound .motionAudio').first()
+  await lane.getByLabel('Audio recording').setInputFiles(await fixture())
+  await expect(lane.locator('.laneWave canvas').first()).toBeAttached()
+  await set(lane, 'in', '.1')
+  await set(lane, 'out', '.8')
+  await set(lane, 'fade in', '.2')
+  await set(lane, 'fade out', '.2')
+  await set(lane, 'fade out', '-1')
+  await expect(lane.getByLabel('Audio fade out')).toHaveValue('0.2')
+  await p.locator('[data-store]').click()
+  await expect(p.locator('.seqFoot')).toContainText('Project saved')
+  await p.reload()
+  await p.locator('#sequenceRestore').click()
+  await p.locator('.seqSound summary').click()
+  await expect(lane.getByLabel('Audio fade in')).toHaveValue('0.2')
+  await expect(lane.getByLabel('Audio fade out')).toHaveValue('0.2')
+  await lane.screenshot({ path: test.info().outputPath('track-fades.png') })
+  const wave = await fetchBytes(p, p.getByRole('button', { name: 'Download mix WAV' }))
+  const [, first, middle, last] = await levels(p, wave, [0, 0.3, 0.62])
+  expect(middle).toBeGreaterThan(0.15)
+  expect(first).toBeLessThan(middle * 0.3)
+  expect(last).toBeLessThan(middle * 0.3)
+})
+
 test('two sequence tracks keep levels and timing through a project restore, export, cut and color edit', async ({
   page: p,
 }) => {

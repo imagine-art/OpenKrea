@@ -274,6 +274,10 @@ test('Template handoff excludes recordings and restores the local mix on review'
   page: p,
 }) => {
   await importAudio(p)
+  for (const name of ['Audio fade in', 'Audio fade out']) {
+    await field(p, name).fill('0.1')
+    await field(p, name).press('Tab')
+  }
   await button(p, 'library').click()
   await p.locator('.templateLibrary summary').click()
   const packet = JSON.parse((await download(p, 'save-request')).toString())
@@ -291,6 +295,8 @@ test('Template handoff excludes recordings and restores the local mix on review'
   await expect(field(p, 'Motion name')).toHaveValue('Adjusted')
   await expect(track(p)).toContainText('sample.wav')
   await expect(track(p)).toContainText('0.40 s in video')
+  await expect(field(p, 'Audio fade in')).toHaveValue('0.1')
+  await expect(field(p, 'Audio fade out')).toHaveValue('0.1')
 })
 
 test('multiple tracks retain independent edits, survive reopening and use one clock for WAV and video', async ({ page: p }) => {

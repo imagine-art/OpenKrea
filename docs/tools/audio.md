@@ -14,6 +14,8 @@ Trim a recording or a video soundtrack, apply an effect and mix two tracks in yo
 
 In **Mix**, set **Mix length** to 12 seconds. Add the voice clip on one track and a recording of room sounds on the other with **Add audio**. Set the voice **Offset** to 1 second so the room sounds begin first. Lower the room track’s **Volume** and choose **Play mix** to check the balance.
 
-The mix can last 1–90 seconds. Each imported track can be up to 45 seconds long. **Record** captures up to 30 seconds with microphone permission. The mix is temporary, so choose **Download mix WAV** or **Save mix to Files** before closing the tab.
+In **Mix**, **Motion** and **Sequence**, set **Fade in** and **Fade out** in seconds on each track. For example, set **Fade out** to 1 to lower the room sound over the last second. Fades follow the audible part of the track after trimming and offsetting. If the project ends early, the fade ends there too. Overlapping fades use the quieter level. Set either field to 0 to turn that fade off.
+
+The mix can last 1–90 seconds. Each imported track can be up to 45 seconds long. **Record** captures up to 30 seconds with microphone permission. Save a draft to keep the tracks editable, or choose **Download mix WAV** or **Save mix to Files** for the finished mix.
 
 [Open Audio](https://imagine-art.github.io/OpenKrea/#audio) · [All tools](README.md)
