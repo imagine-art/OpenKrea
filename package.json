@@ -53,7 +53,7 @@
     "mp4-muxer": "5.2.2",
     "mp4box": "2.6.0",
     "onnxruntime-web": "1.30.0",
-    "p-queue": "9.0.1",
+    "p-queue": "10.0.0",
     "parse5": "8.1.1",
     "pica": "7.1.1",
     "playcanvas": "2.11.0",
