@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { priceCheck, priceList, quote } from './imagineart-fixture.mjs'
 
 const token = 'private-test-launcher-token'
 const origin = 'http://127.0.0.1:43876'
@@ -47,6 +48,10 @@ async function launcher(page, extra = {}) {
       }
       if (state.installing) state.sentProgress = true
       return route.fulfill({ json: state })
+    }
+    if (req.url() === origin + '/media') {
+      expect(req.postDataJSON()).toEqual(priceCheck)
+      return route.fulfill({ json: priceList })
     }
     calls.push(req.postDataJSON())
     if (req.url() === origin + '/install') {
@@ -399,6 +404,7 @@ for (const [provider, name] of [
       await page.locator('#description').fill('A blue vase beside a window')
       await page.locator('#submit').click()
       await expect(page.locator('#charge')).toContainText(name)
+      if (provider === 'imagineart') await expect(page.locator('#charge')).toContainText('$0.05')
       await expect(page.locator('#reviewedText')).toHaveText('A blue vase beside a window')
       await page.locator('#cancel').click()
       await expect(page.locator('#reviewedText')).toBeEmpty()
@@ -408,7 +414,9 @@ for (const [provider, name] of [
       await page.locator('#submit').click()
       await page.locator('#confirm').click()
       await expect(page.locator('#imageHistory article')).toHaveCount(1)
-      expect(calls).toEqual([{ provider, prompt: 'A blue vase beside a window' }])
+      expect(calls).toEqual([{
+        provider, prompt: 'A blue vase beside a window', ...(provider === 'imagineart' && { quote }),
+      }])
       await page.goto('./#files')
       await expect(page.locator('#filesList article')).toHaveCount(1)
       await page.reload()
@@ -533,7 +541,7 @@ for (const provider of ['fal', 'replicate', 'imagineart']) {
       await page.locator('#generate').click()
       await page.locator('#confirm').click()
       await expect(page.locator('#mode')).toHaveText('Generated')
-      expect(calls).toEqual([{ provider, prompt }])
+      expect(calls).toEqual([{ provider, prompt, ...(provider === 'imagineart' && { quote }) }])
       expect(
         await page
           .locator('#preview')

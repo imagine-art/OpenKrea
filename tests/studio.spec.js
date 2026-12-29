@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { priceCheck, priceList, quote } from './imagineart-fixture.mjs'
 const preview = (page) => page.evaluate(() => document.querySelector('#preview').toDataURL())
 const pixel = (page) =>
   page.evaluate(() => [
@@ -112,6 +113,10 @@ for (const provider of ['comfyui', 'fal', 'replicate', 'imagineart']) {
         installed = true
         return route.fulfill({ status: 202, json: { installing: true } })
       }
+      if (provider === 'imagineart' && url.pathname === '/media') {
+        expect(req.postDataJSON()).toEqual(priceCheck)
+        return route.fulfill({ json: priceList })
+      }
       expect(url.pathname).toBe('/generate')
       calls.push(req.postDataJSON())
       return route.fulfill({ json: { image } })
@@ -144,7 +149,9 @@ for (const provider of ['comfyui', 'fal', 'replicate', 'imagineart']) {
     if (provider === 'comfyui') {
       expect(calls[0].image).toMatch(/^data:image\/png/)
       expect(calls[0].model).toBe('available.safetensors')
-    } else expect(calls[0]).toEqual({ provider, prompt: 'A jug' })
+    } else expect(calls[0]).toEqual({
+      provider, prompt: 'A jug', ...(provider === 'imagineart' && { quote }),
+    })
     expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('test-token')
   })
 }
