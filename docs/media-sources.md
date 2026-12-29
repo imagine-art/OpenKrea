@@ -37,6 +37,29 @@ The [Home](../src/tools/home.js) ad previews and [Brand kit](../src/tools/brand.
 - The [square mark](brand/mark.svg), [raster icon](brand/mark.png) and outlined wordmarks for [dark](brand/logo-on-dark.svg) and [light](brand/logo-on-light.svg) backgrounds are OpenKrea brand assets. The browser tab, studio and documentation use these files.
 - [Inter](https://github.com/rsms/inter) is bundled through Fontsource under SIL OFL 1.1. [Lucide](https://github.com/lucide-icons/lucide) supplies interface symbols under ISC, including [Feather](https://github.com/feathericons/feather) derivatives under MIT. [Notices](../public/third-party-notices.txt) include the license texts.
 
+The [example previews](../examples/previews/) show the editable Signal Point drawing, the opening frame of Eclipse and two workflows that reuse gallery photographs. The [project files](../examples/README.md) accompany the four WebP previews. The [SuperSplat icons](../vendor/supersplat/src/ui/svg/) come from the [PlayCanvas editor](../vendor/supersplat/UPSTREAM.md) under its [MIT license](../vendor/supersplat/LICENSE).
+
+### Layers editor icons
+
+ViliusL's [miniPaint 5.0.1](../vendor/minipaint/UPSTREAM.md) supplies these toolbar and layer controls under the [MIT license](../public/minipaint/LICENSE.txt). The [editor notices](../public/minipaint/NOTICES.txt) cover its additional dependencies.
+
+- [adjustment.svg](../public/minipaint/images/icons/adjustment.svg) · [align-bottom.svg](../public/minipaint/images/icons/align-bottom.svg) · [align-center.svg](../public/minipaint/images/icons/align-center.svg) · [align-left.svg](../public/minipaint/images/icons/align-left.svg)
+- [align-middle.svg](../public/minipaint/images/icons/align-middle.svg) · [align-right.svg](../public/minipaint/images/icons/align-right.svg) · [align-top.svg](../public/minipaint/images/icons/align-top.svg) · [animation.svg](../public/minipaint/images/icons/animation.svg)
+- [arrow-down.svg](../public/minipaint/images/icons/arrow-down.svg) · [blur.svg](../public/minipaint/images/icons/blur.svg) · [bold.svg](../public/minipaint/images/icons/bold.svg) · [brush.svg](../public/minipaint/images/icons/brush.svg)
+- [bulge_pinch.svg](../public/minipaint/images/icons/bulge_pinch.svg) · [chevron.svg](../public/minipaint/images/icons/chevron.svg) · [clone.svg](../public/minipaint/images/icons/clone.svg) · [crop.svg](../public/minipaint/images/icons/crop.svg)
+- [delete.svg](../public/minipaint/images/icons/delete.svg) · [desaturate.svg](../public/minipaint/images/icons/desaturate.svg) · [distribute-horizontal.svg](../public/minipaint/images/icons/distribute-horizontal.svg) · [distribute-vertical.svg](../public/minipaint/images/icons/distribute-vertical.svg)
+- [dodge_burn.svg](../public/minipaint/images/icons/dodge_burn.svg) · [erase.svg](../public/minipaint/images/icons/erase.svg) · [external.png](../public/minipaint/images/icons/external.png) · [fill.svg](../public/minipaint/images/icons/fill.svg)
+- [folder-new.svg](../public/minipaint/images/icons/folder-new.svg) · [folder.svg](../public/minipaint/images/icons/folder.svg) · [gradient.png](../public/minipaint/images/icons/gradient.png) · [grid.png](../public/minipaint/images/icons/grid.png)
+- [heal.svg](../public/minipaint/images/icons/heal.svg) · [italic.svg](../public/minipaint/images/icons/italic.svg) · [lasso.svg](../public/minipaint/images/icons/lasso.svg) · [layer-clip.svg](../public/minipaint/images/icons/layer-clip.svg)
+- [layer-down.svg](../public/minipaint/images/icons/layer-down.svg) · [layer-duplicate.svg](../public/minipaint/images/icons/layer-duplicate.svg) · [layer-gradient.svg](../public/minipaint/images/icons/layer-gradient.svg) · [layer-mask.svg](../public/minipaint/images/icons/layer-mask.svg)
+- [layer-new.svg](../public/minipaint/images/icons/layer-new.svg) · [layer-raster.svg](../public/minipaint/images/icons/layer-raster.svg) · [layer-up.svg](../public/minipaint/images/icons/layer-up.svg) · [link.svg](../public/minipaint/images/icons/link.svg)
+- [lock.svg](../public/minipaint/images/icons/lock.svg) · [magic_erase.svg](../public/minipaint/images/icons/magic_erase.svg) · [magic_wand.svg](../public/minipaint/images/icons/magic_wand.svg) · [media.svg](../public/minipaint/images/icons/media.svg)
+- [menu.svg](../public/minipaint/images/icons/menu.svg) · [panels.svg](../public/minipaint/images/icons/panels.svg) · [pencil.svg](../public/minipaint/images/icons/pencil.svg) · [pick_color.svg](../public/minipaint/images/icons/pick_color.svg)
+- [refresh.svg](../public/minipaint/images/icons/refresh.svg) · [remove.svg](../public/minipaint/images/icons/remove.svg) · [select.svg](../public/minipaint/images/icons/select.svg) · [selection.svg](../public/minipaint/images/icons/selection.svg)
+- [shape.svg](../public/minipaint/images/icons/shape.svg) · [sharpen.svg](../public/minipaint/images/icons/sharpen.svg) · [smudge.svg](../public/minipaint/images/icons/smudge.svg) · [strikethrough.svg](../public/minipaint/images/icons/strikethrough.svg)
+- [text.svg](../public/minipaint/images/icons/text.svg) · [tools.svg](../public/minipaint/images/icons/tools.svg) · [transform.svg](../public/minipaint/images/icons/transform.svg) · [trash.svg](../public/minipaint/images/icons/trash.svg)
+- [underline.svg](../public/minipaint/images/icons/underline.svg) · [undo.svg](../public/minipaint/images/icons/undo.svg) · [view-off.svg](../public/minipaint/images/icons/view-off.svg) · [view.svg](../public/minipaint/images/icons/view.svg)
+
 ## Sample outputs
 
 The project supplies these samples under [Apache-2.0](../LICENSE) where it holds rights. Each receipt includes the prompt or input and the SHA-256 hash of the output.
