@@ -87,7 +87,8 @@ export function graphLayout({ flow, mount, node, tools, fit, note, signal, chang
         if (
           !selecting &&
           (e.ctrlKey || e.metaKey || e.shiftKey) &&
-          !e.target.closest('textarea,input,select,button')
+          // The picture of an input is an upload button, but also most of its card.
+          !e.target.closest('textarea,input,select,button:not([data-picture])')
         )
           mode(true, false)
         if (!selecting) return
