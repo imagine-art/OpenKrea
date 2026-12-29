@@ -95,7 +95,8 @@ export function videoTimeline(host, { signal, seek, stop, edited, note, history,
   refresh()
   omnislate.context = {
     theme: css`:host { font-family: inherit; --bg-a: #191919; --alpha: #68aaff; color: #eee }
-      button { font: inherit; color: inherit; cursor: pointer } button:disabled { cursor: default }`,
+      button { font: inherit; color: inherit; cursor: pointer } button:disabled { cursor: default }
+      @media (max-width: 560px) { .toolbar .tools .flex { gap: 4px } }`,
     get state() { return state.value },
     actions, history, undo, redo, controllers: { timeline, media },
     clear_project() {
