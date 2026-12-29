@@ -16,7 +16,7 @@ test('no upload before complete consent and all settings are valid', async () =>
     { orientation: 'both' }, { people: [person, person] }, { keepSound: 'false' },
     { kind: 'recast', people: [{ ...person, target: ' ' }] },
     { kind: 'lipsync', audio: 'data:audio/wav;base64,AQ==', syncMode: 'guess' },
-  ]) await assert.rejects(runMedia({ ...base, ...patch }, client), /permission|charges|compatible|readable|direction|sound|replace|length/)
+  ]) await assert.rejects(runMedia({ ...base, ...patch }, client), /permission|charges|compatible|readable|direction|sound|replace|length|duration setting/)
 })
 
 test('transfer settings reach the reviewed endpoint and original sound can be kept or removed', async () => {

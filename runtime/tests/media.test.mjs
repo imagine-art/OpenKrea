@@ -29,6 +29,9 @@ test('all hosted tasks submit fixed endpoints and only expected fields to the SD
       video: 'data:video/mp4;base64,YQ==',
       audio: 'data:audio/wav;base64,YQ==',
       people: [{ target: 'the speaker', image: 'data:image/png;base64,YQ==', rights: true }],
+      photo: 'data:image/png;base64,YQ==',
+      resolution: '720p',
+      text: 'Welcome to the studio.',
       arbitrary: 'discard',
     }
     assert.deepEqual(await runMedia(data, client), { requestId: 'sample' })
@@ -36,7 +39,7 @@ test('all hosted tasks submit fixed endpoints and only expected fields to the SD
     assert.equal(calls.at(-1).input.arbitrary, undefined)
     if (kind === 'train') assert.equal(calls.at(-1).input.images_data_url.type, 'application/zip')
   }
-  assert.equal(calls.length, 11)
+  assert.equal(calls.length, Object.keys(endpoints).length)
 })
 test('media rejects unknown tasks, missing consent, invalid files and missing provider keys', async () => {
   const client = { queue: { submit: () => assert.fail('Unexpected submission') } }

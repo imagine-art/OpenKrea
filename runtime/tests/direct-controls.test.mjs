@@ -44,6 +44,7 @@ test('FLUX generation uses the selected adapter, strength, shape, format and see
   assert.deepEqual(await submit(job), {
     endpoint: 'fal-ai/flux-lora', loras: [{ path: job.path, scale: 0.84 }], prompt: job.prompt,
     output_format: 'png', image_size: 'portrait_4_3', seed: 0,
+    num_images: 1, enable_safety_checker: true,
   })
   for (const fields of [{ scale: 0 }, { scale: 5 }, { path: 'https://fal.media.example.org/link' },
     { shape: 'unknown' }, { format: 'gif' }, { seed: -1 }])
