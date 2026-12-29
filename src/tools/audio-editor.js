@@ -63,6 +63,9 @@ export function audioEditor(ctx, host, reveal, mix) {
   function note(text) {
     if (!signal.aborted) status.textContent = text
   }
+  // Decoding can lose a sample, turning one second into 0.99997. Offer the end
+  // in the field's own steps. Renders stop at the last sample anyway.
+  const lastTime = (buffer) => Math.ceil(buffer.duration * 100 - 1e-6) / 100
   function labelTranscript() {
     const label = $('transcriptRange')
     if (!transcriptRange) {
@@ -116,7 +119,7 @@ export function audioEditor(ctx, host, reveal, mix) {
       if (!buffer?.length) throw Error('Missing sound')
       wave.on('play', () => player.pause())
       $('startAt').value = 0
-      $('endAt').value = $('startAt').max = $('endAt').max = buffer.duration
+      $('endAt').value = $('startAt').max = $('endAt').max = lastTime(buffer)
       source = file
       if (!restoring) history.change()
       for (const b of controls) b.disabled = false
@@ -171,7 +174,7 @@ export function audioEditor(ctx, host, reveal, mix) {
           to = $('endAt').valueAsNumber
         let buffer = wave.getDecodedData()
         if (!buffer) throw Error('Open a sound first.')
-        if (!(from >= 0 && to > from && to <= buffer.duration))
+        if (!(from >= 0 && to > from && to <= lastTime(buffer)))
           return note('Choose a start and end inside the recording. The end must come after the start.')
         if (id === 'transcribeSelection' && to - from > 30)
           return note('Choose up to 30 seconds for English transcription.')
