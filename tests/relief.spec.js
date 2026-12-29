@@ -32,6 +32,16 @@ function shape(geometry, scale = 1) {
   expect((max.z - min.z) / scale).toBeCloseTo(0.8, 3)
   expect((max.x - min.x) / scale).toBeCloseTo(3, 3)
 }
+// The model is saved with its camera. For a camera, FBXLoader reads the size of
+// the browser window, which does not exist in this process.
+function readFBX(buf) {
+  globalThis.window = { innerWidth: 1440, innerHeight: 900 }
+  try {
+    return new FBXLoader().parse(buf, '')
+  } finally {
+    delete globalThis.window
+  }
+}
 async function load(format, bytes) {
   const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
   if (format === 'PLY') return new PLYLoader().parse(buf)
@@ -40,14 +50,16 @@ async function load(format, bytes) {
     format === 'GLB'
       ? (await new GLTFLoader().parseAsync(buf, '')).scene
       : format === 'FBX'
-        ? new FBXLoader().parse(buf, '')
+        ? readFBX(buf)
         : new OBJLoader().parse(bytes.toString())
   scene.updateMatrixWorld(true)
-  const meshes = []
+  const meshes = [], cameras = []
   scene.traverse((n) => {
     if (n.isMesh) meshes.push(n)
+    if (n.isPerspectiveCamera) cameras.push(n)
   })
   expect(meshes).toHaveLength(1)
+  expect(cameras).toHaveLength(format === 'OBJ' ? 0 : 1)
   const obj = meshes[0]
   return obj.geometry.applyMatrix4(obj.matrixWorld)
 }
