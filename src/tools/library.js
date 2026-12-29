@@ -95,7 +95,7 @@ export async function library(ctx) {
     </div>
     <div class="fileHeader" id="fileTools"><select aria-label="Collection" id="collection"></select>
       <button id="newFolder">New folder</button><button id="uploadFolder" disabled>Upload folder</button>
-      <button id="saveCanvas">Save canvas</button><button id="exportFiles">Export selection ZIP</button><a href="#feed?sent=1">Manage shared files</a>
+      <button id="saveCanvas">Save canvas</button><button id="exportFiles">Export selection ZIP</button><button id="studioBackup">Back up studio</button><a href="#feed?sent=1">Manage shared files</a>
     </div>
     <div class="fileHeader" id="importProgress" hidden><span role="status" id="importStatus"></span>
       <button id="resumeImport">Resume</button><button id="cancelImport">Discard remaining</button>
@@ -406,6 +406,10 @@ export async function library(ctx) {
     await set(foldersKey, updated, db)
     folders = updated
     navigate(path)
+  })
+  $('studioBackup').onclick = safe(async () => {
+    const { studioBackup } = await import('./studio-backup-panel.js')
+    if (!signal.aborted) studioBackup(ctx)
   })
   $('saveCanvas').onclick = safe(async () => {
     await savePicture(ctx, flatten(), 'Canvas', folder)

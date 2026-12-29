@@ -10,6 +10,10 @@ Each version links to its release notes, downloads and checksums. For work still
 
 - A Realtime tab that is behind no longer writes over a newer drawing saved by another tab. It asks which one to keep.
 
+### Studio backup
+
+**Files → Back up studio** downloads all the work kept in this browser as one checked file, and restores it in another browser or in the local app without replacing what is there.
+
 ### New pictures
 
 The 16 gallery pictures replace the stock photos, and the README has new artwork. We made them with ImagineArt from our own prompts, which are in [the record](docs/photos.json). The pictures are AVIF files, checked to look the same as the originals, and the README header is a smooth animation at a fraction of its earlier size.
