@@ -20,7 +20,7 @@
 | A flat picture in this browser | **Save to Files** | [Files](tools/files.md) |
 | A picture you can share or move to another device | **Export → Download PNG** | An image viewer or **I** to add it as a layer |
 
-Realtime remembers **one current canvas** in this browser. Look for **Saved locally**. Download the JSON before starting another drawing, clearing site data or changing devices. To include a generated preview in that project, choose **Use on canvas** first. This adds the result as a movable image layer.
+Realtime remembers **one current canvas** in this browser. Look for **Saved locally**. If you draw in a second tab that is behind, the studio stops saving there and asks which drawing to keep, so one tab cannot silently replace the other. Download the JSON before starting another drawing, clearing site data or changing devices. To include a generated preview in that project, choose **Use on canvas** first. This adds the result as a movable image layer.
 
 Work is tied to your browser profile and the exact site address, including its port. The public studio, a development copy and the local launcher have separate storage. OpenKrea does not sync Files across them.
 
