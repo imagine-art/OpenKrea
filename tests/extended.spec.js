@@ -43,9 +43,10 @@ test('video editing exports playable trimmed footage and persists clips and stil
   await expect(page.locator('.movieProps [role=status]')).toContainText('Ready · ', {
     timeout: 12000,
   })
-  await expect(page.locator('[data-download]')).toBeVisible()
+  const download = page.locator('.movieActions').getByRole('button', { name: 'Download', exact: true })
+  await expect(download).toBeVisible()
   const incoming = page.waitForEvent('download')
-  await page.locator('[data-download]').click()
+  await download.click()
   const file = await incoming
   const input = new Input({
     source: new BufferSource(await readFile(await file.path())),
