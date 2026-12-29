@@ -1,4 +1,4 @@
-// Run after the production build. Refresh gallery pictures only on explicit request.
+// Capture the routes in the media credits without changing the gallery.
 import { createServer } from 'node:http'
 import { readFileSync, realpathSync, mkdtempSync, statSync, createReadStream, copyFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 const { chromium } = createRequire(import.meta.url)('playwright-core')
 const root = realpathSync(fileURLToPath(new URL('../dist', import.meta.url)))
 const output = mkdtempSync(join(tmpdir(), 'OpenKrea-screens-'))
-const rows = readFileSync(new URL('local-screen-check.md', import.meta.url), 'utf8')
+const rows = readFileSync(new URL('media-sources.md', import.meta.url), 'utf8')
 const inventory = [...rows.matchAll(/^\| `(#[^`]+|#)` \|/gm)].map((m) => m[1])
 const refresh = process.argv.includes('--refresh-guide')
 const requested = process.argv.slice(2).filter(arg => arg !== '--refresh-guide')

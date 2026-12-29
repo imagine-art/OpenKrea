@@ -1,0 +1,45 @@
+name: Request a model
+description: Propose a model for a particular studio tool or workflow.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share public links only. Keep credentials, private endpoints, model weights and personal media out of this issue.
+  - type: input
+    id: model
+    attributes:
+      label: Model name and version
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Model card, repository or provider documentation
+      description: Link to the original source so others can review the interface and terms.
+    validations:
+      required: true
+  - type: dropdown
+    id: execution
+    attributes:
+      label: Where should this model run?
+      multiple: true
+      options:
+        - In the browser
+        - On local hardware through the runner
+        - Through a provider with my own key
+        - Unsure
+    validations:
+      required: true
+  - type: textarea
+    id: workflow
+    attributes:
+      label: How would you use it?
+      description: Name a studio tool and describe the input, the expected output and what current options miss.
+    validations:
+      required: true
+  - type: textarea
+    id: requirements
+    attributes:
+      label: Licence and requirements
+      description: If known, link to the weights licence, memory and disk estimates or provider pricing.

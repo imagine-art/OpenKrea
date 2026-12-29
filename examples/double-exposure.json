@@ -1,0 +1,39 @@
+{
+  "format": "openkrea-app/1",
+  "name": "Double exposure",
+  "entries": [
+    { "id": 1, "type": "input", "x": 40, "y": 60, "parents": [] },
+    { "id": 2, "type": "input", "x": 40, "y": 420, "parents": [] },
+    { "id": 3, "type": "blend", "x": 320, "y": 240, "parents": [[1], [2]], "value": "42" },
+    { "id": 4, "type": "print", "x": 600, "y": 220, "parents": [[3]], "value": "Riso", "mix": 65 },
+    { "id": 5, "type": "output", "x": 880, "y": 240, "parents": [[4]] }
+  ],
+  "form": [
+    {
+      "id": 1, "type": "input", "key": "source", "label": "Base image",
+      "description": "Choose a portrait or a silhouette with a clear outline.",
+      "visible": true, "required": false, "initial": "5"
+    },
+    {
+      "id": 2, "type": "input", "key": "source", "label": "Overlay",
+      "description": "Try a landscape or a photo of a texture.",
+      "visible": true, "required": false, "initial": "6"
+    },
+    {
+      "id": 3, "type": "blend", "key": "value", "label": "Overlay opacity",
+      "description": "Slide left to bring out the portrait or right to bring out the landscape.",
+      "visible": true, "required": true, "initial": "42"
+    },
+    {
+      "id": 4, "type": "print", "key": "value", "label": "Print style",
+      "description": "Choose Mono to compare the shapes in black and white.",
+      "visible": true, "required": true, "initial": "Riso"
+    },
+    {
+      "id": 4, "type": "print", "key": "mix", "label": "Filter strength",
+      "description": "Set to zero to see just the blend.",
+      "visible": true, "required": true, "initial": "65"
+    },
+    { "id": 5, "type": "output", "key": "output", "label": "Double exposure", "description": "", "visible": true }
+  ]
+}

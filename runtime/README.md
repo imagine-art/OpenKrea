@@ -16,7 +16,7 @@ To reproduce the portable archives on macOS or Linux, put the trusted OpenKrea-s
 
 ## Manual pairing and provider settings
 
-Use the studio's browser tools without a server on GitHub Pages. For local image generation or private provider keys, run this helper on your own computer. One copy can serve image and shared media requests from all four studios. Use the OpenFal runner when also using its console or hosted catalog.
+The [web studio](https://imagine-art.github.io/OpenKrea/) works without a local runner. For local image generation or private provider keys, run this helper on your own computer. One copy can serve image and shared media requests from all four studios. Use the OpenFal runner when also using its console or hosted catalog.
 
 ## Pair once per session
 
@@ -64,9 +64,9 @@ For local video see [Wan setup and downloads](workflows/VIDEO.md). The compact p
 
 ## Provider keys and static hosting
 
-**Use your own account.** Older downloads may lack the provider shortcut or automatic model setup. Check the release notes or follow the source instructions above. If your ZIP includes **Start with provider**, open that shortcut (`.command` on Mac, `.cmd` on Windows or `.sh` on Linux). Close a previous local studio window first. Pick ImagineArt, fal, Replicate or Odyssey with the arrow keys and press Enter. Paste your API key into the masked launcher prompt. Escape cancels before the app starts. Leave that window open, then choose the matching provider in the app. Starting the app does not check credits, verify a key or submit a job. Provider fees apply when you run a model.
+**Use your own account.** Open **Start with provider** from your extracted download (`.command` on Mac, `.cmd` on Windows or `.sh` on Linux). Close a previous local studio window first. Pick fal, Replicate or ImagineArt with the arrow keys and press Enter. Paste your API key into the masked launcher prompt. Escape cancels before the app starts. Leave that window open, then choose the matching provider in the app. Starting the app does not check credits, verify a key or submit a job. Provider fees apply when you run a model.
 
-The launcher uses [Clack](https://github.com/bombshell-dev/clack) (MIT). The key goes to the local runner for this session. The launcher does not write it to a settings file, a URL or the browser. Quit the launcher to end this session. The ordinary Start shortcut still works without a key. From a built checkout you can also run `node runtime/launch.mjs --with-provider`.
+The launcher uses [Clack](https://github.com/bombshell-dev/clack) (MIT). The key goes to the local runner for this session. The launcher does not write it to a settings file, a URL or the browser. Quit the launcher to end this session. The ordinary Start shortcut still works without a key. If **Start with provider** is missing, [connect your key through the runner](../docs/api-keys.md#pair-a-standalone-runner). From a built checkout you can also run `node runtime/launch.mjs --with-provider`.
 
 ### Advanced setup
 
@@ -76,7 +76,7 @@ The helper listens on 127.0.0.1:8789. For another trusted Pages host, set **STUD
 
 ## Google GPU
 
-Upload [Studio-Colab.ipynb](Studio-Colab.ipynb) to [Colab](https://colab.research.google.com/). Pick a GPU runtime. Step 1 checks available memory before any weights download. Review the estimates and licences, then run the setup and render cells interactively. The default is Z-Image Turbo (Apache-2.0, 12.17 GB of files, 768 × 768). SDXL is a manual choice with use restrictions. Run `python3 runtime/tests/colab_test.py` for offline checks. Download the output and import it where supported. Stop and delete the runtime. This workflow requires no public tunnel. GPU availability varies. Read the [runtime comparison and restrictions](../docs/runtime-options.md).
+Upload [Studio-Colab.ipynb](Studio-Colab.ipynb) to [Colab](https://colab.research.google.com/). Pick a GPU runtime. Step 1 checks available memory before any weights download. Review the estimates and licences, then run the setup and render cells interactively. The default is Z-Image Turbo (Apache-2.0, 12.17 GB of files, 768 × 768). SDXL is a manual choice with use restrictions. Run `python3 runtime/tests/colab_test.py` for offline checks. Download the output and import it where supported. Stop and delete the runtime. This workflow requires no public tunnel. GPU availability varies. Follow the [Colab walkthrough](../docs/local-models.md#use-a-private-colab-notebook) to transfer an image job.
 
 Run `npm test --prefix runtime` for offline tests with simulated providers and small download fixtures.
 

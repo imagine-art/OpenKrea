@@ -1,0 +1,41 @@
+{
+  "format": "openkrea-app/1",
+  "name": "Lake postcard",
+  "entries": [
+    { "id": 1, "type": "input", "x": 40, "y": 60, "parents": [] },
+    { "id": 2, "type": "print", "x": 320, "y": 40, "parents": [[1]], "value": "Cyanotype", "mix": 82 },
+    { "id": 3, "type": "text", "x": 320, "y": 430, "parents": [], "value": "WEEKEND AT THE LAKE" },
+    { "id": 4, "type": "caption", "x": 600, "y": 430, "parents": [[2], [3]], "value": "Bottom" },
+    { "id": 5, "type": "output", "x": 880, "y": 60, "parents": [[2]] },
+    { "id": 6, "type": "output", "x": 880, "y": 430, "parents": [[4]] }
+  ],
+  "form": [
+    {
+      "id": 1, "type": "input", "key": "source", "label": "Landscape",
+      "description": "Keep the lake or choose your own picture. The print uses a square crop.",
+      "visible": true, "required": false, "initial": "1"
+    },
+    {
+      "id": 3, "type": "text", "key": "value", "label": "Postcard title",
+      "description": "Try the name of a place you visited.",
+      "visible": true, "required": true, "initial": "WEEKEND AT THE LAKE"
+    },
+    {
+      "id": 4, "type": "caption", "key": "value", "label": "Title position",
+      "description": "Move the title away from the subject.",
+      "visible": true, "required": true, "initial": "Bottom"
+    },
+    {
+      "id": 2, "type": "print", "key": "value", "label": "Print style",
+      "description": "Choose Original to keep the photo's colors.",
+      "visible": true, "required": true, "initial": "Cyanotype"
+    },
+    {
+      "id": 2, "type": "print", "key": "mix", "label": "Filter strength",
+      "description": "Lower the strength to bring back more of the original colors.",
+      "visible": true, "required": true, "initial": "82"
+    },
+    { "id": 6, "type": "output", "key": "output", "label": "Postcard", "description": "Print with title", "visible": true },
+    { "id": 5, "type": "output", "key": "output", "label": "Print", "description": "The same image without the title", "visible": true }
+  ]
+}
