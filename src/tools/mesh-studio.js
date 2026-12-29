@@ -78,6 +78,8 @@ function localViewer(stage, file, signal) {
   const viewer = new ModelViewerElement()
   signal.throwIfAborted()
   quietAR(viewer[$renderer].arRenderer)
+  // This studio does not offer AR, so leave out the viewer's hidden AR button and its placeholder link.
+  viewer.shadowRoot.querySelector('#default-ar-button')?.remove()
   if (!viewer[$renderer].canRender) throw Error('Turn on hardware acceleration to open this model.')
   ModelViewerElement.modelCacheSize = 0
   ModelViewerElement.mapURLs((url) => {
