@@ -795,3 +795,12 @@ a {
   border-radius: 10px;
   background: #15161a;
 }
+
+.offlinePanel {
+  width: min(460px, 92vw);
+}
+.offlinePanel .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

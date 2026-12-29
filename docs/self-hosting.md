@@ -32,7 +32,7 @@ npm run preview
 2. Publish only the contents of `dist/`. The build uses relative asset paths and hash routes, so it can live under a subdirectory such as `/OpenKrea/`. Keep the directory structure and trailing slash.
 3. Serve `index.html` at the directory root. Serve JavaScript modules and WebAssembly files with their correct content types. Use HTTPS for remote deployments so browser features such as capture can request permission.
 
-The build includes the downloadable Colab notebook and browser upscaler. Some [browser models](local-models.md#browser-models) fetch weights separately on first use. A static deployment by itself does not guarantee offline access.
+The build includes the downloadable Colab notebook and browser upscaler. Some [browser models](local-models.md#browser-models) fetch weights separately on first use. A visitor can save an [offline copy](getting-started.md#use-it-without-a-connection) over HTTPS or on `localhost`. Serve `sw.js` and `offline-files.json` next to `index.html`.
 
 ## GitHub Pages
 
