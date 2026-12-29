@@ -32,6 +32,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm ci --prefix runtime --ignore-scripts
+      - run: npm ci --prefix workspace --ignore-scripts
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - run: npx playwright test --shard=${{ matrix.part }}/4
