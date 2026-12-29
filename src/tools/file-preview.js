@@ -56,16 +56,24 @@ export function previewFiles(ctx, draw) {
       button.onclick = fn
       get('.fileActions').append(button)
     }
-    async function replace(next, changes) {
+    // Start from the record as it is now, which another tab may have changed.
+    async function change(patch, changes) {
       if (current.aborted) return
       const actions = get('.fileActions')
       actions.inert = true
       try {
         const files = allFiles()
-        if (!files.includes(row)) return note('This file changed. Close the preview and open it again.')
-        await storeFiles(files.map((item) => (item === row ? next : item)), changes)
+        if (!files.some((item) => item.id === row.id))
+          return note('This file is no longer in Files. Close the preview.')
+        await storeFiles(
+          files.map((item) => (item.id === row.id ? { ...item, ...patch } : item)),
+          changes,
+        )
         draw()
-        if (!current.aborted) await open(next)
+        const next = allFiles().find((item) => item.id === row.id)
+        if (current.aborted) return
+        if (next) await open(next)
+        else dialog.close()
       } catch {
         note('Files could not save this change. Free up browser storage and try again.')
       } finally {
@@ -95,12 +103,10 @@ export function previewFiles(ctx, draw) {
       action('Rename', async () => {
         const name = prompt('File name', row.title)?.trim()
         if (!name) return
-        const next = {
-          ...row,
+        await change({
           title: name.slice(0, 255),
           prompt: row.prompt || (row.kind === 'generation' ? row.title : undefined),
-        }
-        await replace(next)
+        })
       })
       action('Tags', async () => {
         const input = prompt('Tags, separated by commas', row.tags?.join(', ') || '')
@@ -113,8 +119,7 @@ export function previewFiles(ctx, draw) {
               .filter(Boolean),
           ),
         ].slice(0, 30)
-        const next = { ...row, tags }
-        await replace(next)
+        await change({ tags })
       })
     }
     try {
@@ -181,16 +186,16 @@ export function previewFiles(ctx, draw) {
             !confirm('Use ' + file.name + ' to replace ' + row.title + '?')
           )
             return
+          const blobKey = 'attachment-' + row.id
           const next = {
-            ...row,
-            blobKey: 'attachment-' + row.id,
+            blobKey,
             src: undefined,
             recipe: undefined, generationContext: undefined, provenance: undefined, prompt: undefined,
             kind: 'attachment',
             mime: file.type,
             size: file.size,
           }
-          await replace(next, [[next.blobKey, file]])
+          await change(next, [[blobKey, file]])
         }
         input.click()
       })

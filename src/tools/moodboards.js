@@ -56,7 +56,8 @@ export async function moodboards(context) {
     routeData,
   } = context
   await filesReady
-  const history = await revisions(db).catch(() => null)
+  let follow = () => {}
+  const history = await revisions(db, { signal, follow: (remote) => follow(remote) }).catch(() => null)
   if (signal.aborted) return
   if (!history) {
     screen.innerHTML = '<div class="boardStudio"><h2>Photo boards</h2><p role="alert">Could not load your boards. Allow browser storage and try again.</p><button>Try again</button></div>'
@@ -265,10 +266,10 @@ export async function moodboards(context) {
       })
       if (editing) {
         const move = (offset) => {
-          const before = board.items.indexOf(row.id)
-          const after = board.items.indexOf(rows[i + offset].id)
-          board.items[before] = rows[i + offset].id
-          board.items[after] = row.id
+          const items = [...board.items]
+          items[board.items.indexOf(row.id)] = rows[i + offset].id
+          items[board.items.indexOf(rows[i + offset].id)] = row.id
+          board.items = items
           persist()
           draw()
         }
@@ -494,6 +495,17 @@ export async function moodboards(context) {
   $('boardDownload').onclick = () => exportBoard('download')
   $('boardSend').onclick = () => exportBoard('send')
   $('boardStyle').onclick = () => exportBoard('style')
+  follow = (remote) => {
+    if (signal.aborted) return
+    board = boards.find((row) => row.id === board?.id) || boards[0]
+    if (!remote) return
+    const name = $('boardName')
+    const typed = document.activeElement === name && name.value
+    // A picture this board gained may come from a file that the other tab added.
+    gallery.splice(0, gallery.length, ...listFiles(), ...examples)
+    draw()
+    if (typed && board) name.value = typed
+  }
   draw()
   if (src) match(src)
 }

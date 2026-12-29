@@ -30,7 +30,7 @@ function thumb(src, title) {
 export async function community(ctx) {
   const { $, screen, filesReady, db, signal, params, allFiles, listFiles, storeFiles, openAsset, save } = ctx
   await filesReady
-  const history = await revisions(db).catch(() => null)
+  const history = await revisions(db, { signal }).catch(() => null)
   if (signal.aborted) return
   const share = allFiles().find((f) => f.id === params.get('share') && !f.deletedAt)
   const board = history?.boards.find((b) => b.id === params.get('board'))

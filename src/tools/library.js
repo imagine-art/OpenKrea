@@ -142,10 +142,14 @@ export async function library(ctx) {
     selected.clear()
     draw()
   }
+  function change(rows, patch) {
+    const ids = new Set(rows.map((item) => item.id))
+    return storeFiles(allFiles().map((f) => (ids.has(f.id) ? { ...f, ...patch } : f)))
+  }
   async function move(rows, path) {
     if (path == null) return
     const collection = folderName(path)
-    await storeFiles(allFiles().map((f) => (rows.includes(f) ? { ...f, collection } : f)))
+    await change(rows, { collection })
     selected.clear()
     draw()
   }
@@ -347,7 +351,7 @@ export async function library(ctx) {
   async function setTrash(rows, deleted) {
     if (deleted && !confirm('Move the selected files to Trash?')) return
     const deletedAt = deleted ? Date.now() : undefined
-    await storeFiles(allFiles().map((f) => (rows.includes(f) ? { ...f, deletedAt } : f)))
+    await change(rows, { deletedAt })
     selected.clear()
     draw()
   }
@@ -432,7 +436,8 @@ export async function library(ctx) {
   $('purgeFiles').onclick = safe(async () => {
     const rows = choose().filter((item) => item.deletedAt)
     if (!rows.length || !confirm('Delete these files permanently? This cannot be undone.')) return
-    await storeFiles(allFiles().filter((item) => !rows.includes(item)))
+    const ids = new Set(rows.map((item) => item.id))
+    await storeFiles(allFiles().filter((item) => !ids.has(item.id)))
     await delMany(rows.map((item) => item.blobKey).filter(Boolean), db)
     selected.clear()
     draw()
@@ -452,6 +457,7 @@ export async function library(ctx) {
     },
     { signal },
   )
+  window.addEventListener('files-change', draw, { signal })
   draw()
   if (routeData?.preview) {
     const item = allFiles().find((f) => f.id === routeData.preview && !f.deletedAt)

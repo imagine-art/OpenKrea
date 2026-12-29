@@ -3,7 +3,7 @@ import './tools/agent.css'
 import './tools/library.css'
 import './tools/image-sessions.css'
 import './tools/local-video.css'
-import { createStore, get, set, setMany } from 'idb-keyval'
+import { createStore, get } from 'idb-keyval'
 import {
   createElement,
   Home,
@@ -26,6 +26,7 @@ import {
 import { photos } from './photos.js'
 import { builtinTools } from './tools/index.js'
 import { createRegistry } from './tools/registry.js'
+import { mergeRecords, reuseRecords, sharedRecords } from './tools/shared-records.js'
 import { toolStart } from './tools/tool-start.js'
 
 const workspaceScreens = import.meta.glob('./tools/{projects,styles}.js')
@@ -70,6 +71,19 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
     const { referenceMix, ...links } = context
     return links
   }
+  const records = sharedRecords('data', db, (rows, remote, before) => {
+    // A picture made before the first read finished is not in the stored list yet.
+    files = reuseRecords(files, mergeRecords(rows, before, files))
+    if (remote)
+      window.dispatchEvent(new Event(route === 'image' ? 'image-history-change' : 'files-change'))
+  })
+  function withoutLostInputs(rows) {
+    const ids = new Set(rows.map((item) => item.id))
+    return rows.map((item) => {
+      const inputs = retainInputs(item.generationContext, (id) => ids.has(id))
+      return inputs === item.generationContext ? item : { ...item, generationContext: inputs }
+    })
+  }
   async function storeFiles(next, changes = []) {
     if (!libraryReady) {
       const known = new Set(files.map((item) => item.id))
@@ -79,16 +93,9 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
       next = next.concat(files.filter((item) => !known.has(item.id)))
     }
     const prior = files
-    if (next.length < prior.length) {
-      const ids = new Set(next.map((item) => item.id))
-      next = next.map((item) => {
-        const inputs = retainInputs(item.generationContext, (id) => ids.has(id))
-        return inputs === item.generationContext ? item : { ...item, generationContext: inputs }
-      })
-    }
-    files = next
+    files = next = withoutLostInputs(next)
     try {
-      await setMany([['data', next], ...changes], db)
+      await records.save(next, changes, withoutLostInputs)
     } catch (error) {
       if (files === next) files = prior
       throw error
@@ -97,7 +104,9 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
   const write = async () => {
     if (!libraryReady) await filesReady
     if (!libraryReady) return toast('Files could not save. Download your work before reloading.')
-    await set('data', files, db).catch(() => toast('Could not save to Files. Download your work before leaving.'))
+    await records
+      .save(files, [], withoutLostInputs)
+      .catch(() => toast('Could not save to Files. Download your work before leaving.'))
   }
   function keep(src, title, kind = 'image', recipe, generationContext, provenance) {
     const item = { src, title, kind, id: crypto.randomUUID(), recipe, created: Date.now() }
@@ -595,10 +604,9 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
     )
   }
   window.addEventListener('hashchange', show)
-  const filesReady = get('data', db)
-    .then((data) => {
-      if (data !== undefined && !Array.isArray(data)) throw Error('Invalid file list')
-      files = files.concat(data || [])
+  const filesReady = records
+    .load()
+    .then(() => {
       libraryReady = true
       if (route !== 'files') refreshFiles()
     })
