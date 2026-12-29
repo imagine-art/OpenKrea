@@ -1,6 +1,7 @@
 import lockfile from 'proper-lockfile'
+import { publishFile } from './publish-file.mjs'
 import { createReadStream } from 'node:fs'
-import { mkdir, lstat, open, link, rm } from 'node:fs/promises'
+import { mkdir, lstat, open, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { pipeline } from 'node:stream/promises'
@@ -87,8 +88,7 @@ export async function installPack(model, checkpointDirectory, report, source, si
           await rm(temp, { force: true })
           throw Error('The download failed verification. Please retry.')
         }
-        await link(temp, final)
-        await rm(temp)
+        await publishFile(temp, final)
       }
       completed += spec.size
       progress(0)

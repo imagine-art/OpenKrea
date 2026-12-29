@@ -1,10 +1,11 @@
 import { zImage } from './workflows/z-image.mjs';
 import { installPack } from './pack-install.mjs';
+import { publishFile } from './publish-file.mjs';
 import { download } from './adapters/huggingface.mjs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stat, link, rm, open } from 'node:fs/promises';
+import { stat, rm, open } from 'node:fs/promises';
 import { randomUUID, createHash } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 export { hardware } from './adapters/hardware.mjs';
@@ -84,7 +85,7 @@ export function installationChoice(result, input) {
 
 export { download };
 
-// Publish only verified files. A hard link fails safely if another install won the race.
+// Publish only verified files. Publishing fails safely if another install won the race.
 export async function install(model, directory, report, source = download) {
   if(model.files) return installPack(model,directory,report,source);
   const destination = join(directory, model.name);
@@ -105,7 +106,7 @@ export async function install(model, directory, report, source = download) {
       }
     }, file.createWriteStream());
     if (bytes !== model.size || hash.digest('hex') !== model.sha) throw Error('Download failed size or SHA-256 verification.');
-    await link(partial, destination);
+    await publishFile(partial, destination);
     report(100);
   } finally { await rm(partial, { force: true }); }
 }
