@@ -1,4 +1,5 @@
 import { gradeFrame } from './sequence-looks.js'
+import { activeCaptions } from './sequence-captions.js'
 import { encodeFrames } from './media-export.js'
 export { encodeFrames, fps } from './media-export.js'
 
@@ -32,10 +33,51 @@ export function locate(shots, time) {
         : Math.min(1, Math.max(0, (time - current.seconds + 0.5) * 2)),
   }
 }
-export function drawSequence(canvas, shots, images, time, drawPath) {
+function captionLines(ctx, text, maxWidth) {
+  const lines = []
+  for (const paragraph of text.split('\n')) {
+    const words = paragraph.trim().split(/\s+/).filter(Boolean)
+    if (!words.length) continue
+    let line = words[0]
+    for (let i = 1; i < words.length; i++) {
+      const test = line + ' ' + words[i]
+      if (ctx.measureText(test).width <= maxWidth) line = test
+      else {
+        lines.push(line)
+        line = words[i]
+      }
+    }
+    lines.push(line)
+  }
+  return lines
+}
+
+function drawCaptions(ctx, w, h, captions, time) {
+  const active = activeCaptions(captions, time)
+  if (!active.length) return
+  ctx.save()
+  ctx.fillStyle = '#fff'
+  ctx.textAlign = 'center'
+  const size = Math.min(w, h) * 0.062
+  const maxWidth = w * 0.86
+  ctx.font = '650 ' + size + 'px "Inter Variable", sans-serif'
+  ctx.shadowColor = '#000'
+  ctx.shadowBlur = w * 0.009
+  const lines = active
+    .flatMap((cue) => captionLines(ctx, cue.text, maxWidth))
+    .slice(-6)
+  const lineHeight = size * 1.22
+  lines.forEach((line, index) =>
+    ctx.fillText(line, w / 2, h * 0.9 - (lines.length - 1 - index) * lineHeight, maxWidth),
+  )
+  ctx.restore()
+}
+
+export function drawSequence(canvas, shots, images, time, drawPath, captions = [], captionTime = time) {
   const { width: w, height: h } = canvas
   const ctx = canvas.getContext('2d')
   const { index, progress, blend } = locate(shots, time)
+  const timed = activeCaptions(captions, captionTime).some((cue) => cue.text.trim())
   function paint(current, t) {
     const picture = images.get(current.src)
     if (ctx.globalAlpha === 1) {
@@ -64,7 +106,7 @@ export function drawSequence(canvas, shots, images, time, drawPath) {
       )
     }
     gradeFrame(ctx, w, h, current.look)
-    if (current.caption) {
+    if (current.caption && !timed) {
       ctx.save()
       ctx.fillStyle = '#fff'
       ctx.textAlign = 'center'
@@ -86,6 +128,7 @@ export function drawSequence(canvas, shots, images, time, drawPath) {
     paint(shots[index + 1], 0)
     ctx.restore()
   }
+  drawCaptions(ctx, w, h, captions, captionTime)
 }
 export async function encodeSequence({
   canvas,
@@ -97,6 +140,7 @@ export async function encodeSequence({
   signal,
   progress,
   audio,
+  captions = [],
 }) {
   return encodeFrames({
     canvas,
@@ -105,6 +149,6 @@ export async function encodeSequence({
     format,
     signal,
     progress,
-    draw: (time) => drawSequence(canvas, shots, images, time, drawPath),
+    draw: (time) => drawSequence(canvas, shots, images, time, drawPath, captions),
   })
 }

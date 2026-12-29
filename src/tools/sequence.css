@@ -217,6 +217,62 @@
     flex-basis: 90px;
   }
 }
+.seqCaptions {
+  & .seqTools label {
+    display: inline-flex;
+    margin-top: 0;
+    align-items: center;
+    gap: 6px;
+  }
+  & input[type='file'] {
+    max-width: 190px;
+  }
+  & .seqCaptionList {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  & .seqCaption {
+    display: grid;
+    grid-template-columns: 20px 78px 78px minmax(0, 1fr) auto;
+    gap: 6px;
+    align-items: end;
+    padding-top: 8px;
+    border-top: 1px solid #303034;
+  }
+  & .seqCaption label {
+    margin-top: 0;
+    display: grid;
+    gap: 4px;
+    font-size: 11px;
+    color: #babcc2;
+  }
+  & .seqCaption input {
+    width: 100%;
+    min-height: 30px;
+    padding: 5px 6px;
+  }
+  & .seqCaption textarea {
+    margin-top: 0;
+    min-height: 44px;
+  }
+  & .seqCaptionNo {
+    align-self: center;
+    color: #babcc2;
+  }
+}
+@media (max-width: 700px) {
+  .seqCaptions .seqCaption {
+    grid-template-columns: 20px 1fr 1fr;
+  }
+  .seqCaptions .seqCaptionText {
+    grid-column: 2 / 4;
+  }
+  .seqCaptions .seqCaption [data-remove] {
+    grid-column: 2 / 4;
+    justify-self: start;
+  }
+}
 .seqFoot:has([data-stop]:not([hidden]), .seqReady:not([hidden])) {
   position: sticky;
   bottom: 8px;
@@ -225,6 +281,9 @@
 @media (max-width: 600px) {
   .seqSound .laneToolbar small {
     flex: 0 0 100%;
+  }
+  .seqCaptions .seqTools label {
+    display: flex;
   }
 }
 .seqPanel {

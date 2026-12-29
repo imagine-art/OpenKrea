@@ -10,6 +10,7 @@ import { annotateFrame } from './sequence-annotate.js'
 import { sceneCamera, pathPanel } from './scene-camera.js'
 import { sceneHistory } from './scene-history.js'
 import { readProject, saveProject } from './saved-projects.js'
+import { formatSrt, parseSrt, validateCaptions } from './sequence-captions.js'
 import './sequence.css'
 const project = 'video-sequence-v1'
 const options = (items) => items.map((item) => '<option>' + item + '</option>').join('')
@@ -42,6 +43,10 @@ export async function sequence(context) {
     return openTool('video')
   }
   const { shots } = data
+  if (!Array.isArray(data.captions)) data.captions = []
+  data.captions = data.captions
+    .filter((cue) => cue && Number.isFinite(cue.start) && Number.isFinite(cue.end) && typeof cue.text === 'string')
+    .map((cue) => ({ start: cue.start, end: cue.end, text: cue.text }))
   // Saving again updates this project only. A new sequence gets its own entry.
   data.id = routeData.restore || data.id || crypto.randomUUID()
   state.sequence = data
@@ -71,6 +76,15 @@ export async function sequence(context) {
       <details class="seqPanel" data-path></details>
       <details class="seqPanel" data-elements></details>
       <details class="seqPanel" data-looks></details>
+      <details class="seqPanel seqCaptions" data-captions>
+        <summary>Captions <span data-caption-count></span></summary>
+        <div class="seqTools">
+          <label>Import SRT<input type="file" accept=".srt,text/plain" data-import-captions></label>
+          <button type="button" data-add-caption>Add caption</button>
+          <button type="button" data-export-captions>Download SRT</button>
+        </div>
+        <div class="seqCaptionList" data-caption-list></div>
+      </details>
       <details class="seqSound"></details>
      </div>
      <section class="seqProps">
@@ -172,6 +186,119 @@ export async function sequence(context) {
       }
     },
   })
+  const captionList = $('[data-caption-list]')
+  const timeText = (value) => String(Math.round(value * 1000) / 1000)
+  function renderCaptions() {
+    const cues = data.captions
+    $('[data-caption-count]').textContent = cues.length ? '· ' + cues.length : ''
+    btn('export-captions').disabled = !cues.length
+    captionList.replaceChildren()
+    if (!cues.length) {
+      const empty = document.createElement('p')
+      empty.textContent = 'No timed captions. Import an SRT file or add one.'
+      captionList.append(empty)
+      return
+    }
+    cues.forEach((cue, index) => {
+      const row = document.createElement('div')
+      row.className = 'seqCaption'
+      row.innerHTML =
+        '<span class="seqCaptionNo"></span>' +
+        '<label>Start<input type="number" min="0" step="0.001" data-start></label>' +
+        '<label>End<input type="number" min="0" step="0.001" data-end></label>' +
+        '<label class="seqCaptionText">Text<textarea rows="2" maxlength="300" data-text></textarea></label>' +
+        '<button type="button" data-remove>Remove</button>'
+      row.querySelector('.seqCaptionNo').textContent = String(index + 1)
+      const start = row.querySelector('[data-start]')
+      const end = row.querySelector('[data-end]')
+      const text = row.querySelector('[data-text]')
+      const remove = row.querySelector('[data-remove]')
+      start.setAttribute('aria-label', 'Caption ' + (index + 1) + ' start')
+      end.setAttribute('aria-label', 'Caption ' + (index + 1) + ' end')
+      text.setAttribute('aria-label', 'Caption ' + (index + 1) + ' text')
+      remove.setAttribute('aria-label', 'Remove caption ' + (index + 1))
+      start.value = timeText(cue.start)
+      end.value = timeText(cue.end)
+      text.value = cue.text
+      const changeTime = (key, input) => {
+        const value = Number(input.value)
+        const nextStart = key === 'start' ? value : cue.start
+        const nextEnd = key === 'end' ? value : cue.end
+        if (
+          !Number.isFinite(value) ||
+          value < 0 ||
+          nextEnd <= nextStart ||
+          nextStart >= total() - 0.0005 ||
+          nextEnd > total() + 0.0005
+        ) {
+          note('Caption ' + (index + 1) + ' must start before it ends and stay inside the movie (' + timeText(total()) + ' s).')
+          input.value = timeText(cue[key])
+          return
+        }
+        cue[key] = value
+        captionsUpdated(false)
+      }
+      start.onchange = () => changeTime('start', start)
+      end.onchange = () => changeTime('end', end)
+      text.oninput = () => {
+        cue.text = text.value
+        captionsUpdated(false)
+      }
+      remove.onclick = () => {
+        data.captions.splice(index, 1)
+        captionsUpdated(true)
+      }
+      captionList.append(row)
+    })
+  }
+  function captionsUpdated(rebuild) {
+    if (rebuild) renderCaptions()
+    result = null
+    $('.seqReady').hidden = true
+    tick(+seek.value)
+    record()
+  }
+  btn('add-caption').onclick = () => {
+    const start = Math.round(Math.min(Math.max(0, +seek.value), Math.max(0, total() - 1)) * 1000) / 1000
+    const end = Math.min(total(), Math.round((start + 2) * 1000) / 1000)
+    if (!(end > start)) return note('Add a longer shot before adding captions.')
+    data.captions.push({ start, end, text: '' })
+    captionsUpdated(true)
+  }
+  btn('export-captions').onclick = () => {
+    if (!data.captions.length) return note('Add or import captions first.')
+    try {
+      validateCaptions(data.captions, total())
+    } catch (error) {
+      return note(error.message)
+    }
+    const filename = (data.name.trim() || 'Sequence').replace(/[\\/:*?"<>|]/g, '-') + '.srt'
+    save(new Blob([formatSrt(data.captions)], { type: 'application/x-subrip;charset=utf-8' }), filename)
+    note('Downloaded ' + data.captions.length + (data.captions.length === 1 ? ' caption as SRT.' : ' captions as SRT.'))
+  }
+  btn('import-captions').onchange = async (event) => {
+    const field = event.currentTarget
+    const file = field.files?.[0]
+    field.value = ''
+    if (!file) return
+    if (file.size > 1024 * 1024) return note('Choose an SRT file up to 1 MB. Current captions were not changed.')
+    let source
+    try {
+      source = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+    } catch {
+      return note('Choose a UTF-8 SRT file. Current captions were not changed.')
+    }
+    let cues
+    try {
+      cues = parseSrt(source, total())
+    } catch (error) {
+      return note(error.message + ' Current captions were not changed.')
+    }
+    if (signal.aborted) return
+    data.captions = cues
+    captionsUpdated(true)
+    note('Imported ' + cues.length + (cues.length === 1 ? ' caption.' : ' captions.'))
+  }
   function stop() {
     audio.pause()
     cancelAnimationFrame(raf)
@@ -187,8 +314,8 @@ export async function sequence(context) {
     for (const [k, b] of [...$('.seqStrip').children].entries())
       b.classList.toggle('playing', k === i)
     try {
-      if (isolated) drawSequence(canvas, [current()], images, t - offset(), renderer.draw)
-      else drawSequence(canvas, shots, images, t, renderer.draw)
+      if (isolated) drawSequence(canvas, [current()], images, t - offset(), renderer.draw, data.captions, t)
+      else drawSequence(canvas, shots, images, t, renderer.draw, data.captions)
       btn('still').disabled = btn('wan').disabled = false
     } catch {
       canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height)
@@ -468,6 +595,11 @@ export async function sequence(context) {
     if (job) return
     stop()
     if (total() > 90) return note('Shorten the sequence to 90 seconds to render.')
+    try {
+      validateCaptions(data.captions, total())
+    } catch (error) {
+      return note(error.message + ' Fix the caption before rendering.')
+    }
     job = new AbortController()
     main.inert = toolbar.inert = true
     btn('stop').hidden = false
@@ -481,6 +613,7 @@ export async function sequence(context) {
         drawPath: renderer.draw,
         total: total(),
         audio: audio.render(),
+        captions: data.captions,
         format: data.format,
         signal: job.signal,
         progress: (n) => note('Rendering ' + n + '%'),
@@ -534,6 +667,7 @@ export async function sequence(context) {
     camera()
     tick(cursor.time, cursor.isolated)
   }
+  renderCaptions()
   resume(data.cursor)
   history = sceneHistory({
     signal,
@@ -541,12 +675,15 @@ export async function sequence(context) {
     redo: btn('redo'),
     read: () => ({
       ...data, tracks: [...data.tracks],
+      captions: data.captions.map((cue) => ({ ...cue })),
       shots: shots.map((s) => ({ ...s, camera: [...s.camera] })),
     }),
     restore(saved) {
-      const { name: title, ratio, edge, format, tracks, includeAudio } = saved
+      const { name: title, ratio, edge, format, tracks, includeAudio, captions = [] } = saved
       Object.assign(data, { name: title, ratio, edge, format, includeAudio })
       data.tracks.splice(0, data.tracks.length, ...tracks)
+      data.captions = captions.map((cue) => ({ ...cue }))
+      renderCaptions()
       name.value = title
       toolbar.querySelectorAll('select').forEach((el, i) => (el.value = [ratio, edge, format][i]))
       shots.splice(0, shots.length, ...saved.shots.map((s) => ({ ...s, camera: [...s.camera] })))
