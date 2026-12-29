@@ -124,7 +124,7 @@ test('train rights reset and finished weights transfer with trigger, no automati
   await page.goto('./#train')
   await pair(page, 'fal')
   await button(page, 'Learn more').click()
-  await expect(page.locator('.mediaStudio dialog')).toContainText('consistent style')
+  await expect(page.locator('.mediaStudio dialog')).toContainText('Pick different subjects in the same style')
   await page.keyboard.press('Escape')
   await page.locator('#composeMedia').click()
   await page.locator('[name=rights]').check()

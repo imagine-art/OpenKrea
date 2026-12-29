@@ -41,6 +41,7 @@ test('private context follows a pinned assistant and a project, while sharing ex
     role: expect.stringContaining('camera'), limit: 30, effort: 128 })
   await click(page, 'Delegate')
   await expect(page.locator('#brief')).toHaveValue('@director ')
+  await expect(page).toHaveURL(/#agent$/)
   await page.reload()
   await expect(page.locator('#activeAssistant')).toContainText('1 attached')
   await page.locator('#activeAssistant').click()

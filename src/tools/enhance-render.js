@@ -29,7 +29,8 @@ function restoreFace(ctx, source, fields) {
   const x = width * fields.faceX / 100, y = height * fields.faceY / 100
   const radius = Math.max(1, Math.round(Math.min(width, height) * fields.faceSize / 200))
   const mask = surface(2 * radius, Math.ceil(radius * 2.5))
-  const c = mask.getContext('2d')
+  // On the GPU, this extra copy would change how every later draw resamples the source.
+  const c = mask.getContext('2d', { willReadFrequently: true })
   const left = x - radius, top = y - mask.height / 2
   c.drawImage(source, -left, -top, width, height)
   c.scale(mask.width, mask.height)

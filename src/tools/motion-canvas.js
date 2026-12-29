@@ -5,9 +5,14 @@ import {
   useDuration, Vector2,
 } from '@motion-canvas/core'
 import { ReadOnlyTimeEvents } from '@motion-canvas/core/lib/scenes/timeEvents/ReadOnlyTimeEvents'
-import { Circle, Img, makeScene2D, Rect, Scene2D, Txt } from '@motion-canvas/2d'
+import { Circle, Img, makeScene2D, Node, Rect, Scene2D, Txt } from '@motion-canvas/2d'
 import { curves, insertKey } from './motion-engine.js'
 import { rigPose } from './motion-rig.js'
+
+// A photo is resampled differently after any use on a GPU canvas. Keep layer
+// caches on the same CPU path as the frame below, so seeking, reopening a
+// project and exporting it all return exactly the pixels in the preview.
+Node.prototype.cacheCanvas = () => document.createElement('canvas').getContext('2d', { willReadFrequently: true })
 
 // Use the project's validated, decoded images. Never let Img resolve a URL
 // relative to the domain root or keep a user's upload in its global pool.

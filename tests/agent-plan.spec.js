@@ -15,7 +15,7 @@ test('a local assistant plan needs approval, exports a real captioned picture an
   await page.locator('#agentHubOpen').click()
   const dialog = page.locator('#agentHub')
   const click = name => dialog.getByRole('button', { name, exact: true }).click()
-  await dialog.getByLabel('Result', { exact: true }).selectOption('poster')
+  await dialog.getByRole('combobox', { name: 'Result', exact: true }).selectOption('poster')
   await dialog.getByLabel('Effort').selectOption('256')
   await dialog.getByLabel('Maximum tool actions').fill('1')
   await click('Review plan')

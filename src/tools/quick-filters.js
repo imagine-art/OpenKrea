@@ -30,12 +30,16 @@ export async function quickFilters(context) {
   }
   if (signal.aborted) return
   let steps = readSteps(saved?.steps || saved)
-  const source = flatten()
+  // The flattened canvas keeps the drawing's own scale. Later pictures need a
+  // plain surface, or only their enlarged top left corner is drawn.
+  const drawing = flatten()
+  const source = surface(drawing.width, drawing.height)
   function replace(img) {
     const painter = source.getContext('2d')
     painter.clearRect(0, 0, source.width, source.height)
     painter.drawImage(img, 0, 0, source.width, source.height)
   }
+  replace(drawing)
   if (saved?.image) {
     try {
       replace(await loadImage(saved.image))

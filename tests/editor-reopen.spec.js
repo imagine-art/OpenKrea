@@ -104,8 +104,10 @@ test('a saved relief keeps depth, texture and camera and exports the restored sh
   if (preview) {
     const camera = solid.nodes.find((node) => node.camera === 0)
     expect(camera.matrix[12]).not.toBeCloseTo(0.75, 2)
-    const view = await pixels(page, '#meshStage canvas')
-    expect(await download(page, '#meshPng')).toEqual(Buffer.from(view.split(',')[1], 'base64'))
+    // The page is at the downloads now, where the viewer rests. Saving brings it back.
+    const file = await download(page, '#meshPng')
+    const view = await pixels(page, '#meshStage #webgl-canvas')
+    expect(file).toEqual(Buffer.from(view.split(',')[1], 'base64'))
   }
   await page.locator('#meshRedo').click()
   await expect(page.locator('#material')).toHaveValue('Wireframe')

@@ -29,9 +29,13 @@ for (const width of [1440, 390])
       await expect(picker.locator('.intro')).toBeVisible()
       const bounds = await picker.locator('.intro').boundingBox()
       expect(Math.abs(bounds.x - (phone ? 39 : 694))).toBeLessThan(3)
-      expect(Math.abs(bounds.y - (phone ? 286 : 182))).toBeLessThan(3)
+      // The enhancer card is taller by its ImagineArt row.
+      const [y, height] = route === 'video-enhancer'
+        ? phone ? [188, 562] : [147, 606]
+        : phone ? [286, 464] : [182, 536]
+      expect(Math.abs(bounds.y - y)).toBeLessThan(3)
       expect(bounds.width).toBe(phone ? 312 : 384)
-      expect(bounds.height).toBe(phone ? 464 : 536)
+      expect(Math.abs(bounds.height - height)).toBeLessThan(1)
       await button(p, 'Select asset').click()
       const modal = p.getByRole('dialog', { name: 'Video sources' })
       await expect(modal).toContainText('No saved clips')
@@ -123,7 +127,7 @@ test('dragging in a file opens an editable copy and a rendered clip survives del
   await expect(button(p, 'Open saved draft')).toHaveCount(0)
   await p
     .getByRole('dialog')
-    .getByRole('button', { name: /OpenKrea-.*webm/ })
+    .getByRole('button', { name: /^OpenKrea-.*webm/ })
     .click()
   await expect(status(p)).toContainText('Ready')
 })

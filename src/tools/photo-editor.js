@@ -161,7 +161,6 @@ export async function photoEditor(context) {
       for (const panel of screen.querySelectorAll('.photoPanel details'))
         panel.open = project.panels.includes(panel.id)
     $('compare').value = project.compare ?? 0
-    status.textContent = 'Saved controls restored. You can keep editing.'
   }
   function historyButtons() {
     $('photoUndo').disabled = editingLayers ? !editor?.canUndo() : index === 0
@@ -527,6 +526,7 @@ export async function photoEditor(context) {
       },
     })
     if (signal.aborted) return
+    if (project) status.textContent = 'Saved controls restored. You can keep editing.'
     readLayers()
     desk.inert = false
     desk.removeAttribute('aria-busy')

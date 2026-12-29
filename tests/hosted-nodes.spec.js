@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { priceCheck, priceList, quote } from './imagineart-fixture.mjs'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 
@@ -20,6 +21,10 @@ async function runner(page, baseURL, providers = ['fal', 'replicate', 'imaginear
       return route.fulfill({
         json: { gpu: 'Fixture', comfy: true, models: ['fixture.safetensors'], providers },
       })
+    if (request.url() === 'http://127.0.0.1:8789/media') {
+      expect(request.postDataJSON()).toEqual(priceCheck)
+      return route.fulfill({ json: priceList })
+    }
     if (request.url() !== 'http://127.0.0.1:8789/generate') return route.abort()
     const data = request.postDataJSON()
     jobs.push(data)
@@ -119,7 +124,7 @@ test('phone prompt editor can switch hosted providers without generation and sav
   await button(page, 'Run app').click()
   await connect(page, 'imagineart')
   await button(page, 'Run app').click()
-  await expect(page.locator('.hostedReview')).toContainText('ImagineArt 1.5')
+  await expect(page.locator('.hostedReview')).toContainText('ImagineArt 1.5 · $0.05 for one image')
   await expect(page.locator('.hostedReview pre')).toHaveText('Red glass sculpture')
   expect(
     await page
@@ -131,7 +136,7 @@ test('phone prompt editor can switch hosted providers without generation and sav
   await button(page, 'Run app').click()
   await expect(page.locator('.appOutput canvas')).toBeVisible()
   await button(page, 'New image on next run').click()
-  expect(jobs).toEqual([{ provider: 'imagineart', prompt: 'Red glass sculpture' }])
+  expect(jobs).toEqual([{ provider: 'imagineart', prompt: 'Red glass sculpture', quote }])
   await button(page, 'Run app').click()
   await expect(page.locator('.hostedReview')).toBeVisible()
   await page.keyboard.press('Escape')

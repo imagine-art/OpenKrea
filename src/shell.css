@@ -2630,6 +2630,9 @@ body[data-tool='enhancer'] #samplePick {
   white-space: nowrap;
   justify-content: center;
 }
+.intro.enhance-photo {
+  padding-bottom: 16px;
+}
 .intro.enhance-photo h1 {
   margin-top: 48px;
   line-height: 48px;
@@ -3061,34 +3064,24 @@ body[data-tool='train'] .trainActions .learnTraining {
 #rail .toolStart:hover {
   background: #34343a;
 }
+.collapsed #rail .toolStart {
+  display: flex;
+  justify-content: center;
+}
+.collapsed #rail .toolStart > * {
+  display: none;
+}
+.collapsed #rail .toolStart::before {
+  content: '?';
+  font-size: 16px;
+  font-weight: 600;
+}
 @media (max-width: 800px) {
   .collapsed #rail .toolStart {
-    display: flex;
-    position: fixed;
-    top: 8px;
-    right: 16px;
-    left: 68px;
-    width: auto;
-    height: 48px;
+    flex: 0 0 40px;
+    height: 40px;
     padding: 0;
-    gap: 8px;
-    justify-content: space-between;
-    background: #101010;
-    color: #eee;
-  }
-}
-@media (min-width: 801px) {
-  .collapsed #rail .toolStart {
-    display: flex;
-    justify-content: center;
-  }
-  .collapsed #rail .toolStart > * {
-    display: none;
-  }
-  .collapsed #rail .toolStart::before {
-    content: '?';
-    font-size: 16px;
-    font-weight: 600;
+    border-radius: 50%;
   }
 }
 .openSource {

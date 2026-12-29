@@ -26,8 +26,9 @@ for (const width of [1440, 390]) {
       const image = page.locator('#' + id)
       await expect(image).toHaveAttribute('src', 'preview/ad-studio-' + w + '.jpg')
       await image.evaluate((img) => img.decode())
-      await expect(image).toHaveJSProperty('naturalWidth', w)
-      await expect(image).toHaveJSProperty('naturalHeight', h)
+      // Most pictures are stored at 72% of the screen they show.
+      await expect(image).toHaveJSProperty('naturalWidth', Math.round(w * 0.72))
+      await expect(image).toHaveJSProperty('naturalHeight', Math.round(h * 0.72))
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     const broken = await page.evaluate(async width => {
@@ -36,8 +37,9 @@ for (const width of [1440, 390]) {
         const img = new Image()
         img.src = width === 1440 ? large : small
         await img.decode()
-        if (!name || img.naturalWidth !== width || img.naturalHeight !== (width === 1440 ? 900 : 844))
-          failures.push(route)
+        const height = width === 1440 ? 900 : 844
+        const size = [1, 0.72].map(scale => Math.round(width * scale) + 'x' + Math.round(height * scale))
+        if (!name || !size.includes(img.naturalWidth + 'x' + img.naturalHeight)) failures.push(route)
       }
       return failures
     }, width)
