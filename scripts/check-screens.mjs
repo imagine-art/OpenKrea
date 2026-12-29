@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from '@playwright/test'
 import { apps as hostApps } from '../src/tools/hosts-archive.js'
@@ -9,8 +9,6 @@ import { createRegistry } from '../src/tools/registry.js'
 const base = new URL(process.env.BASE_URL || 'http://127.0.0.1:4193/')
 const output = 'artifacts/screens'
 const registry = createRegistry(builtinTools)
-const catalog = JSON.parse(await readFile(new URL('../rates/rates.json', import.meta.url), 'utf8'))
-const models = new Set(catalog.models.map(model => model.id))
 const links = new Map()
 let failures = 0
 
@@ -49,7 +47,7 @@ function fail(label, reason) {
   console.error(`[${label}] ${reason}`)
 }
 
-async function collectLinks(page, label, routes, samples) {
+async function collectLinks(page, label, routes, models) {
   const anchors = await page.locator('a[href], a:visible').evaluateAll(async elements => {
     const values = new Set(elements.map(a => a.getAttribute('href')?.trim() || ''))
     for (const href of values) {
@@ -74,17 +72,16 @@ async function collectLinks(page, label, routes, samples) {
       const route = url.hash.slice(1).replace(/^\//, '')
       const [name, query] = route.split('?')
       assert(!url.hash || registry.ids.includes(name) || aliases.has(name), 'Unknown route')
-      // Rates links can point at many models with the same form. Validate each
-      // destination against the bundled catalog and open one form per task.
+      // Rates can link to dozens of models using the same task screen.
+      // Capture the first one for each task and check the rest in that tab.
       const params = new URLSearchParams(query)
       const model = name === 'imagineart' ? params.get('model') : null
       if (model !== null) {
         assert(model, 'Missing model ID')
         const kind = params.get('kind')
-        if (models.has(model)) {
-          if (samples.has(kind)) continue
-          samples.add(kind)
-        }
+        if (!models.has(kind)) models.set(kind, new Map())
+        models.get(kind).set(route, model)
+        if (models.get(kind).size > 1) continue
       }
       routes.add(route)
     } catch (error) {
@@ -139,9 +136,9 @@ async function checkScreen(page, route) {
   assert(!notices.some(text => text.trim()), notices.join(' / '))
 }
 
-async function visit(context, size, route, routes, samples) {
+async function visit(context, size, route, routes, models) {
   const page = await context.newPage()
-  const label = `${size} ${route ? '#' + route : '/'}`
+  let label = `${size} ${route ? '#' + route : '/'}`
   const path = output + '/' + size + '-' + (route || 'launch').replace(/[^\w-]+/g, '-') + '.png'
   page.on('crash', () => fail(label, 'Chromium page crashed'))
   page.on('pageerror', error => fail(label, error.stack || error.message))
@@ -154,8 +151,18 @@ async function visit(context, size, route, routes, samples) {
   try {
     console.log(label)
     await checkScreen(page, route)
-    await collectLinks(page, label, routes, samples)
+    await collectLinks(page, label, routes, models)
     await page.screenshot({ path, animations: 'disabled' })
+    const params = new URLSearchParams(route.split('?')[1])
+    if (route.startsWith('imagineart?') && params.has('model')) {
+      for (const [other, id] of models.get(params.get('kind'))) {
+        if (other === route) continue
+        label = `${size} #${other}`
+        await page.evaluate(hash => { location.hash = hash }, other)
+        await page.waitForFunction(expected =>
+          document.querySelector('.iaDesk select[name=model]')?.value === expected, id)
+      }
+    }
     if (route === 'home') {
       await page.locator('#rail a[data-tool=image]').click()
       await page.locator('body[data-tool=image] #description').waitFor()
@@ -202,9 +209,9 @@ try {
     const context = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile })
     context.setDefaultTimeout(15000)
     const routes = new Set(screens)
-    const samples = new Set()
+    const models = new Map()
     // Set iteration also visits new destinations discovered in the rendered app.
-    for (const route of routes) await visit(context, size, route, routes, samples)
+    for (const route of routes) await visit(context, size, route, routes, models)
     await context.close()
   }
 } finally {
