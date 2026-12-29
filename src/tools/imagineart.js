@@ -344,8 +344,18 @@ export function imagineart(ctx) {
     settings?.abort()
     dialog.close()
   }, { once: true })
-  ctx.$('settings').addEventListener('close', refreshModels, { signal })
-  window.addEventListener('enginechange', refreshModels, { signal })
-  choices(initial)
-  void refreshModels()
+  function syncAccount() {
+    if (connected()) return void refreshModels()
+    checking?.abort()
+    checking = null
+    accountCatalog = false
+    catalog = snapshot
+    refresh.disabled = false
+    pair.textContent = 'Set up ImagineArt'
+    account.textContent = 'Saved prices from ' + snapshot.date + '. Refresh models for live prices or connect your key to generate.'
+    choices(select.value || initial)
+  }
+  ctx.$('settings').addEventListener('close', syncAccount, { signal })
+  window.addEventListener('enginechange', syncAccount, { signal })
+  syncAccount()
 }

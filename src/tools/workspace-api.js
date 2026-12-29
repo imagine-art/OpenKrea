@@ -1,7 +1,10 @@
 // Bind each request to the session that opened the view. A sign-in or space
 // switch in another tab must never redirect an in-flight save to a new team.
 async function request(path, data, signal, me, onAccessChange) {
-  const headers = { Accept: 'application/json' }
+  // Static copies may serve the studio HTML in place of the optional API.
+  // Accept that response for discovery only. The content-type guard below
+  // sends visitors to workspace setup without attempting a JSON parse.
+  const headers = { Accept: path === '/teams/me' ? 'application/json, */*' : 'application/json' }
   if (me) {
     headers['X-Workspace-Id'] = me.workspace
     headers['X-Workspace-User'] = me.userId

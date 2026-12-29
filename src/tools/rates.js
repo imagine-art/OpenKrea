@@ -211,11 +211,15 @@ export function rates({ screen, params, signal }) {
     render()
   }
   view.oninput = render
-  freshness.textContent = 'Checking live ImagineArt rates. Showing saved prices from ' + date(snapshot.date) + '.'
+  freshness.textContent = 'Saved prices from ' + date(snapshot.date) + '. '
+  const update = element('button', 'Refresh ImagineArt rates')
+  update.onclick = refresh
+  freshness.append(update)
   drawSources()
   render()
 
   async function refresh() {
+    freshness.textContent = 'Checking live ImagineArt rates…'
     let delay = 0
     try {
       const live = await fetchCatalog(async (url, init) => {
@@ -256,5 +260,4 @@ export function rates({ screen, params, signal }) {
       freshness.append(retry)
     }
   }
-  refresh()
 }

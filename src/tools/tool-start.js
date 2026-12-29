@@ -167,6 +167,16 @@ export const toolStarts = {
     'Choose a finished style from training. Add a scene such as a harbor at sunrise after your trigger word. Requires a paid fal key.',
     '#composeMedia, .mediaStudio textarea',
   ],
+  imagineart: [
+    'Make art with your ImagineArt key.',
+    'Choose Image, pick a model and describe a snowy harbor. Review the price before sending.',
+    '.iaDesk select[name=task]',
+  ],
+  rates: [
+    'Estimate the price of a project.',
+    'Set the number of outputs to ten, then compare the cost of ten images across providers.',
+    '.ratesDesk input[name=count]',
+  ],
   app: [
     'Connect a device or edit a local photo.',
     'Choose a picture here, crop it in Edit and download a PNG to this device.',
