@@ -1,6 +1,6 @@
 # Text to video
 
-Describe a scene and use Wan 2.1 VACE on your computer to make a silent MP4 lasting 3–5 seconds.
+Describe a scene and use Wan 2.1 VACE on your computer to make an MP4 lasting 3–5 seconds.
 
 1. [Set up local video](../local-models.md#make-a-short-local-video). In **Text to video**, enter a short prompt such as `A paper lantern sways on a porch, steady camera, warm evening light.`
 2. Choose **Local video**. OpenKrea checks the computer and model files. If it offers a download, review the size before starting it. Use **Check again** after fixing any setup problems.
@@ -8,7 +8,9 @@ Describe a scene and use Wan 2.1 VACE on your computer to make a silent MP4 last
 4. Choose **Generate**. You can close the panel and return to **Local video** in the same session to check progress. Use **Stop** to request cancellation.
 5. Play the result, then select **Save to Files**, **Download MP4** or **Edit video** to open [Video Editor](video-editor.md).
 
-The local output sizes are 512 × 288 for landscape, 288 × 512 for portrait and 384 × 384 for square. **Choose image** adds an optional reference that guides the scene. The first frame can differ from the reference.
+**Choose image** adds an optional reference. For a specific opening shot, select **Use the picture as the first frame** when available. You can also add **Middle** and **End** pictures on supported setups. Check the crop and set **Middle picture time (s)** before generating.
+
+If you see **Sound**, open **Soundtrack** and choose **Audio from this device** or **Read my script aloud**. Leave it on **Silent** for a picture-only export.
 
 ## Other ways to make a clip
 

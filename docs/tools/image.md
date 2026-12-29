@@ -19,7 +19,8 @@ Generate a pixel icon from a short description or use a reference picture to gui
 
 ## Other ways to generate
 
-- [Connect a provider](../api-keys.md) to generate from text only. Remove references first. Each paid request, including a retry, asks for confirmation.
+- For a paid text prompt, [connect a provider](../api-keys.md). Remove references first. Each paid request, including a retry, asks for confirmation.
+- For paid image guidance, open **Style & regions · paid fal**. In **Guide with**, choose a style and portrait, mix up to ten style pictures or mark regions. Adjust **Influence** where available and choose **Save draft** to return later. Confirm permission for the pictures and anyone shown before **Review paid request**. Follow results under **Guided images**.
 - In **Colab**, choose **Download notebook** and **Export image job**. The job includes your prompt and any blended reference. Follow the [private notebook guide](../local-models.md#use-a-private-colab-notebook) to run the job, download the PNG and stop the runtime. Then choose **Import result to Files** in OpenKrea.
 
 [Open Image](https://imagine-art.github.io/OpenKrea/#image) · [All tools](README.md)

@@ -9,6 +9,10 @@ Draw on a square canvas and watch a print effect update as you paint.
 
 **Project → Download editable project** saves the canvas layers as JSON. Use **Project → Open project file** to continue later. The browser keeps one current drawing. To include a generated preview as a movable layer, choose **Use on canvas** before saving the project.
 
+## Redraw as you paint
+
+In the [local app](../getting-started.md#use-the-local-app), choose **Local redraw · Setup** for StreamDiffusion. Check the space and memory requirements before installing the drawing tools and model. Enter a prompt and choose **Install and start live redraw** on first use. Each new input needs **Auto redraw** turned back on. Choose **End local redraw** to stop.
+
 ## Capture a still
 
 Choose **Camera** or **Share screen** and grant access. The preview uses a center crop and captures no audio. **Add frame** places the unfiltered still on your drawing and stops capture. **Use on canvas** places the visible result instead.

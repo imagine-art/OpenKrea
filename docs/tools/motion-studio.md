@@ -8,12 +8,12 @@ Animate text, shapes and photos by setting each layer’s position and appearanc
 4. Choose **Add audio** for a recording up to 45 seconds or **Record** for a microphone take. Set **In**, **Out** and **Offset** to fit the sound to the animation.
 5. Open **Export**, choose MP4 or WebM and a resolution, then choose **Render video**. Select **Download**, **Save video** or **Edit clip** to continue in [Video Editor](video-editor.md).
 
-Projects run for 1–12 seconds and can have up to eight layers, 24 keyframes per layer and one audio track. To combine two recordings first, use [Audio](audio.md).
+Projects run for 1–12 seconds and can have up to eight layers, 24 keyframes per layer and four audio tracks. Choose **+ Track** to add a second recording. Select each track in turn to adjust its timing and level.
 
 ## Keep or share your work
 
 - **Save project** keeps one editable project in this browser. Use **Open saved** to return to it.
-- **Export → Export keyframes (JSON)** creates a project you can reopen with **Import**. It includes photos, text and the entire recording, even the parts outside the trim. Review it before sharing. The file limit is 16 MB.
+- **Export → Export keyframes (JSON)** creates a project you can reopen with **Import**. It includes photos, text and complete recordings, even the parts outside the trim. Review it before sharing. The file limit is 80 MB.
 - **Templates → Save as template** keeps the animation and visible text without your photos or audio. Use **Export library** to share your saved templates.
 - **Keyframe PNGs (ZIP)** exports one still per distinct keyframe time, up to 30. Choose **Download frame PNG** for just the current frame.
 

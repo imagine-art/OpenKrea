@@ -12,9 +12,9 @@ Each version has its own **Run history**. It records the outcome, timing and out
 
 ## Make your own form
 
-1. Choose **Edit a copy** to open an independent project in [Freeform nodes](graph.md). Change the print filter, give your project a name and choose **App form**.
+1. Choose **Edit a copy** to open an independent project in [Workflow editor](graph.md). Change the print filter, give your project a name and choose **App form**.
 2. Give the image field a label such as `Portrait` and mark it **Required**. Reorder fields with the arrows. Leave at least one output visible.
-3. Choose **Apply form → Save graph** to keep the editable project. Then choose **Save as app**. This locks a version for repeat use. To create the next version, reopen the original project in [Node Editor](nodes.md), make your changes and choose **Save as app** again.
+3. Choose **Apply form → Save graph** to keep the editable project. Then choose **Save as app**. This locks a version for repeat use. To create the next version, reopen the original project in [Workflows](nodes.md), make your changes and choose **Save as app** again.
 
 **Export app** downloads an `openkrea-app/1` JSON file. Open it elsewhere with **Import app** and supply fresh media. Exported settings include text, prompts and hidden defaults. Review them before sharing. Hidden outputs still run, including any [paid steps](../api-keys.md), which require confirmation.
 

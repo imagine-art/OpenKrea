@@ -2,7 +2,7 @@
 
 Preview a raised surface in your browser before deciding whether to pay for a full 3D mesh from TRELLIS on fal.
 
-1. Choose **Upload a picture** or **Choose from Files**. Try a photo of a single ceramic vase against a plain wall. Use an image under 11 MB for fal.
+1. Choose **Pick a photo** or **Choose from Files**. Try a photo of a single ceramic vase against a plain wall. Use an image under 11 MB for fal.
 2. Select **Rotate view** and drag to examine the [3D relief](3d.md). If this raised surface suits your project, choose **Download GLB** to save it locally.
 3. For a full mesh, choose **Review TRELLIS · Paid**. Check the picture in the form and [connect fal](../api-keys.md) if needed. **Compare local relief** takes you back without submitting.
 4. Choose **Review request**. Confirm only if you agree to upload this picture to fal and pay the provider’s fee.

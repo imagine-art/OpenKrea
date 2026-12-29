@@ -1,4 +1,4 @@
-# Remove background
+# Cut out a subject
 
 Cut out a product in the browser and save it with a transparent background.
 
@@ -11,4 +11,4 @@ For a busy background, try **Find subject** before brushing. The first use may d
 
 **Try BiRefNet · Paid** opens a separate page. Choose **Create new**, [connect fal](../api-keys.md), select an image under 11 MB and choose **Review request**. Confirming sends the picture to fal and may incur charges. Use **Check status** to retrieve the result.
 
-[Open Remove background](https://imagine-art.github.io/OpenKrea/#remove) · [All tools](README.md)
+[Open Cut out a subject](https://imagine-art.github.io/OpenKrea/#remove) · [All tools](README.md)

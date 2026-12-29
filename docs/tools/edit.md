@@ -2,7 +2,7 @@
 
 Crop a photo for a portrait post and add a warm highlight without changing the original.
 
-1. Choose **Upload** or **Select asset**, or use the example. Set **Crop** to **4:5**.
+1. Choose **Upload** or **Select asset**, or use the example. In **Layers**, add text or edit individual layers. Choose **Finishing** to adjust the whole picture and set **Crop** to **4:5**.
 2. Open **Crop and extend**. Use **Zoom**, **Horizontal focus** and **Vertical focus** to position the subject.
 3. In **Lights**, choose **Place key on image** and drag over one side of the subject. Pick a warm color, then adjust **Key intensity** and **Spread**.
 4. Drag **Compare** to see the cropped original. Use **Undo** or the reset arrow beside a slider to try a different look.
