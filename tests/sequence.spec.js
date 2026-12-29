@@ -124,3 +124,23 @@ test('board restores a missing reference after edits and keeps all 17 references
   await expect(page.locator('.boardGrid strong').first()).toHaveText('Canvas')
   await expect(page.locator('.boardGrid strong').nth(1)).toHaveText('Floating studio')
 })
+
+test('shot sheet downloads edited order and timing before rendering', async ({ page }) => {
+  await page.goto('./#video')
+  await page.locator('#sequenceDemo').click()
+  await page.getByLabel('Sequence name').fill('Editorial handoff')
+  await page.locator('[data-time]').selectOption('4')
+  await page.locator('[data-caption]').fill('First, wide shot')
+  await page.locator('[data-later]').click()
+  const downloaded = page.waitForEvent('download')
+  await page.locator('[data-sheet]').click()
+  const file = await downloaded
+  expect(file.suggestedFilename()).toBe('openkrea-Editorial handoff-shot-sheet.csv')
+  const csv = await readFile(await file.path(), 'utf8')
+  expect(csv).toContain('"Out frame (exclusive)"')
+  expect(csv).toContain('"00:00:03:00","00:00:07:00","96","4"')
+  expect(csv).toContain('"First, wide shot"')
+  expect(csv).not.toContain('data:image/')
+  await expect(page.locator('.seqFoot')).toContainText('Shot sheet downloaded')
+  await expect(page.locator('.seqReady')).toBeHidden()
+})

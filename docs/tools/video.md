@@ -8,6 +8,10 @@ Turn a set of still pictures into a short film with camera moves, captions and s
 4. Use **+ Add shot** or **Upload** to add pictures, then **Earlier** or **Later** to reorder them. Expand **Sound** to add up to two tracks. Check **Include audio in video** if you want to hear the mix in the export.
 5. Choose a frame ratio, resolution and format. Try **16:9**, **720p** and **WebM**. Select **Render video**, then **Download**, **Save video** for a copy in [Files](files.md) or **Edit clip** to trim it in [Video Editor](video-editor.md).
 
+## Hand a shot list to your editor
+
+Choose **Shot sheet CSV** to download the current sequence in its edited order. Each row includes the shot's in and exclusive out timecode at 24 fps, frame counts, dimensions, outgoing transition (including the start of a dissolve or wipe), flat camera crops or shot-relative 3D keyframes, caption, expanded directions and look notes. The final shot has no outgoing transition. Open the file in a spreadsheet or text editor; no pictures, audio files, model requests or render are included. The CSV is a planning handoff rather than an editable project backup.
+
 ## Keep the sequence editable
 
 **Save project** stores each sequence in this browser. Use **Open saved project** on the Video start screen to return to one or delete it. **Continue draft** returns to the sequence in the current tab.
