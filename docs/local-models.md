@@ -15,6 +15,15 @@ Start here if you have no separate model service. These tools run inference in t
 
 [Enhancer](tools/enhancer.md) also includes a neural 2× upscaler. Realtime's **Browser filters** apply print effects to your drawing without generating an image from text.
 
+## Local redraw and style training
+
+Use the [local app](getting-started.md#use-the-local-app) or [run it from source](getting-started.md#run-from-source) for either tool. Each setup shows the memory and storage it needs before you install anything. You can keep using the other browser tools without these downloads.
+
+- In [Realtime](tools/realtime.md), choose **Local redraw · Setup**. Install Python 3.10, 3.11 or 3.12 with `venv` first. **Install and start live redraw** sets up StreamDiffusion and its model in a separate environment.
+- In [Style training](tools/train.md), choose **Train on this computer**. Install Python 3 and Git, select a model and review the hardware check. **Install trainer and model** prepares AI Toolkit and the selected weights. Leave the local app open while training.
+
+Setup fetches a pinned source archive from GitHub. The installer verifies the selected files against the [StreamDiffusion](../vendor/StreamDiffusion/sources.json) or [AI Toolkit](../vendor/ai-toolkit/sources.json) manifest before using them. Tools live under `~/.openkrea`. If the app cannot find Python, set `OPENKREA_PYTHON` to the executable path before starting the launcher.
+
 ## Connect ComfyUI
 
 The runner lets OpenKrea send a job to [ComfyUI](https://github.com/Comfy-Org/ComfyUI) on the same computer. ComfyUI and the large model files are separate from the studio download.

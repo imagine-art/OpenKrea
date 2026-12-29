@@ -2,7 +2,16 @@
 **
 !package.json
 !package-lock.json
+!vite.config.js
+!tsconfig.json
 !index.html
+!scan.html
+!minipaint/**
+!vendor/minipaint/**
+!vendor/jsmanipulate/**
+!vendor/omniclip/**
+!vendor/supersplat/**
+!rates/**
 !LICENSE
 !src/**
 !public/**
