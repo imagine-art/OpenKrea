@@ -25,6 +25,7 @@ import {
   Palette,
   Boxes,
   Clapperboard,
+  BookImage,
   SwatchBook,
   Grid2X2,
   ScissorsLineDashed,
@@ -167,6 +168,17 @@ export const builtinTools = {
     mount: async (context) => {
       const module = await import('./moodboards.js')
       if (!context.signal.aborted) return module.moodboards(context)
+    },
+  },
+  lookbook: {
+    contract: 1,
+    version: '1.0.0',
+    label: 'PDF Lookbook',
+    icon: BookImage,
+    color: '#c2503f',
+    mount: async (context) => {
+      const module = await import('./lookbook.js')
+      if (!context.signal.aborted) return module.lookbook(context)
     },
   },
   'ad-studio': {

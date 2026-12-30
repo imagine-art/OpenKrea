@@ -1,0 +1,198 @@
+.bookDesk {
+  max-width: 1240px;
+  margin: auto;
+  padding: 28px;
+}
+.bookDesk [hidden] {
+  display: none !important;
+}
+.bookDesk h1 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  font-size: 26px;
+}
+.bookHead p {
+  margin: 8px 0 22px;
+}
+.bookMain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 24px;
+  align-items: start;
+}
+.bookWork {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.bookStage {
+  display: grid;
+  height: min(62dvh, 640px);
+  place-items: center;
+  padding: 18px;
+  box-sizing: border-box;
+  background: #29292e;
+  border-radius: 14px;
+}
+.bookStage canvas {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
+  max-height: calc(min(62dvh, 640px) - 36px);
+  box-shadow: 0 4px 24px #0008;
+}
+.bookEmpty {
+  color: #d5d5dc;
+  text-align: center;
+}
+.bookEmpty button {
+  margin: auto;
+  color: #fff;
+}
+.bookPager {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+}
+.bookSources,
+.bookResult,
+.bookPicker > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bookList {
+  display: grid;
+  gap: 8px;
+  max-height: 420px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.bookList li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto auto auto;
+  gap: 6px;
+  align-items: center;
+}
+.bookList img {
+  justify-self: center;
+  max-width: 56px;
+  max-height: 44px;
+  border-radius: 4px;
+}
+.bookList input {
+  min-width: 0;
+}
+.bookList button {
+  padding: 8px;
+}
+.bookOptions {
+  display: grid;
+  gap: 12px;
+}
+.bookOptions fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.bookOptions fieldset:disabled {
+  opacity: 0.5;
+}
+.bookOptions label {
+  display: grid;
+  gap: 6px;
+  align-content: end;
+  min-width: 0;
+  font-size: 13px;
+}
+.bookOptions :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  box-sizing: border-box;
+}
+.bookOptions input[type='color'] {
+  height: 38px;
+  padding: 6px;
+}
+.bookOptions .bookCheck {
+  display: flex;
+  align-items: center;
+}
+.bookOptions .bookCheck input {
+  width: auto;
+}
+.bookOptions .wide {
+  grid-column: 1 / -1;
+}
+.bookOptions p {
+  min-height: 1.3em;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.bookPicker {
+  width: min(640px, 94vw);
+}
+.bookPicker > div {
+  align-items: center;
+  justify-content: space-between;
+}
+.bookPicker section {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+  max-height: 54dvh;
+  margin: 14px 0;
+  overflow: auto;
+}
+.bookPicker label {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+  font-size: 12px;
+}
+.bookPicker label img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.bookPicker label:has(:checked) img {
+  outline: 3px solid #7eadff;
+  outline-offset: -3px;
+}
+.bookPicker label input {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+.bookPicker span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 970px) {
+  .bookDesk {
+    padding: 18px;
+  }
+  .bookMain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bookStage {
+    height: 52dvh;
+  }
+  .bookStage canvas {
+    max-height: calc(52dvh - 36px);
+  }
+}

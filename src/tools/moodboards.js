@@ -103,6 +103,7 @@ export async function moodboards(context) {
         <button id="boardAdd">Add images</button>
         <button id="boardSave">Save to Files</button>
         <button id="boardDownload">Download PNG</button>
+        <button id="boardPdf">Make PDF</button>
         <button id="boardMovie">Make video</button><button id="boardSend">Use in Image</button>
         <button id="boardStyle">Use as style · paid fal</button>
         <button id="boardAnalyze">Find colors</button><button id="postBoard">Share board online</button><button id="boardDelete">Delete board</button>
@@ -197,7 +198,7 @@ export async function moodboards(context) {
       : (results || gallery).filter((item) =>
           (item.title + ' ' + (item.words || '')).toLowerCase().includes(search.value.trim().toLowerCase()),
         )
-    for (const id of ['boardSave', 'boardDownload', 'boardSend', 'boardStyle', 'boardMovie', 'boardAnalyze'])
+    for (const id of ['boardSave', 'boardDownload', 'boardSend', 'boardStyle', 'boardMovie', 'boardPdf', 'boardAnalyze'])
       $(id).disabled = !rows.length
     $('boardStyle').textContent = rows.length > 10 ? 'Style from collage · paid fal' : 'Mix styles · paid fal'
     status.textContent = editing
@@ -328,6 +329,8 @@ export async function moodboards(context) {
         .slice(0, 16)
         .map((row) => row.src),
     })
+  $('boardPdf').onclick = () =>
+    openTool('lookbook', { name: board.name, pictures: active().map(({ src, title }) => ({ src, title })) })
   $('boardDelete').onclick = () => {
     if (!confirm('Delete this board? Your images will stay in Files.')) return
     boards.splice(boards.indexOf(board), 1)

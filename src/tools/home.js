@@ -78,6 +78,7 @@ export function home({
       ['recast', photos[10]],
       ['motion-transfer', photos[13]],
       ['ad-studio', teapot],
+      ['lookbook', photos[8]],
       ['vectorize', photos[2]],
       ['3d', photos[12]],
     ]) +

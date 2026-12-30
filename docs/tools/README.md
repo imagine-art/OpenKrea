@@ -11,6 +11,7 @@ Open **More** in the studio or press **Ctrl+K** or **Cmd+K** and search for a to
 | [Home](home.md) | Find a tool, gallery image or starting brief. |
 | [Files](files.md) | Import a folder, tag your picks and download a selection. |
 | [Photo boards](moodboards.md) | Arrange references, sample a palette or start a sequence. |
+| [PDF Lookbook](lookbook.md) | Lay out pictures with captions on pages and download a PDF. |
 | [Creative agent](agent.md) | Draft a prompt with the browser writer or Ollama. |
 | [Connections](connections.md) | Bring a read-only preview from an account into a draft using the local launcher. |
 | [Desktop apps](hosts.md) | Exchange PNGs with another editor or pair a device with a secure workspace. |
