@@ -1,0 +1,130 @@
+.batchExport {
+  width: min(980px, 96vw);
+  max-height: 94dvh;
+  padding: 20px;
+  overflow: auto;
+  color: #fff;
+  background: #19191c;
+  border: 1px solid #45454b;
+  border-radius: 20px;
+}
+.batchExport [hidden] {
+  display: none !important;
+}
+.batchHead,
+.batchFoot,
+.batchPager {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.batchHead {
+  justify-content: space-between;
+}
+.batchHead h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.batchBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 22px;
+  margin: 16px 0;
+}
+.batchPreview {
+  min-width: 0;
+}
+.batchStage {
+  display: grid;
+  height: min(52dvh, 460px);
+  place-items: center;
+  padding: 12px;
+  background: repeating-conic-gradient(#29292e 0 25%, #222226 0 50%) 0 0 / 20px 20px;
+  border-radius: 12px;
+}
+.batchStage canvas {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
+  max-height: calc(min(52dvh, 460px) - 24px);
+}
+.batchPreview p {
+  overflow-wrap: anywhere;
+}
+.batchPager {
+  justify-content: center;
+}
+.batchFields {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.batchFields fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid #3b3b41;
+  border-radius: 12px;
+}
+.batchFields label {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  min-width: 0;
+  font-size: 13px;
+}
+.batchFields :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  box-sizing: border-box;
+}
+.batchFields input[type='color'] {
+  height: 38px;
+  padding: 6px;
+}
+.batchFields [data-logo] {
+  align-self: end;
+}
+.batchFields .wide {
+  grid-column: 1 / -1;
+}
+.batchFields small {
+  color: #b9b9c1;
+}
+.batchFoot {
+  flex-wrap: wrap;
+}
+.batchFoot p {
+  flex: 1 1 220px;
+  min-height: 1.3em;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.batchProblems {
+  max-height: 110px;
+  margin: 0 0 12px;
+  overflow: auto;
+  color: #ffc7bd;
+  font-size: 13px;
+}
+@media (max-width: 800px) {
+  .batchExport {
+    padding: 14px;
+  }
+  .batchBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .batchFoot p {
+    flex-basis: 100%;
+  }
+  .batchStage {
+    height: 32dvh;
+  }
+  .batchStage canvas {
+    max-height: calc(32dvh - 24px);
+  }
+}
