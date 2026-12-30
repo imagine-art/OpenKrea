@@ -29,7 +29,7 @@ Use `openAsset` to pass an image, `openVideo` to send a clip to Video Editor, or
 | Data | Location | What to expect |
 | --- | --- | --- |
 | Current Realtime drawing | IndexedDB, `openkrea-studio` | The canvas restores the current document on startup. Export a project JSON file to take the editable drawing elsewhere. |
-| Files, saved graphs, app versions and editor drafts | IndexedDB, `openkrea-library` | These belong to the browser profile and origin. The public site and local launcher have separate libraries. |
+| Files, saved graphs, app versions and editor drafts | IndexedDB, `openkrea-library` | These belong to the browser profile and origin. The public site and local launcher have separate libraries. Files keeps its list under `data` and [each picture in its own record](src/tools/record-pictures.js), because browsers limit the size of a single value. |
 | Browser model files | Cache Storage when available, or files supplied by the launcher | Workers check file size and SHA-256 before use. Missing files can trigger a download on first use. |
 | Local model packs | The separate ComfyUI installation | The [installer](runtime/pack-install.mjs) checks each component against its pinned manifest. ComfyUI can also retain copies of references, masks and results. |
 

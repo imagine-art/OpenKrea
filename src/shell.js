@@ -76,7 +76,7 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
     files = reuseRecords(files, mergeRecords(rows, before, files))
     if (remote)
       window.dispatchEvent(new Event(route === 'image' ? 'image-history-change' : 'files-change'))
-  })
+  }, { pictures: true })
   function withoutLostInputs(rows) {
     const ids = new Set(rows.map((item) => item.id))
     return rows.map((item) => {

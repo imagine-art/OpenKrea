@@ -70,6 +70,8 @@ export async function library(ctx) {
     chosen = [],
     folder = ''
   const selected = new Set()
+  // An unchanged file keeps its row, with the picture that it already shows.
+  let drawn = new Map()
   screen.innerHTML = `<div class="library fileLibrary">
     <div class="fileHeader"><h2>Files</h2><nav id="breadcrumbs" aria-label="Current folder"></nav><span class="space"></span>
       <input type="search" placeholder="Search files" aria-label="Search files" id="fileSearch">
@@ -265,7 +267,7 @@ export async function library(ctx) {
     )
     for (const id of selected) if (!chosen.some((item) => item.id === id)) selected.delete(id)
     selection()
-    grid.replaceChildren()
+    const content = []
     if (!chosen.length && !hasVideos) {
       const empty = document.createElement('p')
       empty.className = 'filesEmpty'
@@ -273,80 +275,100 @@ export async function library(ctx) {
         items.length || mode === 'trash'
           ? 'No files to show.'
           : 'No files yet. Drop files here, upload a folder or save your current canvas.'
-      grid.append(empty)
+      content.push(empty)
     }
     let dateGroup
+    const previous = drawn
+    drawn = new Map()
     for (const item of chosen) {
       const stamp = dateLabel(item)
       if (sort !== 'title' && stamp !== dateGroup) {
         dateGroup = stamp
         const title = document.createElement('h3')
         title.textContent = stamp
-        grid.append(title)
+        content.push(title)
       }
-      const template = document.createElement('template')
-      template.innerHTML = item.src
-        ? cards([item])
-        : '<article><div class="fileKind"></div><strong></strong><div class="cardActions"><button data-act="fav">Favorite</button><button data-act="delete">Delete</button></div></article>'
-      const row = template.content.firstElementChild
-      if (!item.src) {
-        row.dataset.id = item.id
-        row.querySelector('.fileKind').textContent = item.mime || 'File'
-        row.querySelector('strong').textContent = item.title
-        row.querySelector('[data-act=fav]').classList.toggle('marked', Boolean(item.star))
+      const last = previous.get(item.id)
+      const row = last?.item === item ? last.row : fileRow(item)
+      row.querySelector('input').checked = selected.has(item.id)
+      drawn.set(item.id, { item, row })
+      content.push(row)
+    }
+    arrange(content)
+  }
+  // Move only what changed place. A picture that leaves the page and returns is
+  // decoded again, which blocks the page in a large library.
+  function arrange(content) {
+    const kept = new Set(content)
+    for (const node of [...grid.childNodes]) if (!kept.has(node)) node.remove()
+    let next = grid.firstChild
+    for (const node of content) {
+      if (node === next) next = next.nextSibling
+      else grid.insertBefore(node, next)
+    }
+  }
+  function fileRow(item) {
+    const template = document.createElement('template')
+    template.innerHTML = item.src
+      ? cards([item])
+      : '<article><div class="fileKind"></div><strong></strong><div class="cardActions"><button data-act="fav">Favorite</button><button data-act="delete">Delete</button></div></article>'
+    const row = template.content.firstElementChild
+    if (!item.src) {
+      row.dataset.id = item.id
+      row.querySelector('.fileKind').textContent = item.mime || 'File'
+      row.querySelector('strong').textContent = item.title
+      row.querySelector('[data-act=fav]').classList.toggle('marked', Boolean(item.star))
+    }
+    row.draggable = !item.deletedAt
+    row.ondragstart = (e) => e.dataTransfer.setData('application/x-openkrea-file', item.id)
+    const box = document.createElement('input')
+    box.type = 'checkbox'
+    box.setAttribute('aria-label', 'Select ' + item.title)
+    box.onchange = () => {
+      if (box.checked && selected.size >= 200) {
+        box.checked = false
+        return toast('Choose up to 200 files.')
       }
-      row.draggable = !item.deletedAt
-      row.ondragstart = (e) => e.dataTransfer.setData('application/x-openkrea-file', item.id)
-      const box = document.createElement('input')
-      box.type = 'checkbox'
-      box.setAttribute('aria-label', 'Select ' + item.title)
-      box.checked = selected.has(item.id)
-      box.onchange = () => {
-        if (box.checked && selected.size >= 200) {
-          box.checked = false
-          return toast('Choose up to 200 files.')
-        }
-        if (box.checked) selected.add(item.id)
-        else selected.delete(item.id)
-        selection()
-      }
-      const thumb = row.querySelector('img,.fileKind')
-      thumb.tabIndex = 0
-      thumb.setAttribute('role', 'button')
-      thumb.setAttribute('aria-label', 'Preview ' + item.title)
-      thumb.onclick = () => preview(item)
-      thumb.onkeydown = (e) => {
-        if (['Enter', ' '].includes(e.key)) {
-          e.preventDefault()
-          preview(item)
-        }
-      }
-      row.oncontextmenu = (e) => {
+      if (box.checked) selected.add(item.id)
+      else selected.delete(item.id)
+      selection()
+    }
+    const thumb = row.querySelector('img,.fileKind')
+    thumb.tabIndex = 0
+    thumb.setAttribute('role', 'button')
+    thumb.setAttribute('aria-label', 'Preview ' + item.title)
+    thumb.onclick = () => preview(item)
+    thumb.onkeydown = (e) => {
+      if (['Enter', ' '].includes(e.key)) {
         e.preventDefault()
         preview(item)
       }
-      row.prepend(box)
-      const commands = row.querySelector('.cardActions')
-      const button = document.createElement('button')
-      if (item.deletedAt) {
-        commands.replaceChildren()
-        button.textContent = 'Restore'
-        button.onclick = safe(() => setTrash([item], false))
-      } else {
-        button.textContent = item.collection || 'Add to collection'
-        button.onclick = safe(() =>
-          move(
-            [item],
-            prompt(
-              'Collection name. Separate nested folders with a slash. Leave blank to remove.',
-              item.collection || '',
-            ),
-          ),
-        )
-      }
-      commands.append(button)
-      grid.append(row)
     }
+    row.oncontextmenu = (e) => {
+      e.preventDefault()
+      preview(item)
+    }
+    row.prepend(box)
+    const commands = row.querySelector('.cardActions')
+    const button = document.createElement('button')
+    if (item.deletedAt) {
+      commands.replaceChildren()
+      button.textContent = 'Restore'
+      button.onclick = safe(() => setTrash([item], false))
+    } else {
+      button.textContent = item.collection || 'Add to collection'
+      button.onclick = safe(() =>
+        move(
+          [item],
+          prompt(
+            'Collection name. Separate nested folders with a slash. Leave blank to remove.',
+            item.collection || '',
+          ),
+        ),
+      )
+    }
+    commands.append(button)
+    return row
   }
   async function setTrash(rows, deleted) {
     if (deleted && !confirm('Move the selected files to Trash?')) return

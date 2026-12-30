@@ -823,12 +823,32 @@ test('retry preserves exact crop bytes and purging a linked source clears privat
           req.onsuccess = () => resolve(req.result)
           req.onerror = () => reject(req.error)
         })
-        return files.flatMap((file) => file.generationContext?.referenceMix?.png || [])
+        const crops = files.flatMap((file) => file.generationContext?.referenceMix?.png || [])
+        return await Promise.all(crops.map((crop) => new Promise((resolve, reject) => {
+          const req = db.transaction('items').objectStore('items').get(crop.pictureRecord)
+          req.onsuccess = () => resolve(req.result)
+          req.onerror = () => reject(req.error)
+        })))
       } finally {
         db.close()
       }
     })
+  // Search every record, since a crop must not stay behind outside the list.
+  const cropRecords = () =>
+    page.evaluate((crop) => new Promise((resolve, reject) => {
+      const open = indexedDB.open('openkrea-library')
+      open.onerror = () => reject(open.error)
+      open.onsuccess = () => {
+        const req = open.result.transaction('items').objectStore('items').getAll()
+        req.onerror = () => reject(req.error)
+        req.onsuccess = () => {
+          open.result.close()
+          resolve(req.result.filter((value) => JSON.stringify(value).includes(crop)).length)
+        }
+      }
+    }), calls[1].image)
   await expect.poll(savedCrops).toEqual([calls[1].image, calls[1].image])
+  expect(await cropRecords()).toBe(1)
   // The mock produces identical green files. Both retries must remain linked to
   // the actual source, even though a newer result happens to have the same PNG.
   page.once('dialog', (d) => d.accept())
@@ -841,6 +861,7 @@ test('retry preserves exact crop bytes and purging a linked source clears privat
   await page.locator('#purgeFiles').click()
   await expect(page.locator('#filesList article')).toHaveCount(0)
   expect(await savedCrops()).toEqual([])
+  expect(await cropRecords()).toBe(0)
   await page.goto('./#image')
   await rows.first().getByText('Retry').click()
   await expect(page.locator('#toast')).toContainText('Restore the reference in Files')

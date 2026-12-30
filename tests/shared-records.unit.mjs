@@ -28,7 +28,9 @@ function storage() {
         put(value, name) {
           if (db.full === name) throw new DOMException('Full', 'QuotaExceededError')
           changes.set(name, structuredClone(value))
+          db.writes?.push(name)
         },
+        delete: (name) => void changes.set(name, undefined),
       }
       try {
         Promise.resolve(callback(store)).then(resolve, reject)
@@ -41,7 +43,7 @@ function storage() {
       }
       await tick()
       if (aborted) return transaction.onabort?.()
-      for (const [name, value] of changes) data.set(name, value)
+      for (const [name, value] of changes) value === undefined ? data.delete(name) : data.set(name, value)
       transaction.oncomplete?.()
     })
   })
@@ -52,12 +54,12 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 60))
 async function until(ready) {
   for (const end = Date.now() + 5000; !ready() && Date.now() < end; ) await settle()
 }
-async function tab(db, key = 'data') {
+async function tab(db, key = 'data', options) {
   const view = { rows: [] }
   view.records = sharedRecords(key, db, (rows, remote) => {
     view.rows = rows
     view.remote = remote
-  })
+  }, options)
   await view.records.load()
   return view
 }
@@ -167,4 +169,95 @@ test('image sessions keep what another tab added, renamed, removed or restored',
     sessions: [{ id: 'd', name: 'D' }, { id: 'c', name: 'C' }, { id: 'a', name: 'Renamed' }, { id: 'b', name: 'Better' }],
     hidden: ['theirs', 'new'],
   })
+})
+
+const picture = (letter) => 'data:image/png;base64,' + letter.repeat(9000)
+const pictureNames = (data) => [...data.keys()].filter((name) => name.startsWith('data-picture/'))
+const library = (db) => tab(db, 'data', { pictures: true })
+
+test('pictures are stored beside the list, and a small edit writes none of them', async () => {
+  const { db, data } = storage()
+  const view = await library(db)
+  const rows = [
+    { id: 'a', src: picture('a'), generationContext: { refs: [{ snapshot: picture('r') }] } },
+    { id: 'b', src: picture('b'), generationContext: { refs: [{ snapshot: picture('r') }] } },
+  ]
+  await view.records.save(rows)
+  assert.deepEqual(view.rows, rows)
+  assert.ok(JSON.stringify(data.get('data')).length < 1000)
+  // Both rows use the same reference, which is stored once.
+  assert.equal(pictureNames(data).length, 3)
+  db.writes = []
+  await view.records.save(view.rows.map((row) => (row.id === 'a' ? { ...row, star: true } : row)))
+  assert.deepEqual(db.writes, ['data'])
+  assert.deepEqual((await library(db)).rows, [{ ...rows[0], star: true }, rows[1]])
+  await view.records.save(view.rows.filter((row) => row.id !== 'a'))
+  assert.equal(pictureNames(data).length, 2)
+  assert.deepEqual((await library(db)).rows, [rows[1]])
+})
+
+test('a library of an earlier version is moved by the next save, or stays as it was', async () => {
+  const { db, data } = storage()
+  const old = [{ id: 'a', src: picture('a') }, { id: 'b', src: picture('b') }]
+  data.set('data', structuredClone(old))
+  const [view, other] = [await library(db), await library(db)]
+  assert.deepEqual(view.rows, old)
+  assert.deepEqual(data.get('data'), old)
+  db.full = 'data'
+  await assert.rejects(view.records.save([{ id: 'c', src: picture('c') }, ...old]), { name: 'QuotaExceededError' })
+  assert.deepEqual([...data], [['data', old]])
+  db.full = undefined
+  await view.records.save([{ id: 'c', src: picture('c') }, ...old])
+  assert.equal(pictureNames(data).length, 3)
+  // The other tab still knew the old list. Its edit keeps every picture.
+  await other.records.save([{ ...old[0], star: true }, old[1]])
+  const reopened = await library(db)
+  assert.deepEqual(reopened.rows, [{ id: 'c', src: picture('c') }, { ...old[0], star: true }, old[1]])
+  assert.equal(pictureNames(data).length, 3)
+})
+
+test('a tab that still runs an earlier version loses no pictures', async () => {
+  const { db, data } = storage()
+  const [view, earlier] = [await library(db), await tab(db)]
+  await view.records.save([{ id: 'a', src: picture('a') }])
+  await until(() => earlier.rows.length)
+  await earlier.records.save([{ id: 'b', src: picture('b') }, { ...earlier.rows[0], star: true }])
+  await until(() => view.rows.length > 1)
+  const expected = [{ id: 'b', src: picture('b') }, { id: 'a', src: picture('a'), star: true }]
+  assert.deepEqual(view.rows, expected)
+  await view.records.save(view.rows.map((row) => ({ ...row, title: row.id })))
+  assert.equal(pictureNames(data).length, 2)
+  assert.deepEqual((await library(db)).rows, expected.map((row) => ({ ...row, title: row.id })))
+})
+
+test('two tabs that add, replace and delete pictures at once keep the list and records in step', async () => {
+  const { db, data } = storage()
+  const [a, b] = [await library(db), await library(db)]
+  await a.records.save(['1', '2', '3'].map((id) => ({ id, src: picture(id) })))
+  await until(() => b.rows.length === 3)
+  await Promise.all([
+    a.records.save([{ id: '4', src: picture('4') }, ...a.rows.filter((row) => row.id !== '1')]),
+    b.records.save(b.rows.map((row) => (row.id === '2' ? { ...row, src: picture('x') } : { ...row, star: true }))),
+    // A second save of the same tab starts before the first one has finished.
+    a.records.save([{ id: '5', src: picture('5') }, { id: '4', src: picture('4') }, ...a.rows.filter((row) => row.id !== '1')]),
+  ])
+  const { rows } = await library(db)
+  assert.deepEqual(Object.fromEntries(rows.map((row) => [row.id, row.src])), {
+    2: picture('x'), 3: picture('3'), 4: picture('4'), 5: picture('5'),
+  })
+  assert.equal(rows.find((row) => row.id === '3').star, true)
+  assert.equal(pictureNames(data).length, 4)
+})
+
+test('a missing picture leaves its file in the list, and other edits still save', async () => {
+  const { db, data } = storage()
+  const view = await library(db)
+  await view.records.save([{ id: 'a', title: 'A', src: picture('a') }, { id: 'b', src: picture('b') }])
+  data.delete(data.get('data')[0].src.pictureRecord)
+  const reopened = await library(db)
+  assert.equal(reopened.rows[0].src, undefined)
+  await reopened.records.save(reopened.rows.map((row) => ({ ...row, star: true })))
+  assert.deepEqual((await library(db)).rows, [
+    { id: 'a', title: 'A', src: undefined, star: true }, { id: 'b', src: picture('b'), star: true },
+  ])
 })
