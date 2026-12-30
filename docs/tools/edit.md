@@ -2,6 +2,8 @@
 
 Crop a photo for a portrait post and add a warm highlight without changing the original.
 
+Photo Editor accepts standard local .cube 3D LUT files. The selected grade is interpolated in the browser with adjustable intensity, and the source image is never uploaded.
+
 1. Choose **Upload** or **Select asset**, or use the example. In **Layers**, add text or edit individual layers. Choose **Finishing** to adjust the whole picture and set **Crop** to **4:5**.
 2. Open **Crop and extend**. Use **Zoom**, **Horizontal focus** and **Vertical focus** to position the subject.
 3. In **Lights**, choose **Place key on image** and drag over one side of the subject. Pick a warm color, then adjust **Key intensity** and **Spread**.
