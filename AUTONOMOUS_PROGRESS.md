@@ -29,6 +29,7 @@ None in progress. The lost-click work is finished.
 - 2026-12-30: Triaged the remaining WebKit failures and scanned with media loaded; extended C20 and C21.
 - 2026-12-30: C11 checked; the advisory is not reachable. No code change.
 - 2026-12-30: Ran the test suite with a lost-click detector. Fixed C22 and C23.
+- 2026-12-30: Checked the two Firefox failures (no product fault) and upstream main (unchanged, open branches merge cleanly). No further work scheduled.
 
 ## Cross-browser testing notes
 - Playwright WebKit on Linux cannot store files in IndexedDB in a throwaway profile. Use `launchPersistentContext`.
