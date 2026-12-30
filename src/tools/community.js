@@ -1,7 +1,8 @@
 import { examples } from './gallery.js'
 import { revisions } from './board-revisions.js'
 import { communityClient, pictureForPost, pictureFromPost } from './community-client.js'
-import { payload, filename } from './file-import.js'
+import { payload } from './file-import.js'
+import { filename } from './file-names.js'
 import { semanticSearch, confirmSearch } from './gallery-clip.js'
 import './community.css'
 
@@ -327,7 +328,7 @@ export async function community(ctx) {
           const blob = await payload(share, db)
           job.throwIfAborted()
           if (blob.size > 75000000) throw Error('Choose a file under 75 MB.')
-          const name = filename(share, blob).slice(0, 120)
+          const name = filename(share, blob, 120)
           if (!confirm('Upload ' + name + ' to ' + client.origin + ' for @' + viewer.handle +
             '? Only share files you have permission to send.')) {
             status.textContent = 'Nothing shared.'

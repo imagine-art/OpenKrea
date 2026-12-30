@@ -1,5 +1,6 @@
 import { del, delMany, get, setMany } from 'idb-keyval'
 import { collectionMetadata } from './asset-source.js'
+import { extension, filename } from './file-names.js'
 import { zipSync, strToU8 } from 'fflate'
 
 const queue = 'pending-imports-v1'
@@ -47,10 +48,6 @@ export function folderName(name) {
     .slice(0, 12)
     .join('/')
 }
-export function filename(item, blob) {
-  if (item.kind === 'upload' || item.blobKey) return item.title.replace(/[\\/]/g, '-')
-  return 'openkrea-' + item.id.slice(0, 8) + '.' + blob.type.split('/')[1]
-}
 export async function archive(rows, db, includeMetadata) {
   const index = [],
     entries = {}
@@ -58,14 +55,7 @@ export async function archive(rows, db, includeMetadata) {
     throw Error('Select fewer files. A ZIP can contain up to 75 MB.')
   for (const row of rows) {
     const blob = await payload(row, db)
-    const path =
-      row.id +
-      '.' +
-      (filename(row, blob)
-        .split('.')
-        .at(-1)
-        .replace(/[^a-z0-9]/gi, '')
-        .slice(0, 10) || 'bin')
+    const path = row.id + '.' + (extension(filename(row, blob), blob.type) || 'bin')
     if (includeMetadata) index.push({ ...collectionMetadata(row), filename: path })
     entries[path] = new Uint8Array(await blob.arrayBuffer())
   }
