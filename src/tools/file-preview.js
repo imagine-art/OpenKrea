@@ -1,5 +1,6 @@
 import { showSource } from './asset-source.js'
-import { filename, payload, archive, MissingFile } from './file-import.js'
+import { payload, archive, MissingFile } from './file-import.js'
+import { filename, renamed } from './file-names.js'
 
 export async function shareFiles(rows, db, save, toast) {
   try {
@@ -104,7 +105,7 @@ export function previewFiles(ctx, draw) {
         const name = prompt('File name', row.title)?.trim()
         if (!name) return
         await change({
-          title: name.slice(0, 255),
+          title: renamed(row, name),
           prompt: row.prompt || (row.kind === 'generation' ? row.title : undefined),
         })
       })
