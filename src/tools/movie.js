@@ -1,3 +1,4 @@
+import { paintFiltered } from './canvas-filter.js'
 import { videoDetail } from './frame-detail.js'
 import { movieProjects } from './movie-projects.js'
 import { encodeFrames } from './media-export.js'
@@ -25,29 +26,30 @@ function render(source, settings, canvas, time = source?.currentTime || 0) {
     // Keep enhancement on the same backend before and after repeated readbacks.
     ctx = canvas.getContext('2d', { willReadFrequently: settings.detail !== undefined })
   ctx.save()
-  ctx.filter = settings.filter
   ctx.imageSmoothingQuality = 'high'
 
-  if (!source) {
-    ctx.fillStyle = '#000'
-    ctx.fillRect(0, 0, width, height)
-  } else {
-    const sourceW = source.videoWidth ?? source.width
-    const sourceH = source.videoHeight ?? source.height
-    const w = Math.min(sourceW, (sourceH * width) / height)
-    const h = (w * height) / width
-    ctx.drawImage(
-      source,
-      (sourceW - w) / 2,
-      (sourceH - h) / 2,
-      w,
-      h,
-      0,
-      0,
-      width,
-      height,
-    )
-  }
+  paintFiltered(ctx, settings.filter, (target) => {
+    if (!source) {
+      target.fillStyle = '#000'
+      target.fillRect(0, 0, width, height)
+    } else {
+      const sourceW = source.videoWidth ?? source.width
+      const sourceH = source.videoHeight ?? source.height
+      const w = Math.min(sourceW, (sourceH * width) / height)
+      const h = (w * height) / width
+      target.drawImage(
+        source,
+        (sourceW - w) / 2,
+        (sourceH - h) / 2,
+        w,
+        h,
+        0,
+        0,
+        width,
+        height,
+      )
+    }
+  })
   ctx.restore()
   if (settings.detail) videoDetail(canvas, settings.detail, time, settings.frameRate)
   if (settings.title) {
