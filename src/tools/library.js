@@ -13,6 +13,7 @@ import {
 } from 'lucide'
 import { archive, folderName, importFiles, savePicture } from './file-import.js'
 import { previewFiles, shareFiles } from './file-preview.js'
+import { batchExport, canExport } from './batch-export.js'
 
 const foldersKey = 'file-folders-v1'
 const layoutKey = 'files-layout-v1'
@@ -104,6 +105,7 @@ export async function library(ctx) {
     <div class="fileHeader" id="selectedFiles" hidden>
       <b id="selectedCount"></b><button id="selectPage">Select visible</button><button id="clearSelection">Clear selection</button>
       <button id="moveFiles">Move</button><button id="shareFiles">Share</button>
+      <button id="batchFiles">Batch export</button>
       <button id="trashFiles">Move to Trash</button><button id="restoreFiles">Restore</button>
       <button id="purgeFiles">Delete permanently</button>
     </div>
@@ -131,6 +133,7 @@ export async function library(ctx) {
     $('selectedFiles').hidden = !rows.length
     $('selectedCount').textContent = rows.length + ' selected'
     for (const id of ['moveFiles', 'shareFiles', 'trashFiles']) $(id).hidden = mode === 'trash'
+    $('batchFiles').hidden = mode === 'trash' || !rows.some(canExport)
     for (const id of ['restoreFiles', 'purgeFiles']) $(id).hidden = mode !== 'trash'
     $('exportFiles').disabled = !chosen.length
     $('exportFiles').textContent = rows.length ? 'Export selection ZIP' : 'Export file grid ZIP'
@@ -431,6 +434,7 @@ export async function library(ctx) {
     move(choose(), prompt('Move to folder. Leave blank for the top level.', folder)),
   )
   $('shareFiles').onclick = () => shareFiles(choose(), db, save, toast)
+  $('batchFiles').onclick = safe(() => batchExport(ctx, choose().filter(canExport), { folder, done: draw }))
   $('trashFiles').onclick = safe(() => setTrash(choose(), true))
   $('restoreFiles').onclick = safe(() => setTrash(choose(), false))
   $('purgeFiles').onclick = safe(async () => {

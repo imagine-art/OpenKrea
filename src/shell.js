@@ -1,6 +1,7 @@
 // Keep styles for the eager tools in the browser entry so the tool registry also loads in Node.
 import './tools/agent.css'
 import './tools/library.css'
+import './tools/batch-export.css'
 import './tools/image-sessions.css'
 import './tools/local-video.css'
 import { createStore, get } from 'idb-keyval'
