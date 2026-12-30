@@ -8,6 +8,8 @@ Trim a clip to the moment you want, crop it for a new screen and add a title in 
 4. Choose **Save draft** to keep the source, settings and playhead position in this browser. **Open saved draft** reopens that one draft from the start screen.
 5. Choose **WebM · VP9** or **MP4 · H.264** and select **Render video**. When the file is ready, choose **Download** for a copy on your device or **Save video** to keep it in **Files → Videos**.
 
+To post the clip where only pictures are accepted, choose **Make GIF** after rendering and continue in [GIF Maker](gif.md).
+
 ## Join clips
 
 Use **Append video** to bring another shot into the timeline. Play across the cut and adjust the clips before setting the final range. The **Whole movie** controls apply to the assembled video. **Save draft** keeps the timeline editable.

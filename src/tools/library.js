@@ -501,10 +501,10 @@ async function videoLibrary({ screen, db, save, signal, openVideo, openTool, toa
     const url = URL.createObjectURL(clip.blob)
     signal.addEventListener('abort', () => URL.revokeObjectURL(url), { once: true })
     el.innerHTML =
-      '<video controls preload="metadata" playsinline></video><b></b><div class="row"><button>Edit</button><button>Download</button><button>Delete</button><button>Favorite</button></div>'
+      '<video controls preload="metadata" playsinline></video><b></b><div class="row"><button>Edit</button><button>Download</button><button>Delete</button><button>Favorite</button><button>Make GIF</button></div>'
     el.querySelector('video').src = url
     el.querySelector('b').textContent = clip.name
-    const [edit, download, remove, favorite] = el.querySelectorAll('button')
+    const [edit, download, remove, favorite, gif] = el.querySelectorAll('button')
     async function change(changes, purge = false) {
       el.inert = true
       try {
@@ -530,6 +530,7 @@ async function videoLibrary({ screen, db, save, signal, openVideo, openTool, toa
     favorite.onclick = () => change({ star: !clip.star })
     edit.onclick = () => (clip.deletedAt ? change({ deletedAt: undefined }) : openVideo(clip.blob))
     download.onclick = () => save(clip.blob, clip.name)
+    gif.onclick = () => openTool('gif', { clip: clip.blob, name: clip.name })
     remove.onclick = () => {
       if (clip.deletedAt) {
         if (confirm('Delete this video permanently? This cannot be undone.'))
@@ -537,7 +538,7 @@ async function videoLibrary({ screen, db, save, signal, openVideo, openTool, toa
       } else if (confirm('Move this video to Trash?')) change({ deletedAt: Date.now() })
     }
     section.lastElementChild.append(el)
-    return { clip, el, favorite, edit, remove }
+    return { clip, el, favorite, edit, remove, gif }
   })
   return ({ mode, query, sort, mime, date, folder, favorites }) => {
     const visible = !folder && (!mime || mime === 'video') && ['all', 'trash'].includes(mode)
@@ -550,13 +551,13 @@ async function videoLibrary({ screen, db, save, signal, openVideo, openTool, toa
     const ordered = sort === 'title'
       ? [...clips].sort((a, b) => a.clip.name.localeCompare(b.clip.name))
       : sort === 'old' ? [...clips].reverse() : clips
-    for (const [index, { clip, el, favorite, edit, remove }] of ordered.entries()) {
+    for (const [index, { clip, el, favorite, edit, remove, gif }] of ordered.entries()) {
       if (!el.isConnected) continue
       el.hidden = !visible || Boolean(clip.deletedAt) !== (mode === 'trash') ||
         (favorites && !clip.star) || !clip.name.toLowerCase().includes(query) ||
         (!!date && new Date(clip.created).toDateString() !== new Date(date + 'T00:00:00').toDateString())
       el.style.order = String(index)
-      favorite.hidden = !!clip.deletedAt
+      favorite.hidden = gif.hidden = !!clip.deletedAt
       favorite.setAttribute('aria-pressed', !!clip.star)
       edit.textContent = clip.deletedAt ? 'Restore' : 'Edit'
       remove.textContent = clip.deletedAt ? 'Delete permanently' : 'Delete'

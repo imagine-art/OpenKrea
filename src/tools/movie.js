@@ -139,7 +139,7 @@ export async function movie(ctx) {
  </fieldset>
  <button data-cancel hidden>Cancel render</button>
  <small role="status">Runs on this device. Resizing uses browser interpolation.</small>
- <div class="movieActions" hidden><video data-view-render controls playsinline aria-label="Rendered video"></video><button data-download>Download</button><button data-keep>Save video</button></div>
+ <div class="movieActions" hidden><video data-view-render controls playsinline aria-label="Rendered video"></video><button data-download>Download</button><button data-keep>Save video</button><button data-gif>Make GIF</button></div>
  </section></div></div>`
   const $ = (s) => screen.querySelector(s),
     canvas = $('canvas'),
@@ -523,6 +523,7 @@ export async function movie(ctx) {
   $('[data-cancel]').onclick = () => rendering?.abort()
   $('[data-draft]').disabled = $('[data-play]').disabled = true
   $('[data-download]').onclick = () => save(result, latest)
+  $('[data-gif]').onclick = () => openTool('gif', { clip: result, name: latest })
   $('[data-keep]').onclick = async (event) => {
     const control = event.currentTarget
     control.disabled = true

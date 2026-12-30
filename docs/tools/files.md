@@ -14,7 +14,7 @@ Open a JPEG, PNG or WebP up to 25 MB to use **Edit image**, **Enhance** or **Mot
 
 - **Export selection ZIP** includes an `index.json` with metadata such as tags and prompts. Without a selection, it exports the filtered file list. Split exports larger than 75 MB into smaller groups.
 - **Share** opens the device share sheet when supported. The fallback ZIP leaves out the index.
-- Download clips in the separate **Videos** section individually. **Edit** opens a saved clip in [Video Editor](video-editor.md).
+- Download clips in the separate **Videos** section individually. **Edit** opens a saved clip in [Video Editor](video-editor.md). **Make GIF** opens it in [GIF Maker](gif.md).
 
 The web studio and local launcher can have separate libraries. Download important media and save editable projects from their own editors before switching devices or clearing site data.
 

@@ -117,6 +117,11 @@ export const toolStarts = {
     'Choose a soft shot. Raise Sharpen a little and compare with the original.',
     movie,
   ],
+  gif: [
+    'Make a GIF from a clip or pictures.',
+    'Try the three example pictures. Choose Back and forth, then make the GIF and check its file size.',
+    '[data-example], .gifOptions select[name=direction]',
+  ],
   lipsync: [
     'Match a face to speech.',
     'Try a clear portrait or video of one speaker with a short recording. Get consent first. A paid fal key is required.',

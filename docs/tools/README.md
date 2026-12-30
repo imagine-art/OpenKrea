@@ -45,6 +45,7 @@ Open **More** in the studio or press **Ctrl+K** or **Cmd+K** and search for a to
 | [Motion Studio](motion-studio.md) | Set keyframes for layers and time them to a recording. |
 | [Video Editor](video-editor.md) | Join clips on a timeline, trim the movie or save a still. |
 | [Video Enhancer](video-enhancer.md) | Resize a clip and compare frame filters. |
+| [GIF Maker](gif.md) | Turn a clip or a set of pictures into an animated GIF. |
 | [Text to speech](speech.md) | Read an English script aloud and download a WAV. |
 | [Audio](audio.md) | Trim a track, adjust its sound or mix two recordings. |
 | [Lip sync](lipsync.md) | Match a speaker to a new recording through fal with consent. |
