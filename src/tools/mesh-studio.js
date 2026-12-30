@@ -1,17 +1,18 @@
 import { ModelViewerElement } from '@google/model-viewer/lib/model-viewer.js'
 import { $scene, $needsRender, $renderer } from '@google/model-viewer/lib/model-viewer-base.js'
 import { Color, PerspectiveCamera, Spherical, Vector3 } from 'three'
-import { get, keys, set } from 'idb-keyval'
+import { get, set } from 'idb-keyval'
 import { buildRelief, exportMesh } from './relief.js'
 import { buildHull } from './mesh-hull.js'
 import { loadImage, surface } from './references.js'
 import { editHistory } from './edit-history.js'
-import { archiveMesh, meshHistoryLimit, meshLayerId, reopenMesh } from './mesh-editor.js'
+import { archiveMesh, meshHistoryLimit, meshLayerId, reopenMesh, separateMesh } from './mesh-editor.js'
 import { savePicture } from './file-import.js'
+import { chooseProject, listProjects, readProject, saveProject } from './saved-projects.js'
 import { studioShortcuts } from './studio-shortcuts.js'
 import { openScan } from './scan-editor.js'
 
-const projectKey = 'mesh-project-v1'
+const storage = 'mesh-project-v1'
 const linked = (id) => 'mesh-layer-v1-' + id
 // model-viewer 4.4.0 rebuilds its AR menu whenever a model turns, even when no
 // AR session has a scene to hold it. All viewers share one AR renderer.
@@ -393,9 +394,12 @@ export async function openMeshStudio({
     model?.dispose()
   }, { once: true })
 
-  const defaults = { ...origin, ...fields(), ...src, views: false }
-  async function restore(value, paid, layer = value.layerId) {
-    const stack = reopenMesh(value, { ...defaults, paid })
+  // The project id is part of each revision. Undo can lead back to another
+  // picture, and saving there must not write it over the project opened since.
+  const newProject = () => ({ projectId: crypto.randomUUID() })
+  const defaults = { ...origin, ...fields(), ...src, views: false, ...newProject() }
+  async function restore(value, paid, projectId, layer = value.layerId) {
+    const stack = reopenMesh(value, { ...defaults, paid, projectId })
     if (!await show(stack.states[stack.index], false) || signal.aborted) return false
     stack.states[stack.index] = doc
     history.resume(stack)
@@ -407,13 +411,13 @@ export async function openMeshStudio({
   }
   host.inert = true
   try {
-    const saved = await keys(db)
+    const saved = await listProjects(db, storage)
     if (signal.aborted) return
-    $('meshOpen').hidden = !saved.includes(projectKey)
+    $('meshOpen').hidden = !saved.length
     const key = meshLayerId(params.get('layer'))
     if (key) {
       const linkedDoc = await get(linked(key), db)
-      if ((!linkedDoc || !await restore(linkedDoc, false, key)) && !signal.aborted)
+      if ((!linkedDoc || !await restore(separateMesh(linkedDoc), false, defaults.projectId, key)) && !signal.aborted)
         toast('Could not reopen this layer. Choose its source picture again.')
     }
   } catch {
@@ -428,7 +432,7 @@ export async function openMeshStudio({
   }
   const front = (source) => edit({
     ...(doc.glb ? { ...defaults, camera: null, orbiting: false } : {}),
-    glb: null, parts: null, part: 0, front: source, picked: true, right: null, top: null, solid: false,
+    glb: null, parts: null, part: 0, front: source, picked: true, right: null, top: null, solid: false, ...newProject(),
   })
   const solid = (patch) => edit({
     solid: true, depth: Math.max(1, +$('depth').value) || 45, orbiting: true, ...patch,
@@ -436,8 +440,8 @@ export async function openMeshStudio({
 
   const undo = $('meshUndo')
   const redo = $('meshRedo')
-  const saveProject = $('meshSave')
-  studioShortcuts({ signal, undo, redo, save: saveProject })
+  const saveButton = $('meshSave')
+  studioShortcuts({ signal, undo, redo, save: saveButton })
   async function travel(action, reverse) {
     keepView()
     history[action]()
@@ -448,11 +452,13 @@ export async function openMeshStudio({
   }
   undo.onclick = () => travel('undo', 'redo')
   redo.onclick = () => travel('redo', 'undo')
-  saveProject.onclick = async () => {
+  saveButton.onclick = async () => {
     keepView()
     host.inert = true
     try {
-      await set(projectKey, { ...project(), layerId }, db)
+      const canvas = doc.glb ? await loadImage(viewer.toDataURL()) : images.get(doc.front)
+      const name = doc.glb?.name || $('meshMode').textContent
+      await saveProject(db, storage, { id: doc.projectId, name, canvas }, { ...project(), layerId })
       if (!signal.aborted) {
         $('meshOpen').hidden = false
         savedNote('Edits saved in this browser.')
@@ -464,10 +470,10 @@ export async function openMeshStudio({
       host.inert = false
     }
   }
-  $('meshOpen').onclick = async () => {
+  async function reopen(id) {
     host.inert = true
     try {
-      if (!await restore(await get(projectKey, db), doc.paid)) return
+      if (!await restore(await readProject(db, storage, id), doc.paid, id)) return
       savedNote('Project and controls restored.')
       info.textContent = 'Saved project restored. ' + info.textContent
     } catch {
@@ -476,6 +482,18 @@ export async function openMeshStudio({
       host.inert = false
     }
   }
+  $('meshOpen').onclick = () =>
+    chooseProject({
+      screen,
+      signal,
+      db,
+      tool: storage,
+      title: 'Saved 3D projects',
+      open: reopen,
+      note: toast,
+    }).catch((error) => {
+      if (!signal.aborted) toast(error.message)
+    })
 
   function changePart(id) {
     const part = { ...doc.parts[doc.part] }
@@ -496,7 +514,7 @@ export async function openMeshStudio({
   $('meshFile').onchange = async (event) => {
     const [glb] = event.target.files
     event.target.value = ''
-    if (glb && await show({ ...defaults, glb, picked: false, orbiting: true })) {
+    if (glb && await show({ ...defaults, glb, picked: false, orbiting: true, ...newProject() })) {
       demo.scrollIntoView({ block: 'center' })
     }
   }
@@ -522,7 +540,7 @@ export async function openMeshStudio({
     ctx.textBaseline = 'middle'
     ctx.font = '800 300px "Inter Variable", sans-serif'
     ctx.fillText(text, 512, 200, 950)
-    solid({ front: canvas.toDataURL(), right: null, top: null, picked: true, meshCutoff: '20' })
+    solid({ front: canvas.toDataURL(), right: null, top: null, picked: true, meshCutoff: '20', ...newProject() })
   }
   for (const row of host.querySelectorAll('[data-view]')) {
     const key = row.dataset.view

@@ -35,3 +35,19 @@ export function reopenMesh(value, defaults) {
     })),
   }
 }
+
+// A layer in Realtime holds an older copy of a project. Give the copy its own
+// ids, so that saving it never replaces work done in the project since.
+export function separateMesh(value) {
+  if (!value.states) return value
+  const ids = new Map()
+  const separate = (id) => {
+    if (!ids.has(id)) ids.set(id, crypto.randomUUID())
+    return ids.get(id)
+  }
+  return {
+    ...value,
+    states: value.states.map((state) =>
+      state.projectId ? { ...state, projectId: separate(state.projectId) } : state),
+  }
+}

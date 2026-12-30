@@ -6,6 +6,7 @@ Trace a drawing or logo into editable SVG paths in your browser.
 2. Set **Style** to **Black and white** and enable **Remove white paper** for a transparent background.
 3. Raise **Ink threshold** to include faint lines. Lower **Detail** to discard tiny specks. Use **Show original** and **Show vector** to compare the outlines.
 4. Wait for the path count to appear, then choose **Download SVG**. Keep this file if you plan to edit the paths or scale the drawing.
+5. Choose **Save project** to keep the picture, settings and undo history in this browser. **Reopen saved project** opens it later, or lists every saved picture when there are several.
 
 For a colored logo, try **Color** with four colors first. Increase the palette to 8, 16 or 32 colors if distinct areas merge. **Smooth curves** can help with rounded shapes.
 

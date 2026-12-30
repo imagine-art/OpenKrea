@@ -1,12 +1,12 @@
-import { get, keys, set } from 'idb-keyval'
 import { editHistory } from './edit-history.js'
 import { studioShortcuts } from './studio-shortcuts.js'
 import { savePicture } from './file-import.js'
+import { chooseProject, listProjects, readProject, saveProject } from './saved-projects.js'
 import { assetEntry } from './asset-entry.js'
 import { loadImage, surface } from './references.js'
 import './vector.css'
 
-const projectKey = 'vector-project-v1'
+const storage = 'vector-project-v1'
 const controls = `<div class="vectorOptions">
   <div class="row"><button id="vectorUndo" disabled>Undo</button><button id="vectorRedo" disabled>Redo</button></div>
   <label>Style<select id="traceMode">
@@ -31,6 +31,7 @@ export async function vector(ctx) {
     ctx
   if (signal.aborted) return
   const project = ctx.routeData?.project
+  const projectId = ctx.routeData?.projectId || crypto.randomUUID()
   const original = project?.source || src || flatten().toDataURL()
   let image
   try {
@@ -203,20 +204,20 @@ export async function vector(ctx) {
     trace()
   }
   studioShortcuts({ signal, undo, redo, save: store })
-  keys(ctx.db).then(saved => {
-    if (saved.includes(projectKey) && !signal.aborted) open.hidden = false
+  listProjects(ctx.db, storage).then(saved => {
+    if (saved.length && !signal.aborted) open.hidden = false
   }).catch(() => {
     if (!signal.aborted) toast('Saved projects are unavailable. You can still download your SVG.')
   })
   store.onclick = async () => {
     saving = store.disabled = true
     try {
-      await set(projectKey, {
+      await saveProject(ctx.db, storage, { id: projectId, name: 'Vector project', canvas }, {
         source: original,
         editing: !divider,
         compare: divider ? divider.value : preview.hidden,
         history: history.snapshot(),
-      }, ctx.db)
+      })
       if (!signal.aborted) {
         open.hidden = false
         toast('Vector project saved in this browser.')
@@ -228,18 +229,21 @@ export async function vector(ctx) {
       store.disabled = download.disabled
     }
   }
-  open.onclick = async () => {
-    let saved
-    try {
-      saved = await get(projectKey, ctx.db)
-    } catch {
-      if (!signal.aborted) toast('Could not read this project. Check browser storage and try again.')
-      return
-    }
-    if (signal.aborted) return
-    if (!saved) return toast('This project is missing. Choose the original picture again.')
-    ctx.openTool(id, { project: saved })
-  }
+  open.onclick = () =>
+    chooseProject({
+      screen,
+      signal,
+      db: ctx.db,
+      tool: storage,
+      title: 'Saved vector projects',
+      open: async (projectId) => {
+        const project = await readProject(ctx.db, storage, projectId)
+        if (!signal.aborted) ctx.openTool(id, { project, projectId })
+      },
+      note: toast,
+    }).catch((error) => {
+      if (!signal.aborted) toast(error.message)
+    })
   download.onclick = () => save(file, 'trace.svg')
   function png() {
     const scale = +$('rasterScale').value

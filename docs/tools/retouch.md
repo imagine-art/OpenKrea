@@ -9,6 +9,6 @@ Recolor one part of a photo while keeping the surrounding picture intact.
 
 For a small mark on a plain surface, try **Heal**. For a new detail such as a brass knocker, [connect ComfyUI](../local-models.md), paint the spot, choose **AI redraw** and describe the replacement. The local model receives the picture, prompt and selection. The browser blends its result into the selected area.
 
-To make several edits, choose **Add selection to list** for each one, then **Apply list**. Up to six edits run in order. The editor keeps the original and up to seven recent revisions at a maximum long edge of 1536 pixels. Save your choice before leaving or changing pictures.
+To make several edits, choose **Add selection to list** for each one, then **Apply list**. Up to six edits run in order. The editor keeps the original and up to seven recent revisions at a maximum long edge of 1536 pixels. Choose **Save edits** before leaving or changing pictures. **Resume edits** opens them later, or lists every saved picture when there are several.
 
 [Open Change region](https://imagine-art.github.io/OpenKrea/#retouch) · [All tools](README.md)
