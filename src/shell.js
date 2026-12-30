@@ -325,7 +325,7 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
       image: ['retouch', 'moodboards', 'style', 'train', 'realtime'],
       video: ['film', 'animate', 'video-editor', 'lipsync', 'recast', 'motion-transfer'],
       enhancer: ['video-enhancer', 'remove', 'vectorize'],
-      ads: ['ad-studio', 'remove', 'moodboards'],
+      ads: ['ad-studio', 'remove', 'moodboards', 'lookbook'],
       edit: ['retouch', 'remove', 'vectorize', 'realtime'],
       motion: ['motion-studio', 'video', 'animate', 'video-editor', '3d'],
     }

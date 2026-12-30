@@ -77,6 +77,11 @@ export const toolStarts = {
     'Choose Still water from the starter boards and try Find colors.',
     '#boardPresets button, #showPresets',
   ],
+  lookbook: [
+    'Put pictures on pages in a PDF.',
+    'Use the five example pictures. Add a title, choose four pictures per page and make the PDF.',
+    '[data-example], .bookOptions input[name=title]',
+  ],
   'ad-studio': [
     'Save a brand for future ads.',
     'Name your shop Morning Clay. Choose a logo and change the headline.',
