@@ -319,7 +319,9 @@ export async function moodboards(context) {
   $('boardName').onchange = (e) => {
     board.name = e.target.value.trim() || board.name
     persist()
-    draw()
+    // Not draw(): that rebuilds every card while one of its buttons may be pressed.
+    e.target.value = board.name
+    $('boardList').selectedOptions[0].text = board.name
   }
   $('boardMovie').onclick = () =>
     openTool('video', {

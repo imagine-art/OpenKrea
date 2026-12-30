@@ -160,7 +160,7 @@ export function campaign({ root, signal, runner, upload, assets, kit, changed, p
         ? 'One local image per ad. Stopping the batch may leave the current background rendering.'
         : 'Layouts use the selected photos. No model or account needed.'
     const setup = setupNeeded(state.engine, runner)
-    button('make').textContent = setup ? 'Set up image model' : 'Create batch'
+    caption(button('make'), setup ? 'Set up image model' : 'Create batch')
     try {
       const jobs = adJobs(state, approved)
       button('total').textContent = jobs.length + ' of 12 ads'
@@ -216,6 +216,11 @@ export function campaign({ root, signal, runner, upload, assets, kit, changed, p
     }
     button('batch-zip').hidden = false
   }
+  // WebKit drops a click when the pressed button's text is replaced, even with
+  // the same words, which is what leaving a field would otherwise do.
+  function caption(element, text) {
+    if (element.textContent !== text) element.textContent = text
+  }
   function draw() {
     const item = active()
     $('.adWorkspace').hidden = !item
@@ -226,12 +231,15 @@ export function campaign({ root, signal, runner, upload, assets, kit, changed, p
       tile.dataset.key = product.id
       previous.delete(product.id)
       tile.setAttribute('aria-pressed', String(item === product))
-      tile.textContent = (product.enabled ? '✓ ' : '') + (product.name || 'Name this product')
-      if (product.image) {
-        const image = new Image()
-        image.src = product.image
-        image.alt = ''
-        tile.prepend(image)
+      const label = (product.enabled ? '✓ ' : '') + (product.name || 'Name this product')
+      if (tile.textContent !== label || (tile.querySelector('img')?.getAttribute('src') || '') !== (product.image || '')) {
+        tile.textContent = label
+        if (product.image) {
+          const image = new Image()
+          image.src = product.image
+          image.alt = ''
+          tile.prepend(image)
+        }
       }
       tile.onclick = () => change({ selected: product.id })
       if (!tile.parentElement) shelf.append(tile)
