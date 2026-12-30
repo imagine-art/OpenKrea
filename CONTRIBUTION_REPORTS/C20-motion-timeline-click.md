@@ -13,3 +13,6 @@
 **PR title.** Keep the motion timeline clickable after typing a value
 
 **PR description.** Typing a pivot and then pressing a timeline layer needed two presses, because the redraw on leaving the field replaced the button. Rows and keys are now reused. Includes a regression test.
+
+## Follow-up (0a71bab)
+A deeper scan found the track tabs losing the first press in both engines, and Play and the zoom button in WebKit. Tabs are now reused and the labels written only when they change. `tests/motion-timeline.spec.js`: 2 tests; the new one fails without the change. Motion tests: 23 passed, 1 skipped. Typecheck passes. Real clicks checked in WebKit and Chromium.

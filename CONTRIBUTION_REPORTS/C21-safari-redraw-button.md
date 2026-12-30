@@ -11,3 +11,6 @@
 **PR title.** Keep the redraw button clickable in Safari after typing
 
 **PR description.** Safari dropped the first press after typing an instruction because leaving the field rewrote the button's text. Includes a regression test.
+
+## Follow-up (d0bb1cb)
+The enhancer's two AI buttons had the same fault after typing a detail prompt. Fixed the same way. The new test fails without the change. Enhancer, image and label tests: 25 passed. Typecheck and 262 unit tests pass. Real clicks checked in WebKit and Chromium.
