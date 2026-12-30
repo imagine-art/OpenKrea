@@ -1,6 +1,8 @@
 # Video Editor
 
-Trim a clip to the moment you want, crop it for a new screen and add a title in your browser.
+Trim a clip to the moment you want, crop it for a new screen, hide sensitive regions and add a title in your browser.
+
+Privacy masks use local canvas processing. A mask can blur or pixelate a normalized rectangle for a chosen time range, and multiple masks can overlap.
 
 1. Choose **Upload** for an MP4, MOV or WebM up to 250 MB, or **Select asset** for a video saved in [Files](files.md).
 2. Drag the playhead to the first frame you want and click **Set in**. Move to the last frame and click **Set out**. You can also type the times in seconds. For example, use 2 and 8 for a six-second cut.
