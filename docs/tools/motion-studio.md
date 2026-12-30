@@ -2,6 +2,8 @@
 
 Animate text, shapes and photos by setting each layer’s position and appearance at specific times.
 
+Motion Studio also supports local sprite-sheet planning for game assets. Choose a frame rate, grid width and padding to produce a transparent PNG sheet and a JSON manifest with each frame's rectangle and duration.
+
 1. Choose **Orbit** and press **Play** to see the four-second example. Select the **ORBIT** track and change **Text** to `ECLIPSE`.
 2. Click the middle marker on the title track. Drag the title higher on the canvas. Move the playhead back to the start and press **Play** to see the title rise and fall.
 3. To add another keyframe, click between two markers and change **Scale** or **Rotation**. **Easing** controls the motion from the selected keyframe to the next. Try **Bounce** on the first marker.

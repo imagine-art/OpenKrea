@@ -25,7 +25,8 @@ function collect(folder) {
   for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
     const name = join(folder, entry.name)
     if (entry.isDirectory()) {
-      if (entry.name !== 'node_modules' && entry.name !== '.local') collect(name)
+      if (entry.name !== 'node_modules' && entry.name !== '.local' && !(folder === 'tests' && entry.name === 'fixtures'))
+        collect(name)
     } else if (media.test(entry.name)) files.push(name)
   }
 }
