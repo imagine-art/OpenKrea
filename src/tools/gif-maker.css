@@ -1,0 +1,166 @@
+.gifDesk {
+  max-width: 1240px;
+  margin: auto;
+  padding: 28px;
+}
+.gifDesk [hidden] {
+  display: none !important;
+}
+.gifDesk h1 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  font-size: 26px;
+}
+.gifHead p {
+  margin: 8px 0 22px;
+}
+.gifMain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 24px;
+  align-items: start;
+}
+.gifWork {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.gifStage {
+  display: grid;
+  scroll-margin-top: 80px;
+  height: min(56dvh, 540px);
+  place-items: center;
+  padding: 14px;
+  box-sizing: border-box;
+  background: #202024;
+  border-radius: 14px;
+}
+.gifStage :is(canvas, img) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
+  max-height: calc(min(56dvh, 540px) - 28px);
+}
+.gifEmpty {
+  color: #d5d5dc;
+  text-align: center;
+}
+.gifEmpty button {
+  margin: auto;
+  color: #fff;
+}
+.gifSources,
+.gifResult,
+.gifClips > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gifRange {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.gifRange label,
+.gifOptions label {
+  display: grid;
+  gap: 6px;
+  align-content: end;
+  min-width: 0;
+  font-size: 13px;
+}
+.gifStrip {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 4px 4px 10px;
+  overflow-x: auto;
+  list-style: none;
+}
+.gifStrip li {
+  flex: 0 0 104px;
+}
+.gifStrip li > div {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.gifStrip li > div button {
+  padding: 7px;
+}
+.gifStrip [data-show] {
+  width: 104px;
+  padding: 4px;
+}
+.gifStrip img {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+}
+.gifOptions {
+  display: grid;
+  gap: 12px;
+}
+.gifOptions fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.gifOptions fieldset:disabled {
+  opacity: 0.5;
+}
+.gifOptions :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  box-sizing: border-box;
+}
+.gifOptions .gifCheck {
+  display: flex;
+  align-items: center;
+}
+.gifCheck input {
+  width: auto;
+}
+.gifOptions .primary {
+  grid-column: 1 / -1;
+}
+.gifOptions p {
+  min-height: 2.6em;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.gifClips > div {
+  justify-content: space-between;
+  align-items: center;
+}
+.gifClips section {
+  display: grid;
+  gap: 8px;
+  max-height: 50dvh;
+  margin-top: 14px;
+  overflow: auto;
+}
+.gifClips section button {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 970px) {
+  .gifDesk {
+    padding: 18px;
+  }
+  .gifMain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gifStage {
+    height: 42dvh;
+  }
+  .gifStage :is(canvas, img) {
+    max-height: calc(42dvh - 28px);
+  }
+}

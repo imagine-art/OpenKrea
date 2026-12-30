@@ -73,6 +73,7 @@ export function home({
     galleryLinks([
       ['video-editor', photos[3]],
       ['video-enhancer', photos[7]],
+      ['gif', photos[6]],
       ['audio', photos[11]],
       ['lipsync', photos[5]],
       ['recast', photos[10]],

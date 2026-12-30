@@ -35,6 +35,7 @@ import {
   PaintbrushVertical,
   GalleryHorizontalEnd,
   BetweenHorizontalStart,
+  ImagePlay,
 } from 'lucide'
 import { live } from './capture.js'
 import { media, agent } from './media.js'
@@ -257,6 +258,17 @@ export const builtinTools = {
     icon: FileVideo,
     color: '#a54afe',
     mount: movieTool,
+  },
+  gif: {
+    contract: 1,
+    version: '1.0.0',
+    label: 'GIF Maker',
+    icon: ImagePlay,
+    color: '#1f9d6b',
+    async mount(context) {
+      const { gifMaker } = await import('./gif-maker.js')
+      if (!context.signal.aborted) return gifMaker(context)
+    },
   },
   lipsync: {
     contract: 1,

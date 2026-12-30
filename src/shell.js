@@ -323,11 +323,11 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
     }
     const shortcuts = {
       image: ['retouch', 'moodboards', 'style', 'train', 'realtime'],
-      video: ['film', 'animate', 'video-editor', 'lipsync', 'recast', 'motion-transfer'],
+      video: ['film', 'animate', 'video-editor', 'gif', 'lipsync', 'recast', 'motion-transfer'],
       enhancer: ['video-enhancer', 'remove', 'vectorize'],
       ads: ['ad-studio', 'remove', 'moodboards'],
       edit: ['retouch', 'remove', 'vectorize', 'realtime'],
-      motion: ['motion-studio', 'video', 'animate', 'video-editor', '3d'],
+      motion: ['motion-studio', 'video', 'animate', 'video-editor', 'gif', '3d'],
     }
     for (const b of $('sidebar').querySelectorAll('[data-related]'))
       b.onclick = () => {
