@@ -14,7 +14,7 @@ Ten contributions pushed. The owner opened upstream PRs 35-40 for the first five
 C21.
 
 ## Current task
-None in progress. Next is lost clicks in dialogs and later workflow steps (NEXT_TASKS 5).
+None in progress. The lost-click work is finished.
 
 ## Blockers
 - Upstream issues and PR comments cannot be read from the agent's environment.
@@ -28,6 +28,7 @@ None in progress. Next is lost clicks in dialogs and later workflow steps (NEXT_
 - 2026-12-30: Scanned every screen for lost clicks. Fixed C20 and C21.
 - 2026-12-30: Triaged the remaining WebKit failures and scanned with media loaded; extended C20 and C21.
 - 2026-12-30: C11 checked; the advisory is not reachable. No code change.
+- 2026-12-30: Ran the test suite with a lost-click detector. Fixed C22 and C23.
 
 ## Cross-browser testing notes
 - Playwright WebKit on Linux cannot store files in IndexedDB in a throwaway profile. Use `launchPersistentContext`.

@@ -4,6 +4,6 @@
 2. **Firefox.** `images` seed order after reload and `audio-room` mix position: probably timing and no audio device, not confirmed.
 3. **C11 i18next advisory: checked, not reachable.** i18next 25.3.2 runs the affected merge only from `addResourceBundle` with deep merge. `vendor/supersplat/src` passes fixed text to `init` and never calls it. Re-check if translations are ever loaded at run time.
 4. **Owner feedback** on upstream PRs 35-39, if readable.
-5. **Lost clicks deeper in the UI.** The WebKit scan (C20, C21) only covered fields visible when each screen opens. Screens with media loaded and panels open are now scanned. Dialogs and later workflow steps are not.
+5. **Lost clicks deeper in the UI.** The WebKit scan (C20, C21) only covered fields visible when each screen opens. Screens with media loaded and panels open are now scanned. Later workflow steps are covered as far as the test suite reaches (C22, C23). Left alone: the ad builder redraws its results when claims change, and a product tile is redrawn when its own name changes.
 
 **For the owner:** upstream PR 42 offers this tracker branch (internal notes, and repeats PRs 35-39). Consider closing it; every push here updates it.

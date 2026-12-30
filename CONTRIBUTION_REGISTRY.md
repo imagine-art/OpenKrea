@@ -27,3 +27,5 @@ claim of worldwide originality. Upstream issues could not be read by the agent.
 | C19 | Open in Image (Image to 3D) does nothing on first press in Safari | 2026-12-30 | No existing fix found in the code | Correctness, high | Done, `fix/safari-3d-open-image`, 58c2dfd |
 | C20 | Motion Studio timeline loses the first press after typing a value | 2026-12-30 | No existing fix found on upstream branches or PR heads | Correctness | Done, `fix/motion-timeline-click`, 0a71bab (also track tabs, Play, zoom) |
 | C21 | Photo editor redraw button loses the first press in Safari | 2026-12-30 | No existing fix found on upstream branches or PR heads | Correctness, high | Done, `fix/safari-redraw-button`, d0bb1cb (also enhancer AI buttons) |
+| C22 | Mood board and ad builder lose the first press after typing | 2026-12-30 | No existing fix found on upstream branches or PR heads | Correctness | Done, `fix/form-field-clicks`, 1f39ebd |
+| C23 | Video and audio editors lose the first press after typing | 2026-12-30 | No existing fix found on upstream branches or PR heads | Correctness | Done, `fix/editor-field-clicks`, e4c0a4f |
