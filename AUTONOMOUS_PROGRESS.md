@@ -8,10 +8,10 @@
 5. Start each contribution on its own branch from `upstream/main`. Never push upstream. Never open pull requests.
 
 ## Current status
-Eight contributions pushed. The owner opened upstream PRs 35-40 for the first five (PR 40 repeats 35-39). No PR yet for the three Safari branches. Upstream PR 42 has this tracker branch as its head.
+Ten contributions pushed. The owner opened upstream PRs 35-40 for the first five (PR 40 repeats 35-39). No PR yet for the three earlier Safari branches, or for the two newest fixes. Upstream PR 42 has this tracker branch as its head.
 
 ## Last completed
-C19 (58c2dfd).
+C21.
 
 ## Current task
 None in progress. Next is the three remaining WebKit failures.
@@ -25,6 +25,7 @@ None in progress. Next is the three remaining WebKit failures.
 - 2026-12-30: Continuous mode started. Tracker files created.
 - 2026-12-30: Firefox and WebKit runs. Found C17 and fixed it.
 - 2026-12-30: Triaged the WebKit relief failure. Real bug, fixed as C19.
+- 2026-12-30: Scanned every screen for lost clicks. Fixed C20 and C21.
 
 ## Cross-browser testing notes
 - Playwright WebKit on Linux cannot store files in IndexedDB in a throwaway profile. Use `launchPersistentContext`.
