@@ -1,14 +1,14 @@
-import { get, set } from 'idb-keyval'
 import { editHistory } from './edit-history.js'
 import { studioShortcuts } from './studio-shortcuts.js'
 import { savePicture } from './file-import.js'
+import { chooseProject, listProjects, readProject, saveProject } from './saved-projects.js'
 import { photos } from '../photos.js'
 import { loadImage, surface } from './references.js'
 import { colorSelection } from './color-selection.js'
 import { changeRegion, mapRegionLayers, regionCanvas, regionPng } from './region.js'
 import './retouch.css'
 
-const projectKey = 'region-project-v1'
+const storage = 'region-project-v1'
 const fields = ['wandTolerance', 'maskSize', 'regionEffect', 'regionColor', 'regionMix', 'regionPrompt']
 
 export async function retouch(ctx) {
@@ -26,8 +26,10 @@ export async function retouch(ctx) {
     if (src) return retouch({ ...ctx, src: undefined })
     return assets(choose)
   }
-  let stored = await get(projectKey, db).catch(() => {
+  let projectId = crypto.randomUUID()
+  const stored = await listProjects(db, storage).catch(() => {
     if (!signal.aborted) toast('Saved edits are unavailable. Check browser storage.')
+    return []
   })
   if (signal.aborted) return
   const fit = Math.min(1, 1536 / Math.max(img.width, img.height))
@@ -64,7 +66,7 @@ export async function retouch(ctx) {
         <button hidden id="stopRegion">Stop editing</button>
         <button id="queueRegion">Add selection to list</button>
         <section id="regionBatch" hidden><b>Edits in order</b><ol></ol><button id="runRegions">Apply list</button></section>
-        <div class="regionModes"><button id="regionSave">Save edits</button><button id="regionOpen" ${stored ? '' : 'hidden'}>Resume edits</button></div>
+        <div class="regionModes"><button id="regionSave">Save edits</button><button id="regionOpen" ${stored.length ? '' : 'hidden'}>Resume edits</button></div>
         <button id="regionKeep">Save to Files</button>
         <button id="regionDownload">Download PNG</button>
         <div class="regionModes"><button id="regionEnhance">Enhance</button><button id="regionVideo">Animate a photo</button></div>
@@ -473,9 +475,8 @@ export async function retouch(ctx) {
       const stack = history.snapshot()
       stack.states[stack.index] = snapshot()
       const saved = { ...(await mapRegionLayers(stack, regionPng)), example }
-      await set(projectKey, saved, db)
+      await saveProject(db, storage, { id: projectId, name: 'Region edit', canvas: current }, saved)
       if (signal.aborted) return
-      stored = saved
       $('regionOpen').hidden = false
       info.textContent = 'Edits saved in this browser. Resume edits to reopen this project.'
     } catch {
@@ -484,11 +485,12 @@ export async function retouch(ctx) {
       desk.inert = false
     }
   }
-  $('regionOpen').onclick = async () => {
-    if (pointer || busy || !stored) return
+  async function reopen(id) {
+    if (pointer || busy) return
     desk.inert = true
     info.textContent = 'Opening saved edits…'
     try {
+      const stored = await readProject(db, storage, id)
       const stack = await mapRegionLayers(stored, async (blob) => {
         signal.throwIfAborted()
         return regionCanvas(blob)
@@ -499,6 +501,7 @@ export async function retouch(ctx) {
       width = mask.width = stage.width = source.width
       height = mask.height = stage.height = source.height
       example = stored.example
+      projectId = id
       setupCanvas()
       restore()
       info.textContent = 'Saved picture, selections and history restored.'
@@ -507,6 +510,20 @@ export async function retouch(ctx) {
     } finally {
       desk.inert = false
     }
+  }
+  $('regionOpen').onclick = () => {
+    if (pointer || busy) return
+    chooseProject({
+      screen,
+      signal,
+      db,
+      tool: storage,
+      title: 'Saved region edits',
+      open: reopen,
+      note: toast,
+    }).catch((error) => {
+      if (!signal.aborted) toast(error.message)
+    })
   }
   studioShortcuts({ signal, undo: $('maskUndo'), redo: $('maskRedo'), save: $('regionSave') })
   setupCanvas()
