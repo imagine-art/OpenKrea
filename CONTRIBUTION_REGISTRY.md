@@ -16,7 +16,7 @@ claim of worldwide originality. Upstream issues could not be read by the agent.
 | C08 | Import prompts from PNG metadata | 2026-12-30 | Project deliberately distrusts file metadata | - | Rejected |
 | C09 | Team sign-in rate limiting | 2026-12-30 | Already exists (`team_attempts`) | - | Rejected, exists |
 | C10 | Dependency version bumps | 2026-12-30 | Dependabot already opens them (upstream PRs 19-25) | - | Rejected, covered |
-| C11 | i18next advisory GHSA-6jcc-5g8w-32mx (vendored splat editor) | 2026-12-30 | npm audit; fix needs a major bump from 25 to 27 | Security | Open: check reachability first |
+| C11 | i18next advisory GHSA-6jcc-5g8w-32mx (vendored splat editor) | 2026-12-30 | npm audit; fix needs a major bump from 25 to 27 | Security | Checked: not reachable. The affected merge runs only from `addResourceBundle(..., deep)`, which the splat editor never calls. No change |
 | C12 | Firefox and WebKit compatibility | 2026-12-30 | No cross-browser test setup found | Correctness | Done for Chromium parity of new features; remaining upstream failures listed in NEXT_TASKS |
 | C13 | Team server permission review | 2026-12-30 | Scoping, roles and origin checks reviewed | - | No finding |
 | C14 | Local runner request review | 2026-12-30 | Host, origin, token and proxy allow-list reviewed | - | No finding |
