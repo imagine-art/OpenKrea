@@ -127,21 +127,26 @@ export function pathPanel({ host, current, renderer, onChange, onSeek, time }) {
       edit({ [field.dataset.field]: +field.value })
     }
   }
+  function caption(element, text) {
+    if (element.textContent !== text) element.textContent = text
+  }
   function sync() {
     note('')
     const path = keys()
-    toggle.textContent = path ? 'Switch to flat camera' : 'Use 3D camera'
-    $('summary span').textContent = path ? '· ' + path.length + ' keys' : ''
+    caption(toggle, path ? 'Switch to flat camera' : 'Use 3D camera')
+    caption($('summary span'), path ? '· ' + path.length + ' keys' : '')
     $('section').hidden = !path
     if (!path) return
     host.open = true
     const index = selected()
     const key = path[index]
     const row = $('[data-path-keys]')
-    row.replaceChildren()
+    // Buttons are reused. Leaving a field runs this while one may be under the
+    // pointer, and a replaced button loses the click.
+    while (row.children.length > path.length) row.lastChild.remove()
     path.forEach((item, i) => {
-      const b = document.createElement('button')
-      b.textContent = (item.t * seconds()).toFixed(2) + ' s'
+      const b = row.children[i] || row.appendChild(document.createElement('button'))
+      caption(b, (item.t * seconds()).toFixed(2) + ' s')
       b.setAttribute('aria-label', 'Camera key ' + (i + 1))
       b.setAttribute('aria-pressed', i === index)
       b.onclick = () => {
@@ -149,7 +154,6 @@ export function pathPanel({ host, current, renderer, onChange, onSeek, time }) {
         sync()
         onSeek(item.t * seconds())
       }
-      row.append(b)
     })
     for (const field of host.querySelectorAll('[data-field]'))
       field.value = Number(key[field.dataset.field].toFixed(2))

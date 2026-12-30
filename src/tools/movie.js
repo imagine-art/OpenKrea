@@ -273,7 +273,7 @@ export async function movie(ctx) {
     if (signal.aborted || !file || (!playback && video.readyState < 2)) return
     if (playback) {
       tracks.tick(playback.time)
-      $('[data-play]').textContent = playback.playing ? 'Pause' : 'Play'
+      playLabel(playback.playing ? 'Pause' : 'Play')
     }
     const settings = options()
     if (canvas.width !== settings.width || canvas.height !== settings.height) {
@@ -305,7 +305,11 @@ export async function movie(ctx) {
     if (playback) return playback.stop()
     video.pause()
     cancelAnimationFrame(animation)
-    $('[data-play]').textContent = 'Play'
+    playLabel('Play')
+  }
+  // Rewriting the same words under the pointer loses the click in WebKit.
+  function playLabel(text) {
+    if ($('[data-play]').textContent !== text) $('[data-play]').textContent = text
   }
   function loop() {
     draw()

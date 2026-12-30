@@ -176,7 +176,8 @@ export async function sequence(context) {
     audio.pause()
     cancelAnimationFrame(raf)
     raf = 0
-    btn('play').textContent = 'Play'
+    // Rewriting the same words under the pointer loses the click in WebKit.
+    if (btn('play').textContent !== 'Play') btn('play').textContent = 'Play'
   }
   function tick(t, isolated = false) {
     seek.value = t

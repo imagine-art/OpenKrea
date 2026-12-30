@@ -77,9 +77,11 @@ export function sequenceAudio({
   function sync(seconds) {
     enabled.checked = data.includeAudio !== false
     const count = tracks.filter(Boolean).length
-    summary.textContent = count
+    const text = count
       ? '· ' + count + ' of 2 tracks' + (enabled.checked ? '' : ' · Muted')
       : '· Add up to two tracks'
+    // Rewriting the same words under the pointer loses the click in WebKit.
+    if (summary.textContent !== text) summary.textContent = text
     actions.hidden = !count
     for (const [i, lane] of lanes.entries()) {
       const item = tracks[i]

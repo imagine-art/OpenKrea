@@ -112,7 +112,10 @@ export function audioLane({
     track = next
     seconds = length
     panel.hidden = !track
-    $('[data-add-audio]').textContent = track ? 'Replace audio' : 'Add audio'
+    // WebKit drops a click when the pressed button's text is replaced, even with
+    // the same words, which is what leaving a timing field would otherwise do.
+    const add = $('[data-add-audio]'), label = track ? 'Replace audio' : 'Add audio'
+    if (add.textContent !== label) add.textContent = label
     $('.laneTitle').textContent = track?.name || 'One track · Up to 45 s'
     if (!track) {
       wave?.destroy()
