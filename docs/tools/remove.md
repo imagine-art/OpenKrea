@@ -2,6 +2,8 @@
 
 Cut out a product in the browser and save it with a transparent background.
 
+Transparent artwork can also be arranged as a seamless local repeat pattern. Grid, brick, half-drop and mirrored layouts are previewed on a tile and exported as a PNG without uploading the source.
+
 1. Choose **Upload image** or **Choose from Files**. Try a colored mug against white paper. The tool removes similar colors connected to the edges.
 2. Select **Wand** and tap inside the handle to remove the enclosed patch of white. If it takes part of the mug too, choose **Undo**, lower **Tolerance** and try again.
 3. Brush with **Erase** to clear any remaining paper and **Restore** to bring back missing details. Adjust **Edge softness** and compare **Original** with **Show cutout**.

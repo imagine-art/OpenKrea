@@ -1,15 +1,15 @@
 // Only the local launcher supplies this adapter. No executable, arguments or
 // directory can be provided over HTTP, including by paired Pages clients.
 import { homedir } from 'node:os'
-import { join, win32 } from 'node:path'
+import { join, posix, win32 } from 'node:path'
 import { lstat } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { openApp } from 'open'
 
 export function candidates(platform, home, local) {
   if (platform === 'darwin')
-    return ['/Applications', join(home, 'Applications')].flatMap((dir) =>
-      ['Comfy Desktop.app', 'ComfyUI.app'].map((name) => join(dir, name)),
+    return ['/Applications', posix.join(home, 'Applications')].flatMap((dir) =>
+      ['Comfy Desktop.app', 'ComfyUI.app'].map((name) => posix.join(dir, name)),
     )
   if (platform === 'win32' && local && win32.isAbsolute(local) && /^[A-Za-z]:[\\/]/.test(local))
     return ['Comfy Desktop', 'ComfyUI'].map((name) => win32.join(local, 'Programs', name, name + '.exe'))
