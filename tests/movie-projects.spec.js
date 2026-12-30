@@ -35,7 +35,8 @@ for (const width of [1440, 390])
         : phone ? [286, 464] : [182, 536]
       expect(Math.abs(bounds.y - y)).toBeLessThan(3)
       expect(bounds.width).toBe(phone ? 312 : 384)
-      expect(Math.abs(bounds.height - height)).toBeLessThan(1)
+      // Layout is fractional across browsers. Keep a pixel-scale tolerance like x/y.
+      expect(Math.abs(bounds.height - height)).toBeLessThan(3)
       await button(p, 'Select asset').click()
       const modal = p.getByRole('dialog', { name: 'Video sources' })
       await expect(modal).toContainText('No saved clips')

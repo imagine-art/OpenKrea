@@ -2,6 +2,8 @@
 
 Trim a recording or a video soundtrack, apply an effect and mix two tracks in your browser.
 
+The editor can detect quiet ranges locally before export. Set a threshold and minimum duration, review the highlighted ranges, and keep any pause that should remain. Source audio is never uploaded.
+
 ## Cut a voice clip
 
 1. Choose **Trim audio → Open audio or video** and pick a file up to 40 MB. You can also start with **Edit audio** on a [Text to speech](speech.md) result.
