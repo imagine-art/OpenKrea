@@ -20,6 +20,11 @@ export function redo() {
   if (future.length) board.set({ items: future[0], past: [...past, items], future: future.slice(1) })
 }
 
+export const MAX_SEED = 2 ** 31 - 1
+
+/** Whole seeds from 1 to MAX_SEED, the range that saved drawings and generators accept. */
+export const safeSeed = (value: number) => Math.min(MAX_SEED, Math.max(1, Math.trunc(value) || 1))
+
 export const session = createStore({
   prompt: '',
   /** 0 keeps the sketch, 1 ignores it. */

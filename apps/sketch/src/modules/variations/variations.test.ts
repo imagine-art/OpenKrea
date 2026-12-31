@@ -9,6 +9,11 @@ it('builds one job per style, then moves to the next seed', () => {
   expect(styled('  ', '')).toBe('')
 })
 
+it('starts again from seed 1 after the largest seed', () => {
+  const last = 2 ** 31 - 1
+  expect(plan('x', last - 1, ['Same prompt'], 4).map((j) => j.seed)).toEqual([last - 1, last, 1, 2])
+})
+
 it('keeps going after one failure but not after a failed first job', async () => {
   const jobs = plan('x', 1, ['Same prompt'], 3)
   let cards: Card[] = []

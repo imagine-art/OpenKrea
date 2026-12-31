@@ -1,4 +1,4 @@
-import type { Result } from '../../core/state.ts'
+import { MAX_SEED, type Result } from '../../core/state.ts'
 
 export const STYLES = {
   'Same prompt': '',
@@ -19,7 +19,7 @@ export type Job = { label: string; prompt: string; seed: number }
 export function plan(prompt: string, seed: number, styles: string[], count: number): Job[] {
   return Array.from({ length: count }, (_, i) => {
     const label = styles[i % styles.length] as keyof typeof STYLES
-    return { label, prompt: styled(prompt, STYLES[label] ?? ''), seed: seed + Math.floor(i / styles.length) }
+    return { label, prompt: styled(prompt, STYLES[label] ?? ''), seed: ((seed - 1 + Math.floor(i / styles.length)) % MAX_SEED) + 1 }
   })
 }
 

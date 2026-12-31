@@ -14,6 +14,12 @@ const project: Project = {
 
 describe('project file', () => {
   it('round trips', () => expect(parse(serialize(project))).toEqual(project))
+  it('opens a drawing saved with a seed outside the usual range', () => {
+    expect(parse(serialize({ ...project, seed: -5 }))).toEqual({ ...project, seed: 1 })
+    expect(parse(serialize({ ...project, seed: 3e9 }))).toEqual({ ...project, seed: 2 ** 31 - 1 })
+    expect(parse(serialize({ ...project, seed: 7.9 })).seed).toBe(7)
+    expect(() => parse(serialize({ ...project, seed: 'x' as never }))).toThrow('damaged')
+  })
   it('refuses remote pictures, odd colors and other files', () => {
     const withItem = (patch: object) => serialize({ ...project, items: [{ ...project.items[2], ...patch } as never] })
     expect(() => parse(withItem({ src: 'https://example.com/track.png' }))).toThrow('damaged')

@@ -3,7 +3,7 @@ import { HEIGHT, type Item, type Point, WIDTH } from './core/board.ts'
 import { currentGenerator, generate, generators } from './core/generate.ts'
 import { modules } from './core/registry.ts'
 import { drawItems } from './core/render.ts'
-import { board, brush, commit, redo, results, session, undo } from './core/state.ts'
+import { board, brush, commit, MAX_SEED, redo, results, safeSeed, session, undo } from './core/state.ts'
 import { useStore } from './core/store.ts'
 import { coreTools } from './core/tools.ts'
 import type { Gesture } from './core/types.ts'
@@ -172,7 +172,13 @@ function Preview() {
       </label>
       <label>
         Seed
-        <input type="number" min={1} value={seed} onChange={(e) => session.set({ seed: Number(e.target.value) || 1 })} />
+        <input
+          type="number"
+          min={1}
+          max={MAX_SEED}
+          value={seed}
+          onChange={(e) => session.set({ seed: safeSeed(Number(e.target.value)) })}
+        />
       </label>
       <div className="row">
         <button onClick={() => void generate()} disabled={busy}>

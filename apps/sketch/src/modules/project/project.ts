@@ -1,5 +1,6 @@
 // The saved drawing format. Files come from anywhere, so every field is checked on the way in.
 import type { Item } from '../../core/board.ts'
+import { safeSeed } from '../../core/state.ts'
 
 export type Project = { items: Item[]; prompt: string; strength: number; seed: number }
 
@@ -48,7 +49,8 @@ export function parse(text: string): Project {
       items: data.items.map(item),
       prompt: String(data.prompt ?? '').slice(0, 4000),
       strength: num(data.strength, 0, 1),
-      seed: num(data.seed, 1, 2 ** 31),
+      // Earlier versions could save any number here. Keep the drawing and correct the seed.
+      seed: safeSeed(num(data.seed, -Infinity, Infinity)),
     }
   } catch {
     throw new Error('That is not an OpenKrea drawing file, or it is damaged')
