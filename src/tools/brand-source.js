@@ -35,7 +35,8 @@ export async function readResource(url, logo, signal) {
     })
     if (!response.ok || !response.body)
       throw Error('Website returned HTTP ' + response.status + '.')
-    const mime = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()
+    const type = response.headers.get('Content-Type')
+    const mime = type?.split(';')[0].trim().toLowerCase()
     if (
       logo
         ? !['image/jpeg', 'image/png', 'image/webp'].includes(mime)
@@ -54,10 +55,36 @@ export async function readResource(url, logo, signal) {
       if (size > limit) throw Error('File exceeds ' + limit / 1e6 + ' MB.')
       chunks.push(value)
     }
-    return new Blob(chunks, { type: mime })
+    return new Blob(chunks, { type: logo ? mime : type })
   } finally {
     control.abort()
   }
+}
+
+function decoder(label) {
+  try {
+    return label && new TextDecoder(label)
+  } catch {
+    // An unknown name is ignored, as browsers do.
+  }
+}
+
+// Find the text encoding the way a browser does: a byte order mark, the server's
+// header, the page's own declaration, then UTF-8.
+export async function readHtml(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  const [a, b, c] = bytes
+  const mark =
+    a === 0xef && b === 0xbb && c === 0xbf ? 'utf-8'
+      : a === 0xff && b === 0xfe ? 'utf-16le'
+        : a === 0xfe && b === 0xff ? 'utf-16be' : ''
+  const header = blob.type.match(/;\s*charset\s*=\s*["']?([^\s"';]+)/i)?.[1]
+  const found = decoder(mark) || decoder(header)
+  if (found) return found.decode(bytes)
+  const start = new TextDecoder('windows-1252').decode(bytes.subarray(0, 4096)).replace(/<!--[^]*?-->/g, '')
+  const declared = start.match(/<meta\s[^>]*?charset\s*=\s*["']?\s*([^\s"'>;/]+)/i)?.[1]
+  // A declaration that can be read as single bytes is not UTF-16.
+  return ((!/^utf-?16/i.test(declared) && decoder(declared)) || new TextDecoder()).decode(bytes)
 }
 
 export async function logoPng(blob) {

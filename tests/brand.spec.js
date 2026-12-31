@@ -254,3 +254,11 @@ test('A slow first photo cannot swallow the import action', async ({ page }) => 
   await page.locator('[data-import-brand]').click()
   await expect(page.locator('.brandImport [type=url]')).toBeVisible()
 })
+
+test('a saved page in an older encoding keeps its accents', async ({ page }) => {
+  await page.goto('./#ad-studio')
+  await page.getByRole('button', { name: 'Import from website' }).click()
+  await choose(page, Buffer.from('<meta charset="windows-1252"><title>Café Zoë</title><h1>Crème brûlée</h1>', 'latin1'))
+  await expect(page.locator('[data-field=brand]')).toHaveValue('Café Zoë')
+  await expect(page.locator('[data-field=title]')).toHaveValue('Crème brûlée')
+})

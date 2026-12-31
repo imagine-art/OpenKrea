@@ -1,4 +1,4 @@
-import { htmlLimit, siteURL, readResource, logoPng } from './brand-source.js'
+import { htmlLimit, siteURL, readHtml, readResource, logoPng } from './brand-source.js'
 
 function analyze(html, base, signal) {
   signal.throwIfAborted()
@@ -166,7 +166,7 @@ export function brandImporter({ screen, signal, apply }) {
       const base = siteURL(url.value.trim())
       const response = await readResource(base, false, current)
       display({
-        ...(await analyze(await response.text(), base, current)),
+        ...(await analyze(await readHtml(response), base, current)),
         website: new URL(base).origin,
       })
     },
@@ -182,7 +182,7 @@ export function brandImporter({ screen, signal, apply }) {
       review.hidden = true
       if (input.size > htmlLimit || !/\.html?$/i.test(input.name))
         throw Error('Choose an HTML file up to 2 MB.')
-      display(await analyze(await input.text(), undefined, current))
+      display(await analyze(await readHtml(input), undefined, current))
     },
     '',
   )
