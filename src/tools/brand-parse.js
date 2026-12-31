@@ -14,6 +14,10 @@ function cssColors(value, colors) {
   }
 }
 
+// A name such as #add before an opening brace selects an element. It is not a color.
+const withoutSelectors = (css) =>
+  css.split(/(?<=[;{}])/).filter((part) => !part.endsWith('{')).join('')
+
 // parse5 builds plain data. No imported element, script, CSS or link enters the DOM.
 export function extractBrand(html, base) {
   const metadata = new Map(),
@@ -68,7 +72,7 @@ export function extractBrand(html, base) {
       if (context === 'title') title += node.value
       if (context === 'h1') heading += node.value
       if (context === 'action') cta += node.value
-      if (context === 'style') cssColors(node.value, colors)
+      if (context === 'style') cssColors(withoutSelectors(node.value), colors)
     }
     for (let i = (node.childNodes?.length || 0) - 1; i >= 0; i--)
       stack.push([node.childNodes[i], context])
