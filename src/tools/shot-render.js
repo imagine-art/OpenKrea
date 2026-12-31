@@ -1,3 +1,4 @@
+import { drawLines, fitLines } from './text-lines.js'
 import { gradeFrame } from './sequence-looks.js'
 import { encodeFrames } from './media-export.js'
 export { encodeFrames, fps } from './media-export.js'
@@ -68,10 +69,12 @@ export function drawSequence(canvas, shots, images, time, drawPath) {
       ctx.save()
       ctx.fillStyle = '#fff'
       ctx.textAlign = 'center'
-      ctx.font = '650 ' + Math.min(w, h) * 0.078 + 'px "Inter Variable", sans-serif'
       ctx.shadowColor = '#000'
       ctx.shadowBlur = w * 0.009
-      ctx.fillText(current.caption, w / 2, h * 0.85, w * 0.89)
+      const caption = fitLines(ctx, current.caption, {
+        width: w * 0.89, size: Math.min(w, h) * 0.078, font: (px) => '650 ' + px + 'px "Inter Variable", sans-serif',
+      })
+      drawLines(ctx, caption, w / 2, h * 0.85 - caption.height)
       ctx.restore()
     }
   }

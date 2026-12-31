@@ -10,6 +10,10 @@ Each version links to its release notes, downloads and checksums. For work still
 
 The 16 gallery pictures replace the stock photos, and the README has new artwork. We made them with ImagineArt from our own prompts, which are in [the record](docs/photos.json). The pictures are AVIF files, checked to look the same as the originals, and the README header is a smooth animation at a fraction of its earlier size.
 
+### Fixes
+
+- Long text wraps in Brand kit, Ad layouts, Quick motion, sequence captions and video titles. It used to be squeezed onto one line, with letters less than half their normal width. Brand kit also keeps the line breaks you type in a headline.
+
 ## [1.0.0](https://github.com/imagine-art/OpenKrea/releases/tag/v1.0.0) · 29 December 2026
 
 The first stable release. OpenKrea is free and open source under Apache 2.0.

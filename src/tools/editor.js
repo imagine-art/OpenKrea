@@ -4,6 +4,7 @@ import { catalog } from './discover.js'
 import { localVideo } from './local-video.js'
 import { imagineChoice } from './video-provider.js'
 import { option } from './controls.js'
+import { drawLines, fitLines } from './text-lines.js'
 import { chooseProject, listProjects } from './saved-projects.js'
 const info = {
   enhancer: ['Upscale images and adjust contrast, saturation and detail in your browser.', 12],
@@ -377,30 +378,40 @@ export function assetEditor(context) {
       ctx.drawImage(...args)
       ctx.restore()
       if (text) {
-        const y = (H * +$('placement').value) / 100
+        const family = kit?.font || 'Inter Variable'
+        const fit = (id, weight, size, width, max) => fitLines(ctx, $(id).value, {
+          width: W * width, size: W * size, max, font: (px) => weight + ' ' + px + 'px "' + family + '", sans-serif',
+        })
+        const headline = fit('headline', 650, 0.083, 0.83, 3)
+        const tagline = fit('tagline', 450, 0.033, 0.82, 2)
+        // Extra headline lines go up from the chosen position and extra tagline lines go down.
+        // Move the block only if those lines would leave the picture or cover the brand.
+        const gap = Math.min(H * 0.07, W * 0.06)
+        const edge = Math.min(W, H)
+        let y = (H * +$('placement').value) / 100
+        const lowest = Math.max(y + gap, H - edge * 0.04)
+        const highest = Math.min(y, (kit ? edge * 0.2 + W * 0.09 : edge * 0.03 + W * 0.083))
+        y = Math.max(highest + headline.height, Math.min(y, lowest - gap - tagline.height))
+        const top = y - headline.height
         const x = W * 0.07 + (clip ? 0.04 * W * t : 0)
         ctx.fillStyle = $('letterColor').value
         ctx.shadowColor = '#0009'
         ctx.shadowBlur = W * 0.016
-        const font = kit?.font || 'Inter Variable'
         if (kit) {
-          const edge = Math.min(W, H)
           let left = x
           if (mark) {
             const scale = (edge * 0.13) / Math.max(mark.width, mark.height)
             ctx.drawImage(mark, x, edge * 0.05, mark.width * scale, mark.height * scale)
             left += mark.width * scale + edge * 0.025
           }
-          ctx.font = '600 ' + edge * 0.043 + 'px "' + font + '"'
+          ctx.font = '600 ' + edge * 0.043 + 'px "' + family + '"'
           ctx.fillText(kit.brand, left, edge * 0.13, W - left - x)
           ctx.fillStyle = kit.accent
-          ctx.fillRect(x, y - W * 0.09, W * 0.12, edge * 0.009)
+          ctx.fillRect(x, top - W * 0.09, W * 0.12, edge * 0.009)
           ctx.fillStyle = $('letterColor').value
         }
-        ctx.font = '650 ' + W * 0.083 + 'px "' + font + '", sans-serif'
-        ctx.fillText($('headline').value, x, y, W * 0.83)
-        ctx.font = '450 ' + W * 0.033 + 'px "' + font + '", sans-serif'
-        ctx.fillText($('tagline').value, x, y + Math.min(H * 0.07, W * 0.06), W * 0.82)
+        drawLines(ctx, headline, x, top)
+        drawLines(ctx, tagline, x, y + gap)
         ctx.shadowBlur = 0
       }
       $('resolutionInfo').textContent =

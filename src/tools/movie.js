@@ -1,3 +1,4 @@
+import { drawLines, fitLines } from './text-lines.js'
 import { videoDetail } from './frame-detail.js'
 import { movieProjects } from './movie-projects.js'
 import { encodeFrames } from './media-export.js'
@@ -55,8 +56,10 @@ function render(source, settings, canvas, time = source?.currentTime || 0) {
     ctx.shadowColor = '#000a'
     ctx.shadowBlur = width * 0.012
     ctx.textAlign = 'center'
-    ctx.font = '650 ' + width * 0.05 + 'px "Inter Variable", sans-serif'
-    ctx.fillText(settings.title, width / 2, height * 0.86, width * 0.88)
+    const title = fitLines(ctx, settings.title, {
+      width: width * 0.88, size: width * 0.05, font: (px) => '650 ' + px + 'px "Inter Variable", sans-serif',
+    })
+    drawLines(ctx, title, width / 2, height * 0.86 - title.height)
     ctx.shadowBlur = 0
   }
   return canvas

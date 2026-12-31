@@ -7,6 +7,7 @@ import { examplePhoto } from './brand-catalog.js'
 import { brandImporter } from './brand-import.js'
 
 import { teapot } from '../photos.js'
+import { drawLines, fitLines } from './text-lines.js'
 import { palette } from './color-samples.js'
 export { palette } from './color-samples.js'
 
@@ -144,8 +145,10 @@ export async function brand({
       }
       ctx.font = '600 ' + size * 0.04 + 'px "' + value('font') + '"'
       ctx.fillText(value('brand'), x, pad + size * 0.07, w - x - pad)
-      ctx.font = '650 ' + size * 0.073 + 'px "' + value('font') + '"'
-      ctx.fillText(value('title'), pad, h - pad - size * 0.14, w - 2 * pad)
+      const title = fitLines(ctx, value('title'), {
+        width: w - 2 * pad, size: size * 0.073, font: (px) => '650 ' + px + 'px "' + value('font') + '"',
+      })
+      drawLines(ctx, title, pad, h - pad - size * 0.14 - title.height)
       if (value('cta')) {
         ctx.font = '600 ' + size * 0.033 + 'px "' + value('font') + '"'
         const bw = Math.min(w - 2 * pad, ctx.measureText(value('cta')).width + pad)
