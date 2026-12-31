@@ -65,3 +65,9 @@ it('gives the same grain for the same seed', () => {
   paint(b, 0.8, 7)
   expect(a).toEqual(b)
 })
+
+it('leaves no see-through pixels where the blur reaches the edge', () => {
+  const pixels = new Uint8ClampedArray([200, 200, 200, 143, 200, 200, 200, 255])
+  paint(pixels, 0.5, 1)
+  expect([pixels[3], pixels[7]]).toEqual([255, 255])
+})

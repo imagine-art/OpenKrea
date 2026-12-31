@@ -12,6 +12,8 @@ export function paint(data: Uint8ClampedArray, strength: number, seed: number) {
     random ^= random << 5
     const grain = ((random >>> 0) / 2 ** 32 - 0.5) * 60 * strength
     for (let c = 0; c < 3; c++) data[i + c] = Math.round((data[i + c] + grain) / step) * step
+    // Blurring fades the outer pixels into the empty canvas. The paper has no see-through parts.
+    data[i + 3] = 255
   }
 }
 
