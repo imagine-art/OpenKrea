@@ -33,7 +33,7 @@ export const brush = createStore({ toolId: 'brush', color: '#1d4ed8', size: 12 }
 
 export type Result = {
   id: string
-  /** PNG or JPEG data URL. */
+  /** PNG, JPEG or WebP data URL. */
   image: string
   sketch: string
   prompt: string

@@ -1,8 +1,9 @@
+import { extension } from '../../core/download.ts'
 import type { Result } from '../../core/state.ts'
 
 export const fileName = (r: Result) => {
   const words = r.prompt.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
-  return `openkrea-${words || 'sketch'}-${r.seed}.${r.image.startsWith('data:image/jpeg') ? 'jpg' : 'png'}`
+  return `openkrea-${words || 'sketch'}-${r.seed}.${extension(r.image)}`
 }
 
 /** Live preview makes a result per stroke. Kept versions are the ones the user asked to save. */

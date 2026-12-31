@@ -6,6 +6,7 @@ const result = (image: string, prompt = 'A vase & a "poppy"!') => ({ image, prom
 
 it('names downloads from the prompt and image type', () => {
   expect(fileName(result('data:image/jpeg;base64,A'))).toBe('openkrea-a-vase-a-poppy-9.jpg')
+  expect(fileName(result('data:image/webp;base64,A', 'vase'))).toBe('openkrea-vase-9.webp')
   expect(fileName(result('data:image/png;base64,A', '../..'))).toBe('openkrea-sketch-9.png')
 })
 

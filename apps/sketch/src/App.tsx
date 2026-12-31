@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { HEIGHT, type Item, type Point, WIDTH } from './core/board.ts'
+import { extension } from './core/download.ts'
 import { currentGenerator, generate, generators } from './core/generate.ts'
 import { modules } from './core/registry.ts'
 import { drawItems } from './core/render.ts'
@@ -188,7 +189,7 @@ function Preview() {
           Live
         </label>
         {current && (
-          <a href={current.image} download={`openkrea-${current.seed}.png`}>
+          <a href={current.image} download={`openkrea-${current.seed}.${extension(current.image)}`}>
             Download
           </a>
         )}
