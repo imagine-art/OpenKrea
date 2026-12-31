@@ -41,10 +41,15 @@ export function routines(agent, path = join(homedir(), '.openkrea', 'routines.sq
         remaining INTEGER NOT NULL, due INTEGER, state TEXT NOT NULL,
         last INTEGER, result TEXT, error TEXT
       )`)
-    // Do not automatically repeat an interrupted run.
+    expire()
+    for (const row of db.prepare('SELECT * FROM routines WHERE due IS NOT NULL').all()) arm(row)
+  }
+  // Do not automatically repeat an interrupted run. A draft times out after three
+  // minutes, so an older one belongs to a runner that is no longer open. Check on
+  // every request, because a restart can come sooner than that.
+  function expire() {
     db.prepare("UPDATE routines SET state='Stopped', due=NULL WHERE state='Writing' AND last < ?")
       .run(Date.now() - 240000)
-    for (const row of db.prepare('SELECT * FROM routines WHERE due IS NOT NULL').all()) arm(row)
   }
   function next(task) {
     if (task.repeat === 'once') return null
@@ -107,6 +112,7 @@ export function routines(agent, path = join(homedir(), '.openkrea', 'routines.sq
       const owner = createHash('sha256').update(box).digest('hex')
       if (!db && operation === 'list') return { jobs: [] }
       open()
+      expire()
       if (operation === 'create') {
         if (!approved || approved !== true || typeof task?.prompt !== 'string' ||
             !task.prompt.trim() || task.prompt.length > 5000 ||

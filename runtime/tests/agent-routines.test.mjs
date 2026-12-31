@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { scheduleSpec, routines } from '../adapters/agent-routines.mjs'
 
 test('runs need consent, a local model, a budget and a valid schedule', async t => {
@@ -46,4 +49,37 @@ test('a one-time job charges its last allowed attempt and retains the draft', as
   assert.equal(done.remaining, 0)
   assert.equal(done.result, 'My instruction')
   assert.equal(writes, 1)
+})
+
+test('a draft interrupted by a crash stops waiting while the restarted runner stays open', async t => {
+  const folder = await mkdtemp(join(tmpdir(), 'openkrea-routines-'))
+  const path = join(folder, 'routines.sqlite')
+  let writing = false
+  const agent = { run: async ({ model }) => {
+    if (!model) return { models: ['local'] }
+    writing = true
+    return new Promise(() => {})
+  } }
+  // The first runner never closes, as if its process had been killed mid-draft.
+  const crashed = routines(agent, path)
+  const box = randomUUID()
+  await crashed.handle({ box, operation: 'create', approved: true, task: {
+    model: 'local', repeat: 'once', at: Date.now() + 180, name: 'Once',
+    runs: 1, prompt: 'My instruction', maxTokens: 64,
+  } })
+  for (let attempt = 0; attempt < 50 && !writing; attempt++)
+    await new Promise(resolve => setTimeout(resolve, 30))
+  assert.ok(writing)
+  const restarted = routines(agent, path)
+  t.after(async () => {
+    restarted.close()
+    crashed.close()
+    await rm(folder, { recursive: true, force: true })
+  })
+  const state = async () => (await restarted.handle({ box, operation: 'list' })).jobs[0].state
+  // Another runner may still be writing, so a recent attempt is left alone.
+  assert.equal(await state(), 'Writing')
+  const now = Date.now()
+  t.mock.method(Date, 'now', () => now + 241000)
+  assert.equal(await state(), 'Stopped')
 })
