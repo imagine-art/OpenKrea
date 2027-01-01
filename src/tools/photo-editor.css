@@ -251,3 +251,6 @@
     height: clamp(360px, 62dvh, 760px);
   }
 }
+
+#toneHistogram canvas { width: 100%; height: auto; background: #20242a; border-radius: 6px; margin: 8px 0; }
+#toneHistogram [data-tone-summary] { font-size: 0.85rem; overflow-wrap: anywhere; line-height: 1.5; }
