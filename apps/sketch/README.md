@@ -20,6 +20,7 @@ Open `http://127.0.0.1:5173`. It needs Node 22.12 or newer. The built-in preview
 | **Make a clip** | Turn a finished frame into a short camera move. |
 | **Save and open** | Keep a drawing after a reload or save it to a file. |
 | **fal.ai** | Generate from the sketch with your own key. |
+| **Local model** | Generate with a Stable Diffusion server on your own machine. |
 
 ## Add a panel
 
