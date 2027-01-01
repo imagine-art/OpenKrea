@@ -7,6 +7,7 @@ import { surface, loadImage, openImageGuides } from './references.js'
 import { colorPreview, editLayer, frameKey, framePicture, fillFrame } from './edit-render.js'
 import { photos } from '../photos.js'
 import { chooseProject, listProjects, readProject, saveProject } from './saved-projects.js'
+import { photoHistogram } from './photo-histogram-panel.js'
 import './photo-editor.css'
 
 const slider = (id, label, initial, min = 0, max = 100) =>
@@ -72,6 +73,7 @@ export async function photoEditor(context) {
         ${slider('hue', 'Hue', 0, -180, 180)}
         <button id="resetColors">Reset adjustments</button>
       </details>
+      <details id="toneHistogram"></details>
       <details id="expandPanel"><summary>Crop and extend</summary>
         ${slider('zoom', 'Zoom', 100, 100, 300)}${slider('pan', 'Horizontal focus', 50)}${slider('rise', 'Vertical focus', 50)}
         <p>Extend edges by a percentage of the crop. Use the mirror preview as it is, or generate a new border below.</p>
@@ -104,6 +106,7 @@ export async function photoEditor(context) {
     canvas = $('result'),
     before = $('before'),
     status = $('editStatus')
+  const refreshHistogram = photoHistogram($('toneHistogram'), {before, after:canvas, signal})
   const imagine = imagineShortcut({ openTool, toast, signal }, 'edit', 'Edit with ImagineArt', () => output(() => ({
     source: canvas, prompt: $('editPrompt').value.trim(),
   })))
@@ -247,6 +250,7 @@ export async function photoEditor(context) {
     const showLayer = layer && key === geometry
     if (showLayer) fillFrame(frame, layers, layer)
     colorPreview(showLayer ? layers : frame.canvas, canvas, p)
+    refreshHistogram()
     for (const field of fields)
       if (field.type === 'range') field.nextElementSibling.value = field.value
     $('resolutionInfo').textContent =
