@@ -5,6 +5,7 @@ import WaveSurfer from 'wavesurfer.js'
 import { wav } from './wave-file.js'
 import { applyEffect } from './audio-effects.js'
 import { saveRecording } from './audio-files.js'
+import { applyLoudness, loudnessChoice, loudnessOptions, readLoudness } from './loudness-match.js'
 
 export function audioEditor(ctx, host, reveal, mix) {
   const { $, save, signal, openTool } = ctx
@@ -20,6 +21,9 @@ export function audioEditor(ctx, host, reveal, mix) {
     <label>End (s)<input id="endAt" type="number" min="0" step="0.01" value="0"></label>
     <label>Volume<input id="gain" type="range" min="0" max="200" value="100"></label>
     <label><input id="fade" type="checkbox">Fade edges</label></div>
+    <div class="row"><label>Loudness<select id="loudness">${loudnessOptions}</select></label>
+    <button disabled id="checkLoudness">Check loudness</button>
+    <small>Measured on this device • Up to 10 min</small></div>
     <div class="row soundActions"><button disabled id="playEdit">Preview selection</button><audio id="audioResult" controls hidden></audio>
     <button id="saveAudio" disabled class="primary">Export WAV</button>
     <button disabled id="storeAudio">Save to Files</button>
@@ -42,16 +46,19 @@ export function audioEditor(ctx, host, reveal, mix) {
     <small id="soundStatus" role="status"></small></div>`
   const player = $('audioResult'),
     transcript = $('localTranscript').querySelector('textarea'),
-    controls = host.querySelectorAll('.soundActions button, #transcribeSelection'),
+    controls = host.querySelectorAll('.soundActions button, #transcribeSelection, #checkLoudness'),
     status = $('soundStatus')
-  let transcribing, applying, transcriptRange, source, wave,
+  let transcribing, applying, matching, transcriptRange, source, wave,
     url,
     revision = 0
   function stop() {
     revision++
     if (transcribing) note('Stopped transcription.')
     else if (applying) note('Stopped applying the effect.')
+    else if (matching) note('Stopped measuring.')
     applying = false
+    matching?.abort()
+    matching = undefined
     transcribing?.abort()
     wave?.pause()
     player.pause()
@@ -60,6 +67,8 @@ export function audioEditor(ctx, host, reveal, mix) {
     if (url) URL.revokeObjectURL(url)
     url = undefined
   }
+  // Matching sets the final level itself, so a separate volume would have no effect.
+  const volumeLock = () => ($('gain').disabled = !!$('loudness').value)
   function note(text) {
     if (!signal.aborted) status.textContent = text
   }
@@ -81,6 +90,7 @@ export function audioEditor(ctx, host, reveal, mix) {
   for (const field of host.querySelectorAll('input:not([type=file]), select'))
     field.oninput = () => {
       stop()
+      volumeLock()
       labelTranscript()
       if (wave?.getDecodedData()) note('Preview the selection to hear your changes.')
     }
@@ -133,7 +143,7 @@ export function audioEditor(ctx, host, reveal, mix) {
       if (restoring) throw Error('Could not reopen this recording.')
     }
   }
-  const fields = ['startAt','endAt','gain','audioEffect','effectMix']
+  const fields = ['startAt','endAt','gain','audioEffect','effectMix','loudness']
   const history = audioHistory({
     host: host.querySelector('.studioPanel'), db: ctx.db, signal, key: 'sound-edit-v1', note, limit: 20,
     read: () => source && ({
@@ -146,7 +156,8 @@ export function audioEditor(ctx, host, reveal, mix) {
       if (source !== draft.source) await load(draft.source, true)
       if (signal.aborted) return
       reveal(true, draft.effects)
-      for (const id of fields) $(id).value = draft[id]
+      for (const id of fields) $(id).value = id === 'loudness' ? loudnessChoice(draft[id]) : draft[id]
+      volumeLock()
       $('fade').checked = draft.fade
       transcript.value = draft.text || ''
       transcriptRange = draft.transcriptRange
@@ -197,10 +208,30 @@ export function audioEditor(ctx, host, reveal, mix) {
           applying = false
         }
         note('')
-        await fn(wav(buffer, effects ? 0 : from, effects ? buffer.duration : to, gain, fade))
+        let range = [effects ? 0 : from, effects ? buffer.duration : to, fade]
+        const target = $('loudness').value
+        const checking = id === 'checkLoudness'
+        if (checking || (target && id !== 'transcribeSelection')) {
+          matching = new AbortController()
+          note('Measuring loudness…')
+          const { signal: stopped } = matching
+          if (checking && !target) {
+            const level = await readLoudness(buffer, ...range, gain, stopped)
+            if (signal.aborted || revision !== version) return
+            matching = undefined
+            return note(level)
+          }
+          buffer = await applyLoudness(buffer, ...range, target, stopped)
+          if (signal.aborted || revision !== version) return
+          matching = undefined
+          note(buffer.summary)
+          range = [0, buffer.duration, false]
+        }
+        await fn(wav(buffer, range[0], range[1], target && id !== 'transcribeSelection' ? 1 : gain, range[2]))
       } catch (error) {
         if (version === revision) {
           applying = false
+          matching = undefined
           note(error.message)
         }
       }
@@ -251,6 +282,7 @@ export function audioEditor(ctx, host, reveal, mix) {
     ctx.state.voiceText = transcript.value
     openTool('audio', {voiceover:true})
   }
+  action('checkLoudness', () => {})
   action('playEdit', async (blob) => {
     player.src = url = URL.createObjectURL(blob)
     player.hidden = false

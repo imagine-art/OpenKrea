@@ -473,14 +473,17 @@ export async function sequence(context) {
     btn('stop').hidden = false
     $('.seqReady').hidden = true
     note('Preparing video…')
+    let hint = ''
     try {
+      const sound = await audio.render(job.signal)
+      hint = ' Try WebM or a smaller frame.'
       const render = await encodeSequence({
         canvas,
         shots,
         images,
         drawPath: renderer.draw,
         total: total(),
-        audio: audio.render(),
+        audio: sound,
         format: data.format,
         signal: job.signal,
         progress: (n) => note('Rendering ' + n + '%'),
@@ -495,7 +498,7 @@ export async function sequence(context) {
       btn('keep').disabled = false
       note('Ready · ' + (render.size / 1e6).toFixed(2) + ' MB')
     } catch (e) {
-      note(job.signal.aborted ? 'Render cancelled.' : e.message + ' Try WebM or a smaller frame.')
+      note(job.signal.aborted ? 'Render cancelled.' : e.message + hint)
     } finally {
       job = null
       if (!signal.aborted) {
@@ -544,8 +547,8 @@ export async function sequence(context) {
       shots: shots.map((s) => ({ ...s, camera: [...s.camera] })),
     }),
     restore(saved) {
-      const { name: title, ratio, edge, format, tracks, includeAudio } = saved
-      Object.assign(data, { name: title, ratio, edge, format, includeAudio })
+      const { name: title, ratio, edge, format, tracks, includeAudio, loudness } = saved
+      Object.assign(data, { name: title, ratio, edge, format, includeAudio, loudness })
       data.tracks.splice(0, data.tracks.length, ...tracks)
       name.value = title
       toolbar.querySelectorAll('select').forEach((el, i) => (el.value = [ratio, edge, format][i]))

@@ -108,16 +108,20 @@ export function audioMix(ctx, host) {
     keep.disabled = true
     const version = revision
     try {
-      const sound = audio.render()
+      const sound = await audio.render().catch((error) => {
+        if (revision === version) note(error.message)
+      })
+      if (!sound) return
       await saveRecording(
         ctx,
         wav(sound, 0, sound.duration, 1, false),
         'Mix-' + Date.now() + '.wav',
       )
-      if (revision === version) note('Saved mix in Files.')
+      if (revision === version) note('Saved mix in Files.' + (sound.summary ? ' ' + sound.summary : ''))
     } catch {
       note('Could not save the mix. Check browser storage or download the WAV.')
-      if (revision === version) keep.disabled = false
+    } finally {
+      if (revision === version) keep.disabled = !audio.included()
     }
   }
   signal.addEventListener('abort', stop, { once: true })
@@ -125,10 +129,12 @@ export function audioMix(ctx, host) {
     host, db: ctx.db, signal, key: 'sound-mix-v1', note, limit: 32,
     read: () => ({
       seconds: data.seconds, first: data.tracks[0], second: data.tracks[1], position: +position.value,
+      loudness: data.loudness || '',
     }),
     apply: (draft) => {
       data.seconds = draft.seconds
       length.value = draft.seconds
+      data.loudness = draft.loudness
       data.tracks.splice(0, data.tracks.length, draft.first, draft.second)
       position.value = draft.position
       change(false)

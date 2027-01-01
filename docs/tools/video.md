@@ -5,7 +5,7 @@ Turn a set of still pictures into a short film with camera moves, captions and s
 1. Choose **Try example** to open the three shots in *Across the valley*. Use **Replace image** on any shot to bring in your own picture.
 2. Select the first thumbnail. Set **Camera** to **Push in**, **Duration** to 4 seconds and **Transition** to **Dissolve**. Type `Into the valley` in **Caption**. The transition leads into the next shot.
 3. Choose **End** and adjust **Zoom**, **Horizontal** and **Vertical** to finish on a detail. Use **Start** to check the opening crop. Press **Play** to see the move.
-4. Use **+ Add shot** or **Upload** to add pictures, then **Earlier** or **Later** to reorder them. Expand **Sound** to add up to two tracks. Check **Include audio in video** if you want to hear the mix in the export.
+4. Use **+ Add shot** or **Upload** to add pictures, then **Earlier** or **Later** to reorder them. Expand **Sound** to add up to two tracks. Check **Include audio in video** if you want to hear the mix in the export. Choose a [loudness](audio.md#match-the-loudness) to match other videos.
 5. Choose a frame ratio, resolution and format. Try **16:9**, **720p** and **WebM**. Select **Render video**, then **Download**, **Save video** for a copy in [Files](files.md) or **Edit clip** to trim it in [Video Editor](video-editor.md).
 
 ## Keep the sequence editable
