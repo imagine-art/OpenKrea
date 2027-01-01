@@ -214,7 +214,7 @@ export function installDeveloper(app, db, auth) {
   })
   function outputs(jobId, keyId, result) {
     const saveImage = value => {
-      const image = /^data:(image\/(?:png|jpeg|webp));base64,/.exec(value)
+      const image = /^data:(image\/(png|jpeg|webp));base64,/.exec(value)
       if (!image) fail(422, 'The model did not return a supported image.')
       return store(keyId, { name: jobId + '.' + image[2], mime: image[1], base64: value.slice(image[0].length) }).id
     }

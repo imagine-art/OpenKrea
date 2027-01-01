@@ -114,6 +114,7 @@ test('real image transform, access boundaries, one charge, app/agent discovery, 
   }
   const result = await finish(path, 'failed')
   const pixels = (await api('/assets/' + result.assetId)).data
+  assert.equal(pixels.name, accepted.data.id + '.png')
   const image = await loadImage(Buffer.from(pixels.base64, 'base64'))
   const g = createCanvas(4, 4).getContext('2d')
   g.drawImage(image, 0, 0)
