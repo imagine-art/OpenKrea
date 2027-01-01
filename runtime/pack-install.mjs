@@ -68,7 +68,7 @@ export async function installPack(model, checkpointDirectory, report, source, si
             { ...spec, repo: spec.repo ?? model.repo, revision: spec.revision ?? model.revision },
             bytes,
           )
-          const file = await open(temp, bytes ? 'a' : 'wx', 0o600)
+          const file = await open(temp, 'a', 0o600)
           await pipeline(
             stream,
             async function* (chunks) {

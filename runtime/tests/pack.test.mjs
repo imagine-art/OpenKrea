@@ -138,6 +138,18 @@ test('interrupted install preserves verified work, resumes at the right offset a
   await install(model, directory, ignore, async () => assert.fail('downloaded an existing component'))
 })
 
+test('a connection lost before the first byte can be retried', async (t) => {
+  const { directory, model, source, dest, raw } = await setup(t)
+  const reset = async () =>
+    new ReadableStream({
+      start: (controller) => controller.error(Error('connection reset')),
+    })
+  await assert.rejects(install(model, directory, ignore, reset), /connection reset/)
+  await assert.rejects(install(model, directory, ignore, reset), /connection reset/)
+  await install(model, directory, ignore, source)
+  for (let i = 0; i < 3; i++) assert.deepEqual(await readFile(dest(i)), raw[i])
+})
+
 test('damaged bytes are never exposed and an existing local file is never replaced', async (t) => {
   const { directory, model, source, dest, root, files, raw } = await setup(t)
   await assert.rejects(
