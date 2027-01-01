@@ -503,6 +503,14 @@ export async function agent({
     toast, brief, inputs, currentDraft: () => history.at(-1)?.content || '' })
   if (signal.aborted) return
   draw()
+  const addWriters = () => {
+    for (const id of runner.writers?.() ?? []) {
+      if (!$('agentModel').querySelector('option[value="api-' + id + '"]'))
+        $('agentModel').add(new Option((id === 'openai' ? 'OpenAI' : 'OpenRouter') + ' · paid', 'api-' + id))
+    }
+  }
+  addWriters()
+  $('agentModel').onfocus = addWriters
   $('agentConnect').onclick = async () => {
     if (!runner.connected()) return runner.pair('comfyui')
     try {
@@ -512,6 +520,7 @@ export async function agent({
         ...models.map((model) => new Option(model, model)),
         new Option(writerLabel, writerId),
       )
+      addWriters()
       $('agentModel').onchange()
       if (!models.length) toast('Install a local chat model in Ollama.')
     } catch (e) {
@@ -548,11 +557,14 @@ export async function agent({
     if (active) return
     const model = $('agentModel').value,
       local = model === writerId,
+      hosted = model.startsWith('api-') && runner.writers?.().includes(model.slice(4)),
       content = brief.value.trim()
     if (!content) return toast('Describe your idea first.')
     if (!model) return $('agentConnect').click()
     inputs.stop()
     const photo = inputs.photo()
+    if (hosted && photo) return toast('Choose a local model for photos or remove the attachment.')
+    if (hosted && !confirm('Send recent conversation text and brief context to ' + model.slice(4) + ' for a paid draft?')) return
     const rows = Array.from(
       screen.querySelectorAll(
         '.agentTools, #agentOptions, #agentPhoto, #chatActions, .agentTemplates',
@@ -595,6 +607,9 @@ export async function agent({
             say(percent < 100 ? label + ' · ' + percent + '%' : label),
         })
         state.writerReady = true
+      } else if (hosted) {
+        say('Writing your draft…')
+        text = (await runner.agent({ writer: model.slice(4), approved: true, messages, maxTokens }, abort)).text
       } else {
         say('Waiting for Ollama…')
         if (photo) messages.at(-1).images = [photo.image.split(',')[1]]

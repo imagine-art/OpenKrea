@@ -24,20 +24,25 @@ for (const viewport of sizes) {
     await page.goto('./#home')
     await page.evaluate(() => document.fonts.ready)
     const panel = phone
-      ? { x: 16, y: 152, width: 358, height: 384 }
+      ? { x: 16, y: 80, width: 358, height: 384 }
       : { x: 388, y: 104, width: 996, height: 585 }
     await landmark(page, '#hero', panel)
-    await landmark(
-      page,
-      '#hero > a',
-      phone
-        ? { x: 37, y: 467, width: 316, height: 48 }
-        : { x: 797, y: 601, width: 178, height: 48 },
-    )
+    await expect(page.locator('#sfSetup')).toBeInViewport()
+    await expect(page.locator('#hero .lookActions a')).toHaveAttribute('href', '#realtime')
+    const slider = page.getByRole('slider', { name: 'Compare original and cyanotype' })
+    await expect(slider).toBeVisible()
+    await slider.press('ArrowRight')
+    await expect(slider).toHaveAttribute('aria-valuetext', '47% original')
+    await expect(page.locator('.lookPreview canvas')).toHaveCount(2)
+    await page.getByRole('button', { name: 'Next tool', exact: true }).click()
+    await expect(page.locator('#hero .lookActions a')).toHaveAttribute('href', '#video')
+    await page.getByRole('button', { name: 'Previous tool', exact: true }).click()
+    await expect(page.locator('#hero .lookActions a')).toHaveAttribute('href', '#realtime')
     if (phone) {
       await landmark(page, '#rail', { x: 16, y: 780, width: 358, height: 48 })
       await landmark(page, '#collapse', { x: 16, y: 16, width: 40, height: 40 })
-      await landmark(page, '.shortcuts a', { x: 16, y: 584, width: 171, height: 128 })
+      await landmark(page, '.mobileWordmark', { x: 131, y: 20, width: 128 })
+      await landmark(page, '.shortcuts a', { x: 16, y: 512, width: 171, height: 128 })
     } else {
       await landmark(page, '#desk', { x: 340, y: 8, width: 1092, height: 884 })
       await landmark(page, '#agentSpotlight', { x: 388, y: 737, width: 996 })
@@ -301,3 +306,15 @@ for (const viewport of sizes) {
     await expect(page.locator('#dropMix canvas')).toBeVisible()
   })
 }
+
+test('tool gallery shows the speech recording, timeline and cutout examples', async ({ page }) => {
+  await page.goto('./#home')
+  const gallery = page.locator('.welcome .gallery')
+  await expect(gallery.locator('a[data-tool="audio"] .voicePeaks i')).toHaveCount(64)
+  await expect(gallery.locator('a[data-tool="video-editor"] .clipStrip img')).toHaveCount(4)
+  await expect(gallery.locator('a[data-tool="nodes"] img')).toHaveCount(2)
+  await gallery.locator('img').evaluateAll(images => Promise.all(images.map(img => {
+    img.loading = 'eager'
+    return img.decode()
+  })))
+})

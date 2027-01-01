@@ -1,0 +1,203 @@
+.welcome #hero {
+  overflow: hidden;
+  isolation: isolate;
+  background: #292b31;
+  color: white;
+  container-type: inline-size;
+}
+#hero .lookPreview,
+#hero .lookPreview::after {
+  position: absolute;
+  inset: 0;
+}
+#hero .lookPreview {
+  display: flex;
+  gap: 3px;
+  z-index: -1;
+}
+#hero .lookPreview::after {
+  content: '';
+  pointer-events: none;
+  background: linear-gradient(0deg, #03040adc, #07091254 40%, transparent 68%);
+}
+#hero .lookPreview :is(img, canvas) {
+  object-fit: cover;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+}
+#hero .lookPreview canvas { position: absolute; inset: 0; object-position: 50% 55%; }
+#hero .lookPreview canvas + canvas { clip-path: inset(0 0 0 var(--split)); }
+#hero .lookPreview input {
+  appearance: none;
+  position: absolute;
+  width: 100%;
+  height: 60%;
+  top: 5%;
+  left: 0;
+  margin: 0;
+  padding: 0 5%;
+  opacity: 0;
+  cursor: ew-resize;
+}
+#hero .lookDivider {
+  position: absolute;
+  left: var(--split);
+  height: 100%;
+  width: 2px;
+  background: #fffe;
+  box-shadow: 0 0 7px #0003;
+}
+#hero .lookDivider::before {
+  content: '‹  ›';
+  position: absolute;
+  top: 35%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #fffe;
+  color: #151515;
+  font: 600 20px Inter, sans-serif;
+  box-shadow: 0 2px 20px #0002;
+}
+#hero .lookPreview:focus-within .lookDivider::before { outline: 3px solid #5785ff; }
+#hero .lookPreview[data-preview="ads"] { background: #d7b283; }
+#hero [data-preview="ads"] img { object-position: center 56%; }
+#hero [data-preview="ads"] b {
+  position: absolute;
+  left: 7%;
+  top: 23%;
+  font: italic 9cqw/1 Georgia, serif;
+  letter-spacing: -.07em;
+  text-shadow: 0 1px 26px #0004;
+}
+#hero .lookTitle { text-align: center; max-width: 100%; pointer-events: none; }
+#hero .studioIntro {
+  font: 550 14px/1.3 Inter,sans-serif;
+  margin: 0 auto 10px;
+  text-shadow: 0 1px 6px #0008;
+}
+#hero .lookTitle h1 {
+  font-size: clamp(36px, 7.8cqw, 84px);
+  line-height: 1.03;
+  margin: 0 0 22px;
+  justify-content: center;
+}
+.lookActions { display: flex; gap: 8px; justify-content: center; pointer-events: auto; }
+#hero .lookActions :is(a,button) {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 40px;
+  padding: 0 24px;
+  background: #fff;
+  color: #111;
+  font-weight: 550;
+  font-size: 15px;
+}
+#hero .lookActions button {
+  background: #101010a8;
+  color: white;
+  border: 1px solid #ffffff59;
+  backdrop-filter: blur(14px);
+}
+#hero .lookActions a:hover { background: #e7e7e7; }
+#hero .lookActions button:hover { background: #303030; }
+@container (max-width: 530px) {
+  #hero #arrows { top: 12px; right: 12px; bottom: auto; }
+  #hero .lookActions :is(a,button) { font-size: 13px; padding: 0 14px; min-height: 44px; }
+  #hero .lookTitle h1 { margin-bottom: 16px; }
+  #hero .lookPreview input { top: 16%; height: 40%; }
+  #hero .lookDivider::before { top: 36%; }
+}
+@container (max-width: 270px) {
+  #hero:not(.firstVisit) #firstProject { max-width: 150px; padding-inline: 6px; }
+  #hero .lookActions :is(a,button) { padding: 0 9px; }
+}
+
+/* These thumbnails sit above the studio's original tool badges and names. */
+.gallery .toolPreview {
+  display: flex;
+  position: relative;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1.3;
+  border-radius: 14px;
+  background: #242428;
+  container-type: inline-size;
+}
+.gallery .toolPreview img { width: 100%; height: 100%; min-width: 0; border-radius: 0; }
+.gallery [data-tool="recast"] img { width: 50%; }
+.gallery .toolPreview img + img { border-left: 2px solid white; }
+.gallery :is([data-tool="enhancer"],[data-tool="video-enhancer"],[data-tool="realtime"]) img + img {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 50% 0 0);
+  filter: blur(2px);
+  border: none;
+}
+.gallery [data-tool="realtime"] img + img { filter: grayscale(1) contrast(1.25); }
+.gallery .voicePeaks {
+  height: 65%;
+  width: 90%;
+  display: flex;
+  align-items: center;
+  gap: .55cqw;
+}
+.gallery .voicePeaks i { flex: 1; background: #c4e2ff; border-radius: 2px; }
+.gallery [data-tool="audio"] .toolPreview {
+  background: radial-gradient(ellipse at bottom left, #7a4ba6, #263767);
+}
+.gallery [data-tool="lipsync"] .voicePeaks {
+  position: absolute;
+  bottom: 5%;
+  height: 25%;
+  padding: 4px 8px;
+  background: #161a29ae;
+  border-radius: 6px;
+}
+.gallery .clipStrip {
+  display: flex;
+  position: absolute;
+  bottom: 8%;
+  width: 84%;
+  height: 23%;
+  border-radius: 6px;
+  border: 2px solid #fff;
+}
+.gallery .clipStrip::after {
+  content: '';
+  background: #fff;
+  position: absolute;
+  width: 2px;
+  height: 150%;
+  top: -25%;
+  right: 38%;
+}
+.gallery .toolPreview em { position: absolute; font: italic 24cqw/1 Georgia,serif; color: white; text-shadow: 0 1px 8px #0007; }
+.gallery [data-tool="nodes"] .toolPreview { background: radial-gradient(#555 1px,transparent 1px) 0 0/12px 12px,#212127; }
+.gallery [data-tool="nodes"] img { background: #ffebc2; object-fit: contain; padding: 4%; height: 53%; width: 36%; border-radius: 8px; }
+.gallery [data-tool="nodes"] i { width: 16%; height: 2px; background: #a7b4ff; }
+.gallery [data-tool="nodes"] img:last-child { filter: grayscale(1) sepia(.9) hue-rotate(175deg) saturate(5); }
+.gallery :is([data-tool="3d"], [data-tool="vectorize"]) .toolPreview { background: #ffe5b6; }
+.gallery :is([data-tool="3d"], [data-tool="vectorize"]) img { height: 84%; object-fit: contain; }
+.gallery [data-tool="vectorize"] em { bottom: 6%; right: 5%; background: #162d30; border-radius: 5px; padding: 4px 8px; font: 600 6cqw Inter,sans-serif; }
+.gallery [data-tool="3d"] img { transform: perspective(220px) rotateY(-28deg) rotateX(22deg); filter: drop-shadow(1px 3px #532719) drop-shadow(1px 3px #703118) drop-shadow(4px 8px 5px #68261980); }
+
+.welcome .mobileWordmark { display: none; }
+@media (max-width: 800px) {
+  body[data-tool='home'] .welcome { padding-top: 16px; }
+  .welcome .mobileWordmark {
+    display: block;
+    position: fixed;
+    top: 20px;
+    width: 128px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}

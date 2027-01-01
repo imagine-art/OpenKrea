@@ -1,3 +1,4 @@
+import { studioSetup } from '../studio-setup.js'
 import { modelDescription, planReview } from './model-catalog.js'
 import {
   automaticModel,
@@ -294,7 +295,19 @@ export function modelGuide({
     close()
     $('openColab')?.click()
   }
-  function open(provider, file) {
+  const simple = studioSetup({
+    name: 'OpenKrea', dialog: $('settings'), advanced: $('settings').querySelector('.modelWizard'),
+    status: getStatus, readyLocal: () => automaticModel(getStatus()),
+    use(id, video) {
+      close()
+      if (id === 'imagineart') { location.hash = 'imagineart'; return }
+      if (video) { location.hash = 'video'; return }
+      apply(id, id === 'comfyui' ? automaticModel(getStatus())?.file : undefined)
+      if (document.body.dataset.tool !== 'realtime') location.hash = 'image'
+    },
+  })
+  function open(provider, file, detailed = false) {
+    simple(provider, undefined, detailed)
     reset()
     choice = provider === 'comfyui' ? localModels.find((m) => m.file === file)?.id : provider
     $('modelAdvanced').open = false

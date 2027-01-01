@@ -1,0 +1,38 @@
+dialog.ss-simple { box-sizing:border-box; width:min(500px,94vw); max-height:90dvh; overflow:auto; padding:24px; border:1px solid #ffffff20; border-radius:22px; color:#fafafa; background:#161616; box-shadow:0 30px 120px #0009; text-align:left; }
+dialog.ss-simple::backdrop { background:#07080bac; backdrop-filter:blur(10px); }
+dialog.ss-simple h2 { font:650 clamp(19px,4.6vw,24px)/1.18 system-ui; letter-spacing:-.04em; color:inherit; padding-right:25px; margin:0; }
+dialog.ss-simple>.bar { background:none; padding:0; border:0; color:inherit; }
+dialog.ss-simple #close { color:inherit; background:none; border:0; font-size:21px; padding:3px 7px; position:absolute; right:16px; top:16px; }
+dialog .ss-setup, .ss-setup { display:grid; gap:12px; padding-top:18px; font:14px/1.45 system-ui,sans-serif; min-width:0; color:#f8f9fa; }
+dialog .ss-setup [hidden],dialog>[hidden],dialog.ss-simple>.body[hidden],#settings>.modelWizard[hidden] {display:none!important}
+.ss-setup :is(button, a, code, i, strong, p, b, small, span) { box-sizing:border-box; font:inherit; line-height:1.38; letter-spacing:normal; margin:0; text-align:left; height:auto; color:inherit; }
+.ss-setup button, dialog .ss-return { background:none; padding:0; border:0; cursor:pointer; min-width:0; }
+.ss-setup button:hover,.ss-setup a:hover { color:#fff; }
+.ss-setup a {text-decoration:underline; text-underline-offset:3px}
+.ss-setup .ss-choice,.ss-setup .ss-rate { display:flex; width:100%; align-items:center; justify-content:flex-start; gap:12px; padding:19px 16px; border:1px solid #37383b; border-radius:15px; background:#242424; white-space:normal; }
+.ss-setup :is(.ss-choice,.ss-rate):hover { background:#2a2c2e; border-color:#fff; }
+.ss-setup .ss-choice i { font:22px system-ui; color:#cccfff; display:grid; place-items:center; background:#323349; flex:0 0 40px; height:40px; border-radius:12px; }
+.ss-setup b {font-weight:650}
+.ss-setup .ss-choice b {font-size:17px; display:block; margin-bottom:4px; }
+.ss-setup :is(p,small,.ss-links,.ss-back) { display:block; color:#bcc0c6; font-size:13px; }
+.ss-setup p b { color:white; font-size:15px; }
+.ss-setup strong { margin-left:auto; font-weight:650 }
+.ss-setup .ss-links,.ss-setup .ss-tabs { display:flex; justify-content:space-between; gap:8px; }
+.ss-setup .ss-tabs { border-radius:11px; padding:4px; background:#08090b; }
+.ss-setup .ss-tabs button {flex:1; text-align:center; border-radius:8px; padding:7px; }
+.ss-setup .ss-tabs [aria-pressed=true]{background:#343539; color:white;}
+.ss-setup .ss-rate { display:flex; flex-wrap:wrap; padding:13px; gap:8px; border-radius:12px; }
+.ss-setup .ss-rate em {color:#fff; font:600 11px system-ui;}
+.ss-setup .ss-rate span {color:#a0a2a8;}
+.ss-setup .ss-rate small {font-size:11px;}
+.ss-setup .ss-command { display:grid; gap:10px; min-width:0; }
+.ss-setup code { font:13px/1.5 ui-monospace,monospace; padding:12px; display:block; border-radius:9px; color:#fff; background:#08090a; white-space:normal; overflow-wrap:anywhere; user-select:all; }
+.ss-setup .ss-run { background:#fff; color:#101207; padding:12px 16px; border-radius:10px; font-weight:650; text-decoration:none; text-align:center; }
+.ss-setup .ss-run:hover { background:#dfe4ff; color:#101207; }
+dialog .ss-return { color:inherit; padding:12px; text-decoration:underline; }
+@media(max-width:480px){dialog.ss-simple{padding:20px 15px}.ss-setup .ss-rate em{order:2;width:100%;padding-left:17px}.ss-setup .ss-choice{padding:15px 12px;gap:10px}.ss-setup .ss-choice i{flex-basis:33px}}
+
+.ss-setup .ss-rate[aria-pressed=true] {border-color:#fff}
+.ss-setup .ss-command select {background:#27282c;color:white;padding:7px;border:1px solid #51525a;border-radius:7px}
+.ss-setup .ss-command label {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:13px}
+.ss-setup .ss-command a {color:#a8c9ff}

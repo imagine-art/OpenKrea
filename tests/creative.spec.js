@@ -135,6 +135,7 @@ test('hosted video requires confirmation and recovers the request after reload',
   async function pair() {
     await page.locator('#composeMedia').click()
     await page.locator('#pairMedia').click()
+    await page.locator('[data-route="advanced"]').click()
     await page.locator('#modelAdvanced summary').click()
     await page.locator('#token').fill('test')
     await page.locator('#pair').click()
@@ -217,6 +218,7 @@ test('creative agent sends a local brief and transfers the draft without generat
   })
   await page.goto('./#agent')
   await page.locator('#agentConnect').click()
+  await page.locator('[data-route="advanced"]').click()
   await page.locator('#modelAdvanced summary').click()
   await page.locator('#token').fill('test')
   await page.locator('#pair').click()

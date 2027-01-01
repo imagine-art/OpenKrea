@@ -1,3 +1,4 @@
+import { writeDraft } from './hosted-writer.mjs'
 import { liveVideo } from './adapters/odyssey.mjs'
 import { routines } from './adapters/agent-routines.mjs'
 import { startDesktop } from './desktop.mjs'
@@ -63,6 +64,7 @@ export function runner(token, { modules, env = process.env, ...overrides } = {})
       ...hw, comfy, models, providers, graphPricing: true, mediaPricing: selected.media.pricing === true,
       ...recommend(hw, models), ...state
     };
+    if (deps.writing) result.writers = [deps.writing.provider]
     if (providers.includes(deps.preferredProvider)) result.preferredProvider = deps.preferredProvider
     if (deps.desktop) {
       const mode = await deps.desktop.state(comfy)
@@ -169,6 +171,12 @@ export function runner(token, { modules, env = process.env, ...overrides } = {})
         })
         await pipeline(result.body, res, { signal })
         return
+      }
+      if (req.url === '/agent' && input?.writer) {
+        if (!origin || origin !== deps.desktop?.origin?.()) return reply(403, { error: 'Open the local studio to use a writing key.' })
+        const stop = new AbortController()
+        res.once('close', () => stop.abort())
+        return reply(200, await writeDraft(input, deps.writing, stop.signal))
       }
       if (req.url === '/agent') {
         if (input.schedule === true) return reply(200, await jobs.handle(input))

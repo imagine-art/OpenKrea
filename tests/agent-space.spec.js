@@ -64,6 +64,7 @@ test('context and action limits apply to Ollama requests, revocation stops the n
   await page.goto('./#agent')
   await expect(page.locator('#activeAssistant')).toContainText('Album')
   await page.locator('#agentConnect').click()
+  await page.locator('[data-route="advanced"]').click()
   await page.locator('#modelAdvanced summary').click()
   await page.locator('#token').fill('test-only')
   await page.locator('#pair').click()

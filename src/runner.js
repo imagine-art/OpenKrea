@@ -366,12 +366,12 @@ export function setupEngine({ $, flatten, toast, decode, showResult, changeEngin
     apply(chosen())
     $('settings').close()
   }
-  function openSettings(provider, file) {
+  function openSettings(provider, file, detailed = false) {
     $('auto').checked = false
     redraw()
     requestedCheckpoint = file
     $('provider').value = provider === 'pixel' ? 'browser' : provider || (['browser', 'stream'].includes(active) ? 'comfyui' : active)
-    guide.open(provider, file)
+    guide.open(provider, file, detailed)
   }
   $('engine').onclick = $('connect').onclick = () => openSettings()
   async function imaginePrice(prompt, signal) {
@@ -532,6 +532,7 @@ export function setupEngine({ $, flatten, toast, decode, showResult, changeEngin
   redraw.mode = () => active
   redraw.pixel = () => pixel
   redraw.checkpoint = () => model
+  redraw.writers = () => status?.writers || []
   redraw.connected = () => !!status
   redraw.launched = () => !!boot
   redraw.hostedReady = (provider) =>
@@ -667,7 +668,9 @@ export function setupEngine({ $, flatten, toast, decode, showResult, changeEngin
   if (boot)
     sync().then(() => {
       const best = automaticModel(status)
-      if (best && !applied) apply('comfyui', best.file)
+      const preferred = status?.preferredProvider
+      if (!applied && boot.token === token && redraw.hostedReady(preferred)) apply(preferred)
+      else if (best && !applied) apply('comfyui', best.file)
     })
   return redraw
 }

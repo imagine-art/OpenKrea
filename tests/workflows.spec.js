@@ -43,6 +43,7 @@ async function mock(page) {
 }
 async function pair(page, provider = 'comfyui') {
   await page.locator('#hardwareButton').click()
+  await page.locator('[data-route="advanced"]').click()
   await page.locator('#modelAdvanced summary').click()
   await page.locator('#provider').selectOption(provider)
   await page.locator('#token').fill('test')
@@ -93,6 +94,7 @@ test('model search opens settings for the installed checkpoint without submittin
   await page.getByLabel('Model or provider').fill('sdxl')
   await page.locator('.modelTile').click()
   await expect(page.locator('#provider')).toHaveValue('comfyui')
+  await page.locator('[data-route="advanced"]').click()
   await page.locator('#modelAdvanced summary').click()
   await page.locator('#token').fill('test')
   await page.locator('#pair').click()
@@ -184,6 +186,7 @@ test('redraw nodes never fall back to a paid engine and validate the source befo
   await pair(page, 'fal')
   await button(page, 'Run graph').click()
   await expect(page.locator('#provider')).toHaveValue('comfyui')
+  await page.locator('[data-route="advanced"]').click()
   await page.locator('#modelAdvanced summary').click()
   await page.locator('#apply').click()
   await button(page, 'Save as app').click()

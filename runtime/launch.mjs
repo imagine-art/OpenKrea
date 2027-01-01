@@ -224,10 +224,12 @@ export function serve({ directory, html, token, origin, comfyOrigin, modelDirect
   })
 }
 
-export async function launch({ localPort = port, withProvider = false } = {}) {
+export async function launch({ localPort = port, withProvider = false, writer, initialPage = '' } = {}) {
   const { providerStart, sessionEnvironment } = await import('./provider-prompt.mjs')
-  const choice = withProvider ? await providerStart() : undefined
+  const choice = withProvider ? await providerStart(typeof withProvider === 'string' ? withProvider : undefined) : undefined
   if (withProvider && !choice) return
+  const writing = writer ? await providerStart(writer) : undefined
+  if (writer && !writing) return
   process.umask(0o077)
   const directory = (await stat(file('../site')).catch(() => null))?.isDirectory()
     ? file('../site')
@@ -244,7 +246,7 @@ export async function launch({ localPort = port, withProvider = false } = {}) {
   const token = randomBytes(32).toString('base64url')
   const { keys } = await import('./providers.mjs')
   const env = sessionEnvironment(process.env, choice, keys)
-  const api = runner(token, { desktop, env, preferredProvider: choice?.provider })
+  const api = runner(token, { desktop, env, writing, preferredProvider: choice?.provider })
   api.listen(0, host)
   await once(api, 'listening')
   try {
@@ -258,7 +260,7 @@ export async function launch({ localPort = port, withProvider = false } = {}) {
     })
     ui.listen(localPort, host)
     await once(ui, 'listening')
-    const url = 'http://' + host + ':' + ui.address().port + '/'
+    const url = 'http://' + host + ':' + ui.address().port + '/' + initialPage
     desktop.origin = () => new URL(url).origin
     console.log(
       studio +

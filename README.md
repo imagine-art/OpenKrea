@@ -59,6 +59,24 @@ Open the address printed in your terminal. For **Docker**, run `docker compose u
 
 Prefer a small canvas to build on? Try [Sketch](apps/sketch/README.md), a separate app where the preview follows every stroke.
 
+### Set up a model from source
+
+Select **Get started** on the homepage. Choose **Use API** or **Run on your own GPU**. From the repository root with Node.js 22.24 and npm, run one of these commands.
+
+| Goal | Command |
+| --- | --- |
+| Connect ImagineArt | `node runtime/setup.mjs api imagineart` |
+| Connect fal for video | `node runtime/setup.mjs api fal --video` |
+| Connect Replicate for images | `node runtime/setup.mjs api replicate` |
+| Set up Z-Image Turbo for images | `node runtime/setup.mjs image` |
+| Set up Wan 2.1 Compact for video | `node runtime/setup.mjs video` |
+
+Enter a provider key only at the masked prompt. Supported tools in the launched studio share it until you close the terminal. Rates in setup compare the same workload in December 2026. Check your actual model and settings before approving a paid run.
+
+For an optional writing model, use **Writing and chat**. To connect both at startup, run `node runtime/setup.mjs api imagineart openrouter`. The Agent asks before sending a paid prompt.
+
+Local setup needs Git and either Python or uv. Add `--check` to a GPU command to check memory and disk without downloading anything. The launcher installs ComfyUI and verifies the model files in `~/.imagineart/gpu`. The three studios share that folder and local port 8198. Run one managed GPU session at a time. The first model download is about 12.2 GB for images or 4.4 GB for video, plus the engine. Press Ctrl+C to stop.
+
 ## What runs where
 
 | Task | In the browser | With a local model | With a provider key |

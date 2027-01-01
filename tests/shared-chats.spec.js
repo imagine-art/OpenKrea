@@ -11,6 +11,7 @@ async function openChat(page) {
   })
   await page.goto('/#agent')
   await page.locator('#hardwareButton').click()
+  await page.locator('[data-route="advanced"]').click()
   await page.locator('#modelAdvanced summary').click()
   await page.locator('#token').fill('test')
   await page.locator('#pair').click()

@@ -6,6 +6,7 @@ const files = ['docs/runs/image/output.png', 'docs/brand/hero.jpg', 'docs/runs/s
 
 async function pair(page) {
   await page.locator('#hardwareButton').click()
+  await page.locator('[data-route="advanced"]').click()
   await page.locator('#modelAdvanced summary').click()
   await page.locator('#provider').selectOption('fal')
   await page.locator('#token').fill('test')

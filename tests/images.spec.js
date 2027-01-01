@@ -33,6 +33,7 @@ async function pair(page, provider = 'comfyui') {
   const phone = page.viewportSize().width <= 800
   if (phone) await page.locator('#collapse').click()
   await page.locator(phone ? '#setup' : '#hardwareButton').click()
+  await page.locator('[data-route="advanced"]').click()
   await page.locator('#modelAdvanced summary').click()
   await page.locator('#provider').selectOption(provider)
   await page.locator('#token').fill('test')

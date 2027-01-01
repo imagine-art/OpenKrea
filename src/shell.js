@@ -592,7 +592,7 @@ export function shell({ $, toast, save, flatten, place, resize, runner, tools = 
     target = null
     setSidebar(narrow.matches || desktopCollapsed)
     if (route === 'image' && ['auto', 'manual'].includes(routeParams.get('setup'))) {
-      $('connect').click()
+      runner.pair(undefined, undefined, true)
       if (routeParams.get('setup') === 'manual') $('manualChoice').click()
     }
   }

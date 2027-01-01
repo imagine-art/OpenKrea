@@ -26,6 +26,7 @@ const pixels = (page) => page.locator('#result').evaluate((canvas) => canvas.toD
 
 async function connect(page) {
   await page.locator('#hardwareButton').click()
+  await page.locator('[data-route="advanced"]').click()
   await page.locator('#modelAdvanced summary').click()
   await page.locator('#provider').selectOption('comfyui')
   await page.locator('#token').fill('local-test-session')
