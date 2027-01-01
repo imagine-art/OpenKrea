@@ -69,12 +69,12 @@ async function timedFixture(p) {
   return { name: 'private-scene.webm', mimeType: 'video/webm', buffer: Buffer.from(target.buffer) }
 }
 
-async function fixture(p) {
+async function fixture(p, width = 160, height = 96) {
   // The silent test clip has a red first half, a blue second half and small moving markers.
-  const bytes = await p.evaluate(async () => {
+  const bytes = await p.evaluate(async ([width, height]) => {
     const c = document.createElement('canvas')
-    c.width = 160
-    c.height = 96
+    c.width = width
+    c.height = height
     const g = c.getContext('2d')
     const stream = c.captureStream(24)
     const rec = new MediaRecorder(stream, { mimeType: 'video/webm' })
@@ -85,7 +85,7 @@ async function fixture(p) {
     try {
       for (let i = 0; i < 24; i++) {
         g.fillStyle = i < 12 ? '#d23123' : '#164dd9'
-        g.fillRect(0, 0, 160, 96)
+        g.fillRect(0, 0, width, height)
         g.fillStyle = 'white'
         g.fillRect(i * 5, 6, 15, 10)
         await new Promise((resolve) => setTimeout(resolve, 64))
@@ -96,7 +96,7 @@ async function fixture(p) {
     } finally {
       stream.getTracks().forEach((t) => t.stop())
     }
-  })
+  }, [width, height])
   return { name: 'private-scene.webm', mimeType: 'video/webm', buffer: Buffer.from(bytes) }
 }
 function sound() {
@@ -119,13 +119,13 @@ function sound() {
   return { name: 'test-tone.wav', mimeType: 'audio/wav', buffer: b }
 }
 
-async function playback(video) {
-  await expect(video).toHaveJSProperty('videoWidth', 160)
-  await expect(video).toHaveJSProperty('videoHeight', 96)
+async function playback(video, width = 160, height = 96) {
+  await expect(video).toHaveJSProperty('videoWidth', width)
+  await expect(video).toHaveJSProperty('videoHeight', height)
   return video.evaluate(async (player) => {
     const c = document.createElement('canvas')
-    c.width = 160
-    c.height = 96
+    c.width = player.videoWidth
+    c.height = player.videoHeight
     const g = c.getContext('2d', { willReadFrequently: true })
     const bytes = await (await fetch(player.src)).arrayBuffer()
     const audio = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(bytes)
@@ -298,3 +298,29 @@ test('phone clip graph rejects an empty trim, requires valid video and recovers 
   await button(p, 'Save image').click()
   await expect(p.locator('#filesList article img')).toHaveJSProperty('naturalWidth', 160)
 })
+for (const [width, height] of [[161, 96], [160, 97]]) {
+  test(`set soundtrack exports MP4 from a ${width} by ${height} clip`, async ({ page: p }) => {
+    await p.goto('./#graph?blank=1')
+    // Chromium on Linux has no AAC encoder, which every MP4 soundtrack needs.
+    const aac = await p.evaluate(async () => (await AudioEncoder.isConfigSupported(
+      { codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 })).supported)
+    test.skip(!aac, 'This browser cannot encode AAC.')
+    await add(p, 'Video input')
+    await p.getByLabel('Choose video', { exact: true }).setInputFiles(await fixture(p, width, height))
+    await expect(card(p, 'clip').locator('video')).toHaveJSProperty('videoWidth', width)
+    await after(p, 'Video input', 'Set soundtrack')
+    await add(p, 'Audio input')
+    await p.getByLabel('Choose sound').setInputFiles(sound())
+    await expect(card(p, 'recording').locator('audio')).toBeVisible()
+    await button(p, 'Connect from Audio input').click()
+    await p.getByRole('dialog').getByText(/Set soundtrack · input 2/).click()
+    await card(p, 'mux').locator('select').selectOption('MP4')
+    await after(p, 'Set soundtrack', 'Video output')
+    await button(p, 'Run graph').click()
+    await expect(p.locator('.graphDesk [role=status]')).toContainText('Rendered', { timeout: 19000 })
+    const output = card(p, 'videoOut').locator('video')
+    const result = await playback(output, width + (width % 2), height + (height % 2))
+    expect(result.loud).toBeGreaterThan(0.05)
+    expect(result.colors[0][0]).toBeGreaterThan(160)
+  })
+}

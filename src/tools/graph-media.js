@@ -241,7 +241,9 @@ async function encodeTrack(video, sound, format, signal, progress) {
   const reader = await readMovie(video, signal)
   try {
     if (reader.duration > 45) throw Error('Use a video of 45 seconds or less.')
-    const canvas = surface(reader.video.videoWidth, reader.video.videoHeight)
+    // MP4 needs an even width and height. Round up by a pixel, as for an odd clip.
+    const even = (n) => n + (n % 2)
+    const canvas = surface(even(reader.video.videoWidth), even(reader.video.videoHeight))
     const context = new OfflineAudioContext(2, Math.ceil(reader.duration * 48000), 48000)
     const source = context.createBufferSource()
     source.buffer = await context.decodeAudioData(await sound.arrayBuffer())
@@ -256,7 +258,8 @@ async function encodeTrack(video, sound, format, signal, progress) {
       audio,
       signal,
       progress,
-      draw: async (time) => canvas.getContext('2d').drawImage(await reader.seek(time), 0, 0),
+      draw: async (time) =>
+        canvas.getContext('2d').drawImage(await reader.seek(time), 0, 0, canvas.width, canvas.height),
     })
   } finally {
     reader.close()
